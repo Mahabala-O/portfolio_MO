@@ -43,7 +43,8 @@ export default {
       <small>
         <time>{YEAR}</time> © {SITE.name} · {SITE.role}
       </small>
-      <nav aria-label="Social links">
+      <nav aria-label="More links">
+        <a href={LINKS.puzzles}>Puzzles</a>
         <a href={LINKS.linkedin} target="_blank" rel="noreferrer">
           LinkedIn
         </a>

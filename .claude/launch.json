@@ -1,6 +1,12 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "portfolio", "runtimeExecutable": "npx", "runtimeArgs": ["next", "dev", "-p", "3217"], "port": 3217 }
+    { "name": "portfolio", "runtimeExecutable": "npx", "runtimeArgs": ["next", "dev", "-p", "3217"], "port": 3217 },
+    {
+      "name": "would-you-block-it",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "/Users/mahabala/would-you-block-it", "run", "dev", "--", "--port", "5180", "--strictPort"],
+      "port": 5180
+    }
   ]
 }
