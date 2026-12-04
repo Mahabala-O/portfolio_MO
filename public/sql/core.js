@@ -210,6 +210,23 @@ function norm(v) {
   return String(v);
 }
 const rowKey = r => JSON.stringify(r.map(norm));
+// Which cells of each wrong row differ. A wrong row is paired with an expected row that no correct row used:
+// the one at the same position when order matters, otherwise the one it shares the most values with.
+// A wrong row with no partner (an extra row) is marked whole. Returns Map(row index -> Set of column indexes).
+function diffCells(urows, erows, bad, unmatched, ordered) {
+  const cells = new Map(), free = new Set(unmatched);
+  [...bad].sort((a, b) => a - b).forEach(i => {
+    const u = urows[i].map(norm);
+    let best = -1, score = -1;
+    if (ordered) { if (free.has(i)) best = i; }
+    else free.forEach(j => { const e = erows[j]; let n = 0; u.forEach((v, c) => { if (v === norm(e[c])) n++; }); if (n > score) { score = n; best = j; } });
+    const set = new Set();
+    if (best < 0) u.forEach((_, c) => set.add(c));
+    else { free.delete(best); u.forEach((v, c) => { if (v !== norm(erows[best][c])) set.add(c); }); }
+    cells.set(i, set);
+  });
+  return cells;
+}
 // Column names (any letter case) and their order must match, as on LeetCode. Returns { ok, kind, msg, bad }.
 function compare(user, exp, ordered) {
   const lc = a => a.map(c => String(c).toLowerCase());
@@ -224,18 +241,22 @@ function compare(user, exp, ordered) {
   }
   const ek = exp.rows.map(rowKey), uk = user.rows.map(rowKey);
   const bad = new Set();
+  const unmatched = [];
   if (ordered) {
     uk.forEach((k, i) => { if (k !== ek[i]) bad.add(i); });
+    ek.forEach((k, i) => { if (uk[i] !== k) unmatched.push(i); });
   } else {
     const pool = new Map();
-    ek.forEach(k => pool.set(k, (pool.get(k) || 0) + 1));
-    uk.forEach((k, i) => { const n = pool.get(k) || 0; if (n) pool.set(k, n - 1); else bad.add(i); });
+    ek.forEach((k, i) => { if (!pool.has(k)) pool.set(k, []); pool.get(k).push(i); });
+    uk.forEach((k, i) => { const a = pool.get(k); if (a && a.length) a.shift(); else bad.add(i); });
+    pool.forEach(a => unmatched.push(...a));
   }
-  if (uk.length !== ek.length) return { ok: false, kind: 'rows', msg: `Expected ${ek.length} row${ek.length === 1 ? '' : 's'}, got ${uk.length}.`, bad };
+  const cells = diffCells(user.rows, exp.rows, bad, unmatched, ordered);
+  if (uk.length !== ek.length) return { ok: false, kind: 'rows', msg: `Expected ${ek.length} row${ek.length === 1 ? '' : 's'}, got ${uk.length}.`, bad, cells };
   if (bad.size) {
     if (ordered && [...uk].sort().join('|') === [...ek].sort().join('|'))
-      return { ok: false, kind: 'order', msg: 'Right rows, wrong order. Check your ORDER BY against the prompt.', bad };
-    return { ok: false, kind: 'rows', msg: `${bad.size} row${bad.size === 1 ? '' : 's'} differ from the expected output (highlighted).`, bad };
+      return { ok: false, kind: 'order', msg: 'Right rows, wrong order. Check your ORDER BY against the prompt.', bad, cells };
+    return { ok: false, kind: 'rows', msg: `${bad.size} row${bad.size === 1 ? '' : 's'} differ from the expected output. The cells that differ are highlighted.`, bad, cells };
   }
   return { ok: true };
 }
@@ -312,8 +333,10 @@ function gridHTML(res, bad, opt = {}) {
   const long = n > limit, start = long ? (opt.start !== undefined ? Math.min(opt.start, Math.max(0, n - limit)) : windowStart(n, bad, limit)) : 0;
   const shown = res.rows.slice(start, start + (long ? limit : n));
   const head = '<tr>' + (long ? '<th>#</th>' : '') + res.columns.map(c => `<th>${esc(c)}</th>`).join('') + '</tr>';
-  const body = shown.map((r, k) => { const i = start + k; return `<tr${bad && bad.has(i) ? ' class="bad"' : ''}>` + (long ? `<td class="num rowno">${i + 1}</td>` : '') + r.map(v =>
-    v === null ? '<td class="null">null</td>' : `<td${typeof v === 'number' ? ' class="num"' : ''}>${esc(typeof v === 'number' ? +v.toFixed(6) : v)}</td>`).join('') + '</tr>'; }).join('');
+  const body = shown.map((r, k) => { const i = start + k, x = opt.cells && opt.cells.get(i);
+    return `<tr${bad && bad.has(i) ? ' class="bad"' : ''}>` + (long ? `<td class="num rowno">${i + 1}</td>` : '') + r.map((v, c) => {
+      const cls = [v === null ? 'null' : typeof v === 'number' ? 'num' : '', x && x.has(c) ? 'x' : ''].filter(Boolean).join(' ');
+      return `<td${cls ? ` class="${cls}"` : ''}>${v === null ? 'null' : esc(typeof v === 'number' ? +v.toFixed(6) : v)}</td>`; }).join('') + '</tr>'; }).join('');
   const note = long ? `<div class="empty">Rows ${start + 1}–${start + shown.length} of ${n.toLocaleString('en-US')}${bad && bad.size ? ` · ${bad.size} differ${bad.size === 1 ? 's' : ''}, first at row ${firstBad(bad) + 1}` : ''}</div>` : '';
   return `<div class="scroll"><table class="grid"><thead>${head}</thead><tbody>${body}</tbody></table>${n ? '' : '<div class="empty">(no rows)</div>'}${note}</div>`;
 }
@@ -347,12 +370,14 @@ function mount(el, task, st, o) {
   let sel = 'sample'; // 'sample' | index into hidden | 'custom'
   let customErr = null;
 
-  el.innerHTML = `<div class="card">
-    <div class="meta">${o.meta || ''}</div>
-    <h2>${esc(task.title)}</h2>
+  el.innerHTML = `<div class="ws"><div class="ws-l">
+    <div class="plane"><div class="meta">${o.meta || ''}</div><h2>${esc(task.title)}</h2></div>
+    <div class="card prompt-card">
     <div class="prompt">${task.prompt}</div>
     <div class="casebar" id="casebar"></div>
     <div class="casepanel" id="casepanel"></div>
+    </div></div>
+    <div class="ws-r">
     <div class="editor-wrap">
       <div class="editor-bar"><span>query.sql</span><span><span class="timer" id="timer"></span> · <span id="tstat"></span></span></div>
       <textarea class="sql" id="sql" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Your SQL query" placeholder="-- Write your query here"></textarea>
@@ -370,7 +395,7 @@ function mount(el, task, st, o) {
     <div id="hints" class="out"></div>
     <div id="out" class="out" aria-live="polite"></div>
     <div id="after" class="out"></div>
-  </div>`;
+  </div></div>`;
   const $ = id => el.querySelector('#' + id);
   const ta = $('sql'), out = $('out'), stepSel = $('step');
   ta.value = st.sql || '';
@@ -474,9 +499,9 @@ function mount(el, task, st, o) {
   const onVis = () => { last = Date.now(); };
   document.addEventListener('visibilitychange', onVis);
 
-  const pair = (got, exp, bad) => {
-    const start = windowStart(Math.max(got.rows.length, exp.rows.length), bad, 40);
-    return `<div class="pair"><div><div class="label">Your output</div>${gridHTML(got, bad, { start })}</div><div><div class="label">Expected</div>${gridHTML(exp, null, { start })}</div></div>`;
+  const pair = r => {
+    const start = windowStart(Math.max(r.got.rows.length, r.exp.rows.length), r.bad, 40);
+    return `<div class="pair"><div><div class="label">Your output</div>${gridHTML(r.got, r.bad, { start, cells: r.cells })}</div><div><div class="label">Expected</div>${gridHTML(r.exp, null, { start })}</div></div>`;
   };
   function run() {
     tick(); st.runs++; o.save();
@@ -493,7 +518,7 @@ function mount(el, task, st, o) {
     let r;
     try { r = judge(task, ta.value, extra()); } catch (err) { out.innerHTML = `<div class="msg fail">${esc(err.message)}</div>`; return; }
     if (r.kind === 'error') { out.innerHTML = `<div class="msg fail"><b>SQL error.</b> ${esc(r.msg)}</div>`; return; }
-    out.innerHTML = `<div class="msg ${r.ok ? 'pass' : 'warn'}">${r.ok ? `<b>Matches the expected output for ${esc(caseName())}.</b>${sel === 'sample' ? ' Submit to run the hidden tests.' : ''}` : `<b>Doesn't match yet.</b> ${esc(r.msg)}`}</div>${pair(r.got, r.exp, r.bad)}`;
+    out.innerHTML = `<div class="msg ${r.ok ? 'pass' : 'warn'}">${r.ok ? `<b>Matches the expected output for ${esc(caseName())}.</b>${sel === 'sample' ? ' Submit to run the hidden tests.' : ''}` : `<b>Doesn't match yet.</b> ${esc(r.msg)}`}</div>${pair(r)}`;
   }
   function submit() {
     tick();
@@ -511,9 +536,9 @@ function mount(el, task, st, o) {
     else if (!passed && st.status === 'untouched') st.status = 'attempted';
     st.lastSubmitted = sql;
     const first = results.find(x => !x.r.ok);
-    let h = `<div class="msg ${passed ? 'pass' : 'fail'}"><b>${passed ? `All ${results.length} tests passed.` : `${results.filter(x => x.r.ok).length} of ${results.length} tests passed.`}</b>${!passed && results.some(x => !x.r.ok && x.cs.sql) ? ' Each failed test is now a tab above: pick it and use Run to work on it.' : ''}</div>`;
+    let h = `<div class="msg ${passed ? 'pass' : 'fail'}"><b>${passed ? `All ${results.length} tests passed.` : `${results.filter(x => x.r.ok).length} of ${results.length} tests passed.`}</b>${!passed && results.some(x => !x.r.ok && x.cs.sql) ? ' Each failed test is now in the test list: pick it and use Run to work on it.' : ''}</div>`;
     h += '<div class="cases">' + results.map(x => `<div class="case"><span class="dot ${x.r.ok ? 'pass' : 'fail'}"></span><span>${esc(x.cs.name)}${x.r.ok ? '' : ` — <span class="muted">${esc(x.r.kind === 'error' ? 'SQL error: ' + x.r.msg : x.r.msg)}</span>`}</span></div>`).join('') + '</div>';
-    if (first && first.r.got) h += `${first.cs.sql && !first.cs.generated ? `<div><div class="label">Rows added by "${esc(first.cs.name)}"</div><pre class="solution">${esc(first.cs.sql.trim())}</pre></div>` : ''}${first.cs.generated ? `<div class="label">"${esc(first.cs.name)}" (generated; open its tab to see the tables)</div>` : ''}${pair(first.r.got, first.r.exp, first.r.bad)}`;
+    if (first && first.r.got) h += `${first.cs.sql && !first.cs.generated ? `<div><div class="label">Rows added by "${esc(first.cs.name)}"</div><pre class="solution">${esc(first.cs.sql.trim())}</pre></div>` : ''}${first.cs.generated ? `<div class="label">"${esc(first.cs.name)}" (generated; open its tab to see the tables)</div>` : ''}${pair(first.r)}`;
     changed();
     out.innerHTML = h;
   }
