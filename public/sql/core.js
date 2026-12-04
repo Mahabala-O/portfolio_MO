@@ -370,6 +370,7 @@ function mount(el, task, st, o) {
   let sel = 'sample'; // 'sample' | index into hidden | 'custom'
   let customErr = null;
 
+  document.body.classList.add('working');
   el.innerHTML = `<div class="ws"><div class="ws-l">
     <div class="plane"><div class="meta">${o.meta || ''}</div><h2>${esc(task.title)}</h2></div>
     <div class="card prompt-card">
@@ -556,7 +557,7 @@ function mount(el, task, st, o) {
   if ($('next')) $('next').addEventListener('click', o.onNext);
 
   renderCases(); renderSteps(); renderHints(); renderStat(); renderAfter(); tick();
-  return { destroy() { clearInterval(iv); clearInterval(saver); clearTimeout(stepTimer); document.removeEventListener('visibilitychange', onVis); tick(); o.save(); } };
+  return { destroy() { document.body.classList.remove('working'); clearInterval(iv); clearInterval(saver); clearTimeout(stepTimer); document.removeEventListener('visibilitychange', onVis); tick(); o.save(); } };
 }
 
 /* ---------- Loading the engine in a browser ---------- */
