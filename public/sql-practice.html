@@ -49,32 +49,53 @@ window.addEventListener('hashchange', route);
 
 /* ---------- Home: every topic and problem ---------- */
 function renderHome() {
+  // Each problem's standing, so the list reads at a glance: solved, tried, solution seen, not started.
+  // "Next" is the first problem in a topic that hasn't been solved or ended at the solution.
+  const CHECK = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg>';
+  const kindOf = p => { const s = state.problems[p.id] || {}; const h = s.history || [];
+    return h.length ? 'solved' : s.status === 'gaveup' ? 'seen' : s.status === 'attempted' ? 'tried' : 'todo'; };
+  const nextOf = t => t.problems.find(p => ['todo', 'tried'].includes(kindOf(p)));
+  const LABEL = { solved: 'Solved', seen: 'Saw solution', tried: 'In progress', todo: 'Not started' };
   const topicHTML = t => {
-    const solved = t.problems.filter(p => state.problems[p.id] && state.problems[p.id].history && state.problems[p.id].history.length).length;
+    const solved = t.problems.filter(p => kindOf(p) === 'solved').length;
     const checks = t.checks.filter(c => c.id in state.checks).length;
-    return `<div class="card topic">
-      <h2>${esc(t.title)}</h2>
-      <p class="note">${esc(t.blurb)}</p>
-      <div class="actions"><a class="btn primary" href="#${t.id}/lesson">Lesson and quick checks${checks ? ` (${checks}/${t.checks.length})` : ''}</a><span class="muted">${solved} of ${t.problems.length} problems solved</span></div>
-      <div class="scroll wide" style="margin-top:12px"><table class="list">
+    const next = nextOf(t), done = solved === t.problems.length;
+    return `<div class="card topic${done ? ' done' : ''}">
+      <div class="topic-head">
+        <div><h2>${esc(t.title)}</h2><p class="note">${esc(t.blurb)}</p></div>
+        <div class="tally" aria-label="${solved} of ${t.problems.length} problems solved">
+          <div class="tally-n"><b>${solved}</b>/${t.problems.length}</div>
+          <div class="pips">${t.problems.map((p, i) => { const k = p === next ? 'next' : kindOf(p); return `<a class="pip ${k}" href="#${t.id}/${p.id}" title="${i + 1}. ${esc(p.title)}: ${k === 'next' ? 'next up' : LABEL[k].toLowerCase()}"></a>`; }).join('')}</div>
+        </div>
+      </div>
+      <div class="actions"><a class="btn${checks ? '' : ' primary'}" href="#${t.id}/lesson">Lesson and quick checks${checks ? ` (${checks}/${t.checks.length})` : ''}</a>${next ? `<a class="btn go" href="#${t.id}/${next.id}">${kindOf(next) === 'tried' ? 'Continue' : 'Next'}: ${esc(next.title)} →</a>` : ''}<span class="muted">${done ? 'All ' + t.problems.length + ' problems solved' : `${solved} of ${t.problems.length} problems solved`}</span></div>
+      <div class="scroll wide" style="margin-top:24px"><table class="list">
         <thead><tr><th>#</th><th>Problem</th><th class="hide-sm">Type</th><th>Level</th><th>Status</th><th class="hide-sm">Best time</th><th class="hide-sm">Solved</th></tr></thead>
         <tbody>${t.problems.map((p, i) => { const s = state.problems[p.id] || {}; const h = s.history || [];
-          const best = h.length ? Math.min(...h.map(x => x.ms)) : null;
-          const status = h.length && s.status !== 'passed' && s.status !== 'untouched' ? 'In progress (solved before)' : h.length && s.status === 'untouched' ? 'Solved' : L.STATUS[s.status || 'untouched'];
-          return `<tr><td class="mono">${i + 1}</td><td><a href="#${t.id}/${p.id}">${esc(p.title)}</a>${p.scenario ? `<div class="muted" style="font-size:12.5px">${esc(p.scenario)}</div>` : ''}</td><td class="hide-sm muted">${esc(p.type || '')}</td><td><span class="lvl ${p.level}">${p.level}</span></td>
-            <td>${status}</td><td class="mono hide-sm">${best === null ? '–' : L.clock(best)}</td><td class="mono hide-sm">${h.length ? h.length + '×' : '–'}</td></tr>`; }).join('')}</tbody>
+          const best = h.length ? Math.min(...h.map(x => x.ms)) : null, k = kindOf(p), isNext = p === next;
+          const status = k === 'solved' && s.status !== 'passed' && s.status !== 'untouched' ? 'Solved · trying again' : isNext && k === 'todo' ? 'Next up' : LABEL[k];
+          return `<tr class="row ${k}${isNext ? ' next' : ''}"><td class="st"><span class="cell">${k === 'solved' ? CHECK : i + 1}</span></td><td><a href="#${t.id}/${p.id}">${esc(p.title)}</a>${p.scenario ? `<div class="muted" style="font-size:12.5px">${esc(p.scenario)}</div>` : ''}</td><td class="hide-sm muted">${esc(p.type || '')}</td><td><span class="lvl ${p.level}">${p.level}</span></td>
+            <td class="stat-t">${status}</td><td class="mono hide-sm">${best === null ? '–' : L.clock(best)}</td><td class="mono hide-sm">${h.length ? h.length + '×' : '–'}</td></tr>`; }).join('')}</tbody>
       </table></div>
       <h3>Then on LeetCode</h3>
       <p class="note">${t.followups.map(f => `<a href="https://leetcode.com/problems/${f.slug}/" target="_blank" rel="noopener">${f.n}. ${esc(f.title)}</a>`).join(' · ')}</p>
     </div>`;
   };
-  view.innerHTML = `<div class="card prompt" style="margin-bottom:16px">
+  const all = TOPICS.flatMap(t => t.problems), total = all.filter(p => kindOf(p) === 'solved').length;
+  const upT = TOPICS.find(nextOf), up = upT && nextOf(upT);
+  view.innerHTML = `<div class="overview">
+    ${up ? `<a class="plane upnext" href="#${upT.id}/${up.id}"><div class="meta"><span class="tag">${kindOf(up) === 'tried' ? 'continue' : 'up next'}</span><span class="tag">${esc(upT.title)}</span><span class="tag lvl ${up.level}">${up.level}</span></div><h2>${esc(up.title)} →</h2></a>`
+      : `<div class="plane upnext"><h2>Every problem solved.</h2></div>`}
+    <div class="card totals"><div class="tally-n big"><b>${total}</b>/${all.length}</div><div class="muted">problems solved across ${TOPICS.length} topics</div>
+      <div class="legend"><span><i class="pip solved"></i>Solved</span><span><i class="pip next"></i>Next up</span><span><i class="pip tried"></i>In progress</span><span><i class="pip seen"></i>Saw solution</span><span><i class="pip todo"></i>Not started</span></div></div>
+  </div>
+  ${TOPICS.map(topicHTML).join('')}
+  <div class="card topic upcoming"><h2>Coming next</h2><ul class="tight">${UPCOMING.map(u => `<li><b>${esc(u.title)}.</b> <span class="muted">${esc(u.blurb)}</span></li>`).join('')}</ul></div>
+  <div class="card about prompt">
     <p>Problems are grouped by topic and go from easy to hard. Start each topic with its lesson. A solved problem stays here, so you can come back and solve it again; your times are kept.</p>
     <p>Checked the way LeetCode and interviewers check: column names and order must match the prompt, a requested order needs an <code>ORDER BY</code>, and rounding counts. Every requirement in a prompt has a test behind it. Engine notes (MySQL functions, integer division) are on the <a href="sql-lab.html">diagnostic's start page</a>.</p>
     <div class="actions"><button class="btn" type="button" id="exp">Export progress</button><button class="btn" type="button" id="imp">Import progress</button><input type="file" id="impfile" accept="application/json,.json" hidden><span id="impmsg" class="muted"></span></div>
-  </div>
-  ${TOPICS.map(topicHTML).join('')}
-  <div class="card topic"><h2>Coming next</h2><ul class="tight">${UPCOMING.map(u => `<li><b>${esc(u.title)}.</b> <span class="muted">${esc(u.blurb)}</span></li>`).join('')}</ul></div>`;
+  </div>`;
   view.querySelector('#exp').addEventListener('click', () => {
     const blob = new Blob([JSON.stringify({ exported: new Date().toISOString(), app: 'sql-practice', state }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'sql-practice-progress.json'; a.click();

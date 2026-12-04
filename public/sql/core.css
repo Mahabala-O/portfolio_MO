@@ -246,3 +246,61 @@ textarea.custom { display: block; width: 100%; min-height: 96px; resize: vertica
 @media (prefers-reduced-motion: no-preference) {
   .btn, .casetab, nav.steps button, .choice, .top nav a { transition: background-color .12s ease-out, color .12s ease-out; }
 }
+
+/* Practice home: progress you can read at a glance.
+   Solved = ink cell with a check. Next up = orange. In progress = orange tint. Saw solution = cyan. */
+.overview { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); margin-bottom: 24px; }
+@media (min-width: 960px) { .overview { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
+a.plane { text-decoration: none; }
+a.plane:hover { background: var(--ink); color: var(--orange); }
+a.plane:hover .tag { border-color: var(--orange); color: var(--orange); }
+.plane.upnext { min-height: 192px; }
+.totals { display: grid; align-content: end; gap: 0; }
+.tally-n { font: 400 15px/1 var(--font-body); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tally-n b { font: 900 32px/1 var(--font-body); letter-spacing: -.02em; color: var(--ink); }
+.tally-n.big b { font-size: 64px; }
+.tally-n.big { font-size: 24px; margin-bottom: 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 18px; font-size: 12.5px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend .pip { width: 12px; height: 12px; }
+
+.topic-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 24px; }
+.topic-head h2 { font-size: 28px; line-height: 32px; }
+.topic-head .note { margin: 0; }
+.tally { display: grid; justify-items: end; gap: 12px; }
+.pips { display: flex; gap: 4px; flex-wrap: wrap; }
+.pip { display: inline-block; width: 18px; height: 18px; border: 1px solid var(--rule); background: var(--surface); }
+a.pip:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
+.pip.solved { background: var(--ink); }
+.pip.next { background: var(--orange); border-color: var(--orange); }
+.pip.tried { background: var(--tint); }
+.pip.seen { background: var(--cyan); }
+.topic.done .topic-head h2::after { content: "complete"; font: 700 12.5px/22px var(--font-body); background: var(--ink); color: var(--paper); padding: 0 8px; margin-left: 12px; vertical-align: 5px; letter-spacing: 0; }
+
+.btn.go { background: var(--orange); color: var(--on-orange); border-color: var(--rule); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.btn.go:hover { background: var(--ink); color: var(--orange); }
+.list td.st { width: 56px; padding-right: 0; }
+.list .cell { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--rule); font: 700 13px/1 var(--font-mono); background: var(--surface); }
+.list tr.solved .cell { background: var(--ink); color: var(--paper); }
+.list tr.tried .cell { background: var(--tint); }
+.list tr.seen .cell { background: var(--cyan); }
+.list tr.next .cell { background: var(--orange); color: var(--on-orange); border-color: var(--orange); }
+.list tr.next td { background: color-mix(in srgb, var(--orange) 7%, var(--surface)); }
+.list tr.next:hover td { background: color-mix(in srgb, var(--orange) 12%, var(--surface)); }
+.list td.stat-t { white-space: nowrap; }
+.list tr.solved td.stat-t { font-weight: 800; }
+.list tr.next td.stat-t { font-weight: 800; color: var(--ink); }
+.list tr.todo:not(.next) td.stat-t, .list tr.seen td.stat-t { color: var(--muted); }
+.list tr.solved td a { text-decoration-color: var(--line); }
+.upcoming { border-style: dashed; background: var(--surface-2); }
+.upcoming h2 { font-size: 18px; }
+.about { margin-top: 24px; }
+.about p { font-size: 14px; color: var(--muted); }
+@media (max-width: 640px) {
+  .list th, .list td { padding: 12px 6px; }
+  .list td.st { width: 40px; }
+  .list .cell { width: 28px; height: 28px; }
+  .list .lvl { font-size: 0; gap: 0; }
+  .list td.stat-t { white-space: normal; font-size: 13px; }
+  .tally { justify-items: start; }
+}
