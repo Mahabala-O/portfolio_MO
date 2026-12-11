@@ -123,9 +123,15 @@
   "side": [
     {
       "name": "Squint",
-      "href": "https://github.com/Mahabala-O/daily-puzzle-lab",
+      "href": "https://daily-puzzle-lab-kappa.vercel.app",
       "desc": "Daily browser puzzles where near misses and unusual answers are part of the fun: How Early? (rarer answers score more), Close Enough (judge angles, lengths and routes by eye) and In Detail (name the car from a cropped photo).",
-      "tools": "TypeScript, Vite"
+      "tools": "TypeScript, Vite",
+      "links": [
+        {
+          "label": "Code",
+          "href": "https://github.com/Mahabala-O/daily-puzzle-lab"
+        }
+      ]
     },
     {
       "name": "Signal",
