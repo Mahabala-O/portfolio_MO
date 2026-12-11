@@ -31,6 +31,26 @@ require('./load.js')().then(({ core }) => {
   const db6 = core.makeDb({ setup: "CREATE TABLE w (id INTEGER, band TEXT, done TEXT); INSERT INTO w VALUES (1,'Over',NULL),(2,'Low','2025-01-01'),(3,'Mid',NULL);" });
   assert.deepStrictEqual(core.runQuery(db6, "SELECT id FROM w WHERE ISNULL(done) ORDER BY FIELD(band, 'Low', 'Mid', 'Over')").rows, [[3], [1]]);
   db6.close();
+  // CAST to a date type keeps the date (SQLite alone would read DATE as a number and give 2025); other casts as in MySQL.
+  assert.deepStrictEqual(one(`SELECT CAST('2025-03-02 10:00:00' AS DATE), cast('2025-03-02 10:00:00' as datetime), CAST('2025-03-02 10:05:00' AS TIME), CAST(CAST('2025-03-02' AS CHAR) AS DATE), CAST(NULL AS DATE), CAST('7' AS SIGNED), CAST(2.345 AS DECIMAL(10,2)), CAST(3.7 AS UNSIGNED INTEGER), CAST(12 AS CHAR(1))`),
+    ['2025-03-02', '2025-03-02 10:00:00', '10:05:00', '2025-03-02', null, 7, 2.35, 3, '1']);
+  // Day numbers, Unix time, periods, EXTRACT and time differences, as in MySQL (TO_DAYS('2007-10-07') is 733321 in MySQL's docs).
+  assert.deepStrictEqual(one(`SELECT TO_DAYS('2007-10-07'), TO_DAYS('2025-01-01 23:00:00'), TO_DAYS('2024-03-01') - TO_DAYS('2024-02-28'), FROM_DAYS(739617), UNIX_TIMESTAMP('2025-01-01 00:00:10'), UNIX_TIMESTAMP('2025-01-02 00:30:00') - UNIX_TIMESTAMP('2025-01-01 23:59:00'), SECOND('2025-01-01 10:00:07')`),
+    [733321, 739617, 2, '2025-01-01', 1735689610, 1860, 7]);
+  assert.deepStrictEqual(one(`SELECT PERIOD_DIFF(202501, 202411), PERIOD_DIFF(DATE_FORMAT('2025-03-09', '%Y%m'), '202412'), PERIOD_DIFF(2501, 2412), PERIOD_ADD(202411, 3), EXTRACT(YEAR_MONTH FROM '2025-03-09'), EXTRACT(year FROM '2025-03-09'), EXTRACT(QUARTER FROM '2025-08-01'), EXTRACT(MINUTE FROM '2025-03-09 10:42:00')`),
+    [2, 3, 1, 202502, 202503, 2025, 3, 42]);
+  assert.throws(() => core.expandMacros(`SELECT EXTRACT(WEEK FROM '2025-01-01')`), /unit must be/);
+  assert.deepStrictEqual(one(`SELECT TIMEDIFF('2025-01-02 00:30:00', '2025-01-01 23:59:00'), TIME_TO_SEC(TIMEDIFF('2025-01-02 00:30:00', '2025-01-01 23:59:00')), TIME_TO_SEC(TIMEDIFF('2025-01-01 10:00:00', '2025-01-03 11:00:01')), TIME_TO_SEC('2025-01-01 01:00:05'), CONCAT('s', TIME_TO_SEC('00:01:00')), TIMEDIFF(NULL, '10:00:00')`),
+    ['00:31:00', 1860, -176401, 3605, 's60', null]);
+  assert.deepStrictEqual(one(`SELECT STR_TO_DATE('03/02/2025', '%m/%d/%Y'), STR_TO_DATE('2025-03-02 10:05:00', '%Y-%m-%d %H:%i:%s'), STR_TO_DATE('March 2, 2025', '%M %e, %Y'), STR_TO_DATE('2025-02-30', '%Y-%m-%d'), STR_TO_DATE('2 Mar 25 1:05 PM', '%e %b %y %l:%i %p'), STR_TO_DATE('x', '%Y')`),
+    ['2025-03-02', '2025-03-02 10:05:00', '2025-03-02', null, '2025-03-02 13:05:00', null]);
+  // A select item t.col with no alias is named col for ORDER BY, as MySQL resolves it, so a self-join can ORDER BY the bare name.
+  const db7 = core.makeDb({ setup: "CREATE TABLE d (pid INTEGER, day TEXT); INSERT INTO d VALUES (2,'2025-01-01'),(1,'2025-01-01'),(1,'2025-01-03');" });
+  const sj = core.runQuery(db7, 'SELECT a.pid, `b`.`day` FROM d a JOIN d b ON b.pid = a.pid AND b.day > a.day ORDER BY pid, day');
+  assert.deepStrictEqual([sj.columns, sj.rows], [['pid', 'day'], [[1, '2025-01-03']]]);
+  assert.strictEqual(core.aliasQualifiedColumns("SELECT DISTINCT a.x, b.y AS x, c.z, 'a.b' FROM t WHERE w IN (SELECT q.r FROM u q) ORDER BY 1"),
+    "SELECT DISTINCT a.x, b.y AS x, c.z AS z, 'a.b' FROM t WHERE w IN (SELECT q.r AS r FROM u q) ORDER BY 1");
+  db7.close();
   // ORDER BY inside OVER (...) or a subquery is not the query's own ORDER BY.
   assert.strictEqual(core.hasTopLevelOrderBy('SELECT ROW_NUMBER() OVER (ORDER BY x) FROM t'), false);
   assert.strictEqual(core.hasTopLevelOrderBy('SELECT * FROM (SELECT x FROM t ORDER BY x) s'), false);

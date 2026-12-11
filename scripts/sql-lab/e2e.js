@@ -88,7 +88,7 @@ const shot = async (page, name) => { if (shots) await page.screenshot({ path: pa
 
   /* ---- Practice ---- */
   page = await open(browser, file('sql-practice.html'));
-  check('practice: home lists 23 problems in 3 topics', await page.locator('table.list tbody tr').count() === 23 && await page.locator('.topic h2').count() === 4, await page.locator('table.list tbody tr').count());
+  check('practice: home lists 31 problems in 4 topics', await page.locator('table.list tbody tr').count() === 31 && await page.locator('.topic h2').count() === 5, await page.locator('table.list tbody tr').count());
   check('practice: problems show their type and scenario', /Rates/.test(await page.textContent('body')) && /Healthcare operations · ClinicFlow/.test(await page.textContent('body')), '');
   await shot(page, 'practice-home');
   await page.click('a[href="#agg-rank/lesson"]');

@@ -43,6 +43,38 @@ function tsdiff(a) {
   return MONTHS_PER[unit] === 1 ? months : `(${months} / ${MONTHS_PER[unit]})`;
 }
 const atLeast = (name, n, a) => { if (a.length < n) throw new Error(`${name}() takes at least ${n} argument${n > 1 ? 's' : ''}, got ${a.length}.`); return a; };
+// CAST(x AS DATE) must give the day; SQLite would read DATE as a numeric type and return just the year.
+function castTo(arg) {
+  const m = /^([\s\S]+?)\s+AS\s+([A-Za-z]+(?:\s+[A-Za-z]+)?)\s*(?:\(\s*(\d+)\s*(?:,\s*(\d+)\s*)?\))?\s*$/i.exec(arg);
+  if (!m) return `CAST(${arg})`;
+  const e = m[1], type = m[2].toUpperCase().replace(/\s+/g, ' ');
+  if (type === 'DATE') return `date(${e})`;
+  if (type === 'DATETIME' || type === 'TIMESTAMP') return `datetime(${e})`;
+  if (type === 'TIME') return `time(${e})`;
+  if (/^(SIGNED|UNSIGNED)( INT| INTEGER)?$|^INT(EGER)?$/.test(type)) return `CAST(${e} AS INTEGER)`;
+  if (/^(N?CHAR|VARCHAR|TEXT)$/.test(type)) return m[3] ? `substr(CAST(${e} AS TEXT), 1, ${m[3]})` : `CAST(${e} AS TEXT)`;
+  if (/^(DECIMAL|NUMERIC)$/.test(type)) return `round(CAST(${e} AS REAL), ${m[4] || 0})`;
+  if (/^(DOUBLE|FLOAT|REAL)$/.test(type)) return `CAST(${e} AS REAL)`;
+  return `CAST(${arg})`;
+}
+// EXTRACT(unit FROM d).
+const EXTRACT_UNITS = { YEAR: '%Y', MONTH: '%m', DAY: '%d', HOUR: '%H', MINUTE: '%M', SECOND: '%S' };
+function extract(arg) {
+  const m = /^([A-Za-z_]+)\s+FROM\s+([\s\S]+)$/i.exec(arg);
+  if (!m) throw new Error('EXTRACT() is written EXTRACT(unit FROM date).');
+  const unit = m[1].toUpperCase(), d = m[2];
+  if (EXTRACT_UNITS[unit]) return int(`strftime('${EXTRACT_UNITS[unit]}', ${d})`);
+  if (unit === 'QUARTER') return `((${int(`strftime('%m', ${d})`)} + 2) / 3)`;
+  if (unit === 'YEAR_MONTH') return int(`strftime('%Y%m', ${d})`);
+  throw new Error(`EXTRACT() unit must be YEAR, QUARTER, MONTH, DAY, HOUR, MINUTE, SECOND or YEAR_MONTH, got ${m[1]}.`);
+}
+// A MySQL period (YYYYMM, or YYMM) as a count of months, for PERIOD_DIFF and PERIOD_ADD.
+function periodMonths(p) {
+  const n = int(p), y = `(${n} / 100)`;
+  return `((CASE WHEN ${y} < 70 THEN ${y} + 2000 WHEN ${y} < 100 THEN ${y} + 1900 ELSE ${y} END) * 12 + ${n} % 100 - 1)`;
+}
+// TO_DAYS counts days from year 0, as MySQL does: TO_DAYS('2025-01-01') = 739617.
+const TO_DAYS_OFFSET = 1721059.5;
 const MACROS = {
   YEAR: [1, a => int(`strftime('%Y', ${a[0]})`)],
   MONTH: [1, a => int(`strftime('%m', ${a[0]})`)],
@@ -50,6 +82,7 @@ const MACROS = {
   DAYOFMONTH: [1, a => int(`strftime('%d', ${a[0]})`)],
   HOUR: [1, a => int(`strftime('%H', ${a[0]})`)],
   MINUTE: [1, a => int(`strftime('%M', ${a[0]})`)],
+  SECOND: [1, a => int(`strftime('%S', ${a[0]})`)],
   QUARTER: [1, a => `((${int(`strftime('%m', ${a[0]})`)} + 2) / 3)`],
   DAYOFWEEK: [1, a => `(${int(`strftime('%w', ${a[0]})`)} + 1)`],
   WEEKDAY: [1, a => `((${int(`strftime('%w', ${a[0]})`)} + 6) % 7)`],
@@ -67,6 +100,15 @@ const MACROS = {
   ISNULL: [1, a => `((${a[0]}) IS NULL)`],
   FIELD: [0, a => `CASE ${atLeast('FIELD', 2, a)[0]} ${a.slice(1).map((x, k) => `WHEN ${x} THEN ${k + 1}`).join(' ')} ELSE 0 END`],
   TIMESTAMPDIFF: [3, tsdiff],
+  CAST: [1, a => castTo(a[0])],
+  EXTRACT: [1, a => extract(a[0])],
+  TO_DAYS: [1, a => int(`(julianday(date(${a[0]})) - ${TO_DAYS_OFFSET})`)],
+  FROM_DAYS: [1, a => `date((${a[0]}) + ${TO_DAYS_OFFSET})`],
+  UNIX_TIMESTAMP: [0, a => { if (a.length > 1) throw new Error(`UNIX_TIMESTAMP() takes 0 or 1 arguments, got ${a.length}.`); return int(`strftime('%s', ${a.length ? a[0] : "'now'"})`); }],
+  PERIOD_DIFF: [2, a => `(${periodMonths(a[0])} - ${periodMonths(a[1])})`],
+  PERIOD_ADD: [2, a => { const t = `(${periodMonths(a[0])} + (${a[1]}))`; return `((${t} / 12) * 100 + ${t} % 12 + 1)`; }],
+  // The JavaScript helper returns a float (see above), so the cast keeps TIME_TO_SEC an integer.
+  TIME_TO_SEC: [1, a => int(`mysql_time_to_sec(${a[0]})`)],
   GREATEST: [0, a => `max(${a.join(', ')})`],
   LEAST: [0, a => `min(${a.join(', ')})`]
 };
@@ -136,6 +178,54 @@ function addCompat(db) {
       d: pad(d.getUTCDate()), e: d.getUTCDate(), M: MONTHS[d.getUTCMonth()], b: MONTHS[d.getUTCMonth()].slice(0, 3),
       W: DAYS[d.getUTCDay()], a: DAYS[d.getUTCDay()].slice(0, 3), H: pad(d.getUTCHours()), i: pad(d.getUTCMinutes()), s: pad(d.getUTCSeconds()), '%': '%' };
     return String(fmt).replace(/%(.)/g, (m, k) => (k in map ? map[k] : m)); });
+  f('TIMEDIFF', (a, b) => { const x = timeSecs(a), y = timeSecs(b); return x === null || y === null ? null : secsToTime(x - y); });
+  f('mysql_time_to_sec', v => timeSecs(v, true));
+  f('STR_TO_DATE', strToDate);
+}
+// Seconds in a time ('[-]HHH:MM:SS') or a datetime (from 1970, or from midnight when timeOfDay is set), or null.
+function timeSecs(v, timeOfDay) {
+  if (v === null || v === undefined) return null;
+  const d = parseD(v);
+  if (d) return timeOfDay ? d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds() : d.getTime() / 1000;
+  const m = String(v).trim().match(/^(-)?(\d+):(\d{1,2})(?::(\d{1,2}))?$/);
+  return m ? (m[1] ? -1 : 1) * (+m[2] * 3600 + +m[3] * 60 + +(m[4] || 0)) : null;
+}
+function secsToTime(s) {
+  const a = Math.abs(s);
+  return (s < 0 ? '-' : '') + pad(Math.floor(a / 3600)) + ':' + pad(Math.floor(a % 3600 / 60)) + ':' + pad(Math.floor(a % 60));
+}
+// STR_TO_DATE(s, format): a date ('YYYY-MM-DD'), or a datetime when the format has a time part; null when s doesn't fit.
+function strToDate(s, fmt) {
+  if (s === null || s === undefined || fmt === null || fmt === undefined) return null;
+  const num = '(\\d{1,2})', parts = [];
+  let re = '^\\s*', hasTime = false;
+  String(fmt).replace(/%(.)|([^%]+)/g, (all, k, lit) => {
+    if (lit !== undefined) { re += lit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*'); return; }
+    const spec = { Y: ['(\\d{4})', 'Y'], y: ['(\\d{2})', 'y'], m: [num, 'm'], c: [num, 'm'], d: [num, 'd'], e: [num, 'd'],
+      H: [num, 'H'], k: [num, 'H'], h: [num, 'h'], l: [num, 'h'], I: [num, 'h'], i: ['(\\d{2})', 'i'], s: ['(\\d{2})', 's'], S: ['(\\d{2})', 's'],
+      p: ['(AM|PM)', 'p'], M: ['([A-Za-z]+)', 'M'], b: ['([A-Za-z]{3})', 'M'], '%': ['%', null] }[k];
+    if (!spec) { re += '\\S*?'; return; }
+    re += spec[0];
+    if (spec[1]) parts.push(spec[1]);
+    if ('HhisSp'.includes(spec[1] || '-')) hasTime = true;
+  });
+  const m = new RegExp(re, 'i').exec(String(s));
+  if (!m) return null;
+  const v = { Y: 0, m: 0, d: 0, H: 0, i: 0, s: 0 };
+  let pm = null, h12 = null;
+  for (let j = 0; j < parts.length; j++) {
+    const x = m[j + 1], p = parts[j];
+    if (p === 'y') v.Y = +x + (+x < 70 ? 2000 : 1900);
+    else if (p === 'M') { const k = MONTHS.findIndex(n => n.toLowerCase().startsWith(x.toLowerCase()) && (x.length === 3 || n.toLowerCase() === x.toLowerCase())); if (k < 0) return null; v.m = k + 1; }
+    else if (p === 'p') pm = x.toUpperCase() === 'PM';
+    else if (p === 'h') h12 = +x;
+    else v[p] = +x;
+  }
+  if (h12 !== null) v.H = (h12 % 12) + (pm ? 12 : 0);
+  const dt = new Date(Date.UTC(v.Y, v.m - 1, v.d));
+  if (v.m < 1 || v.m > 12 || v.d < 1 || dt.getUTCDate() !== v.d || v.H > 23 || v.i > 59 || v.s > 59) return null;
+  const date = String(v.Y).padStart(4, '0') + '-' + pad(v.m) + '-' + pad(v.d);
+  return hasTime ? `${date} ${pad(v.H)}:${pad(v.i)}:${pad(v.s)}` : date;
 }
 
 /* ---------- Reading the shape of a query ---------- */
@@ -148,6 +238,46 @@ function topLevel(sql) {
     if (sql[i] === ')') { depth--; out += ' '; continue; }
     if (depth === 0) out += sql[i];
   }
+  return out;
+}
+// MySQL resolves ORDER BY names against the select list first, so after SELECT a.patient_id … FROM d a JOIN d b,
+// ORDER BY patient_id means a.patient_id; SQLite calls it ambiguous. So a select item t.col with no alias
+// gets AS col (unless another item in the list already has that name). The column's name doesn't change.
+const IDENT = '(?:`[^`]+`|"[^"]+"|[A-Za-z_][A-Za-z0-9_$]*)';
+const QUALIFIED = new RegExp(`^${IDENT}\\s*\\.\\s*(${IDENT})$`);
+const LIST_END = /^(from|where|group|having|order|limit|union|intersect|except|window|into)\b/i;
+const bareName = s => s.replace(/^[`"]|[`"]$/g, '').toLowerCase();
+function aliasQualifiedColumns(sql) {
+  const inserts = [];
+  for (let i = 0; i < sql.length; i++) {
+    const k = skipQuoted(sql, i); if (k >= 0) { i = k - 1; continue; }
+    if (!/^select\b/i.test(sql.slice(i, i + 7)) || (i > 0 && /[A-Za-z0-9_$.]/.test(sql[i - 1]))) continue;
+    // The items of this select list: [start, end) of each, split at commas outside parentheses.
+    const items = [];
+    let j = i + 6, depth = 0, start = j;
+    const d = /^\s+(distinct|all)\b/i.exec(sql.slice(j)); if (d) start = j = j + d[0].length;
+    for (; j < sql.length; j++) {
+      const q = skipQuoted(sql, j); if (q >= 0) { j = q - 1; continue; }
+      const c = sql[j];
+      if (c === '(') depth++;
+      else if (c === ')') { if (--depth < 0) break; }
+      else if (depth === 0 && c === ';') break;
+      else if (depth === 0 && c === ',') { items.push([start, j]); start = j + 1; }
+      else if (depth === 0 && /[A-Za-z]/.test(c) && !/[A-Za-z0-9_$.]/.test(sql[j - 1] || '') && LIST_END.test(sql.slice(j, j + 10))) break;
+    }
+    items.push([start, j]);
+    const texts = items.map(([a, b]) => sql.slice(a, b).trim());
+    // Names the items already have: an alias, or a column's own name.
+    const names = texts.map(t => { const m = new RegExp(`(?:^|[\\s.)])(${IDENT})$`).exec(t); return m ? bareName(m[1]) : null; });
+    texts.forEach((t, n) => {
+      const m = QUALIFIED.exec(t);
+      if (!m || names.some((x, o) => o !== n && x === bareName(m[1]))) return;
+      let end = items[n][1]; while (end > items[n][0] && /\s/.test(sql[end - 1])) end--;
+      inserts.push([end, ' AS ' + m[1]]);
+    });
+  }
+  let out = sql;
+  inserts.sort((a, b) => b[0] - a[0]).forEach(([p, s]) => { out = out.slice(0, p) + s + out.slice(p); });
   return out;
 }
 // True when the outermost query has its own ORDER BY (one inside OVER (...) or a subquery does not count).
@@ -213,7 +343,7 @@ function makeDb(task, extra) {
 }
 function runQuery(db, sql) {
   let last = null;
-  for (const st of db.iterateStatements(expandMacros(sql))) {
+  for (const st of db.iterateStatements(expandMacros(aliasQualifiedColumns(sql)))) {
     const columns = st.getColumnNames();
     const rows = [];
     while (st.step()) rows.push(st.get());
@@ -593,7 +723,7 @@ function load() {
   });
 }
 
-const api = { load, ready: () => !!SQL, setSQL: S => { SQL = S; }, expandMacros, addCompat, splitArgs, closeParen, skipQuoted, hasTopLevelOrderBy, cteSteps,
+const api = { load, ready: () => !!SQL, setSQL: S => { SQL = S; }, expandMacros, aliasQualifiedColumns, addCompat, splitArgs, closeParen, skipQuoted, hasTopLevelOrderBy, cteSteps,
   makeDb, runQuery, compare, judge, casesOf, makeGen, cleanMysqlScript, expectedFor, userFor, esc, inl, gridHTML, tablesHTML, mount, blankState, isDone, STATUS, clock, fmtMin };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SQLLab = api;
 })(typeof window !== 'undefined' ? window : globalThis);
