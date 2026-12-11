@@ -1295,6 +1295,675 @@ ORDER BY readmit_rate DESC, unit;`,
   explain: 'LEAD returns NULL on a patient\'s last stay, and a comparison with NULL sends a CASE to its ELSE, so phrase the flag positively. That NULL comes from the window, not the data: "no next admission" and "still in hospital" are different NULLs, and the open stay must stay in the window\'s input so it can be someone\'s next admission. Filtering is split in two: the window runs over every admission, and the index-stay filter is applied afterwards. This is the opposite of month-over-month growth, where you filter before LAG, because here the event you look for may lie outside the period. The same discipline applies to LAG-based change detection: label the data\'s NULLs (COALESCE) before LAG, so LAG\'s own NULL on the first row still means "no earlier row".'
 }
   ]
+},
+{
+  id: 'consecutive-runs',
+  title: 'Consecutive runs',
+  blurb: 'Streaks, gaps, sessions and coverage episodes: give every row in a run the same label with date minus ROW_NUMBER, two row numbers or a running sum of flags, then group by it. Business questions at a clinic, a pharmacy, an online store, a SaaS app and an insurer.',
+  lesson: {
+    intro: `<p>A <em>run</em> is a stretch of rows that belong together because nothing breaks them: consecutive days with a logged dose, no-shows with no completed visit in between, page views no more than 30 minutes apart, insurance spans that overlap. A <em>gap</em> is the space between two runs. Interview questions about streaks, ranges, sessions and episodes all come down to one move: <b>give every row in a run the same label</b>, then <code>GROUP BY</code> the label (or <code>COUNT(*) OVER</code> it, when you need to keep the rows).</p>
+<p>Pick the labeling by what "consecutive" means:</p>
+<ol>
+  <li><b>Steps of exactly one (days, months, sequence numbers).</b> Number the rows with <code>ROW_NUMBER()</code> and subtract: <code>DATE_SUB(day, INTERVAL rn DAY)</code>, <code>month_no - rn</code> or <code>claim_no - rn</code>. Inside a run, the value and the row number both go up by one, so the difference stays the same. A gap bumps it.</li>
+  <li><b>The same value several times in a row (status, result).</b> Subtract two row numbers: one over all the rows, one within the value. <code>ROW_NUMBER() OVER (PARTITION BY id ORDER BY t) - ROW_NUMBER() OVER (PARTITION BY id, status ORDER BY t)</code> is constant along a run of one status.</li>
+  <li><b>"Close enough" (within 30 minutes, overlapping or adjacent date ranges).</b> There's nothing constant to subtract. Flag each row that <em>starts</em> a run, by comparing it with the previous row (<code>LAG</code>) or with the furthest end so far (a running <code>MAX</code>). Then a running <code>SUM</code> of the flags numbers the runs.</li>
+</ol>
+<p>Two rules apply every time. <b>One row per step:</b> two logs on the same day are one day, so take <code>DISTINCT</code> after truncating to the day or month. <b>Use real date math:</b> <code>DATEDIFF</code>, <code>DATE_SUB(…, INTERVAL n DAY)</code>, <code>YEAR(d) * 12 + MONTH(d)</code>. <code>DAY()</code> and <code>MONTH()</code> restart at every month and year boundary.</p>
+<p>Gaps are the other side of runs. To find them, put each row next to its neighbor with <code>LAG</code> or <code>LEAD</code> and keep the pairs that are too far apart.</p>`,
+    setup: `
+CREATE TABLE dose_logs (log_id INTEGER PRIMARY KEY, patient_id INTEGER, logged_at TEXT);
+INSERT INTO dose_logs VALUES
+ (1,1,'2025-02-26 08:05:00'),(2,1,'2025-02-27 07:50:00'),(3,1,'2025-02-27 21:10:00'),(4,1,'2025-02-28 08:00:00'),(5,1,'2025-03-01 08:20:00'),
+ (6,1,'2025-03-03 07:55:00'),(7,1,'2025-03-04 08:10:00'),
+ (8,2,'2025-02-27 19:30:00'),(9,2,'2025-03-01 20:00:00'),(10,2,'2025-03-02 19:45:00'),(11,2,'2025-03-02 22:15:00'),(12,2,'2025-03-03 20:05:00');`,
+    question: 'CareScript patients log each dose in an app, sometimes twice a day. List each patient\'s streaks of consecutive days with at least one logged dose: when each one started and ended, and how many days it lasted.',
+    sql: `WITH dose_days AS (
+  SELECT DISTINCT patient_id, DATE(logged_at) AS dose_day
+  FROM dose_logs
+),
+numbered AS (
+  SELECT patient_id, dose_day,
+         ROW_NUMBER() OVER (PARTITION BY patient_id ORDER BY dose_day) AS rn
+  FROM dose_days
+),
+keyed AS (
+  SELECT patient_id, dose_day, rn,
+         DATE_SUB(dose_day, INTERVAL rn DAY) AS streak_key
+  FROM numbered
+)
+SELECT patient_id,
+       MIN(dose_day) AS streak_start,
+       MAX(dose_day) AS streak_end,
+       COUNT(*) AS days
+FROM keyed
+GROUP BY patient_id, streak_key
+ORDER BY patient_id, streak_start;`,
+    stepNotes: {
+      dose_days: 'Step 1, one row per patient and day: DATE() drops the time, and DISTINCT turns patient 1\'s two logs on Feb 27 and patient 2\'s two on Mar 2 into one day each. A repeated day would take its own row number and break the streak.',
+      numbered: 'Step 2, number each patient\'s days in date order. PARTITION BY restarts the count for each patient.',
+      keyed: 'Step 3, subtract: inside a streak, the day and rn both go up by one, so the key stays the same. Patient 1\'s first four days all give 2025-02-25, across the end of February. Mar 2 is missing, so Mar 3 and Mar 4 give 2025-02-26: a new streak. The key is only a label (patient 2\'s Feb 27 also gives 2025-02-26), so read a streak\'s start with MIN, not from the key.',
+      '': 'Step 4, one group per patient and key: each group is a streak, and MIN, MAX and COUNT give its start, end and length. Group by the patient too, because two patients can have the same key.'
+    },
+    outro: `<h3>Traps to check every time</h3>
+<ul>
+  <li><b>Duplicates per day.</b> Truncate to the day (or month), then <code>DISTINCT</code>, then number. Two logs on one day otherwise split a streak.</li>
+  <li><b>Date math, not day numbers.</b> <code>DAY(d) - rn</code> and <code>MONTH(d) - rn</code> break at month ends and at New Year (in MySQL they can even fail with an out-of-range error, because <code>ROW_NUMBER()</code> is unsigned). Use <code>DATE_SUB(d, INTERVAL rn DAY)</code>, <code>DATEDIFF</code>, or <code>YEAR(d) * 12 + MONTH(d)</code> for months.</li>
+  <li><b>Where you filter decides what breaks a run.</b> Rows removed before numbering are invisible: they neither add to nor break a run. Rows removed after numbering still break it. Decide which one the business rule means.</li>
+  <li><b>Order by time, not by id, and make the order unique.</b> Ids follow upload or booking order. When two rows can share a timestamp, add the id as a tie-break in every window (<code>ORDER BY viewed_at, view_id</code>), so every database numbers them the same way.</li>
+  <li><b>Off-by-one at the edges.</b> Two dates N days apart have N − 1 missing days between them. A range from start to end inclusive has <code>DATEDIFF(end, start) + 1</code> days. Adjacent ranges (end Mar 31, start Apr 1) are continuous. Compare calendar days with <code>DATE()</code>, not hours.</li>
+  <li><b>Overlapping ranges need a running MAX.</b> Compare each range with the furthest end of all earlier ranges, not with the previous row's end: a long range can contain shorter ones.</li>
+  <li><b>A current streak must still be alive.</b> It has to end today, or yesterday if today isn't logged yet. Cut the data at the snapshot first.</li>
+  <li><b>Partition every window by the entity, and group by entity and label.</b> Two patients can have the same label.</li>
+</ul>`
+  },
+  checks: [
+    { id: 'cr-c1', q: 'A visitor\'s page views are at 9:00, 9:10, 9:45, 9:50 and 10:30. A view more than 30 minutes after the previous one starts a new session (`new_session` = 1; the first view gets 1 too). What does `SUM(new_session) OVER (ORDER BY viewed_at)` give, in order?',
+      choices: ['1, 2, 3, 4, 5', '1, 1, 2, 2, 3', '1, 0, 1, 0, 1', '1, 1, 2, 3, 4'], answer: 1,
+      why: 'The flags are 1, 0, 1, 0, 1 (9:45 is 35 minutes after 9:10; 10:30 is 40 minutes after 9:50). A running total of the flags stays the same until the next session starts, so it numbers the sessions: 1, 1, 2, 2, 3. 1, 0, 1, 0, 1 is the flag itself.' },
+    { id: 'cr-c2', q: 'Deliveries for one route, in order: failed, failed, delivered, failed, failed, failed. On the failed rows, what is `ROW_NUMBER() OVER (ORDER BY t) - ROW_NUMBER() OVER (PARTITION BY status ORDER BY t)`, and what is the longest run of failures?',
+      choices: ['0, 0, 0, 0, 0: longest run 5', '1, 1, 2, 2, 2: longest run 2', '0, 0, 1, 1, 1: longest run 3', '0, 1, 2, 3, 4: no runs'], answer: 2,
+      why: 'The overall numbers of the failed rows are 1, 2, 4, 5, 6, and their numbers among failures are 1, 2, 3, 4, 5. The difference is 0, 0, 1, 1, 1: the delivered row in between bumps it. Grouping by the difference gives runs of 2 and 3. If you filter to failed rows before numbering, both numbers move together and you get one run of 5.' },
+    { id: 'cr-c3', q: 'A member\'s coverage, sorted by start: Jan 1–Jun 30, Feb 1–Feb 10, Apr 1–Apr 30 (same year). A range starts a new episode when it starts more than one day after `LAG(end_date)`. How many episodes does that report?',
+      choices: ['1', '2', '3', '0'], answer: 1,
+      why: 'Apr 1 is compared with Feb 10, the end of the row just before it, so it looks like a gap, even though the January–June range still covers April. The right answer is 1: compare each range with the furthest end date so far, not just the previous row\'s.' },
+    { id: 'cr-c4', q: 'A workspace paid in 2024-11, 2024-12, 2025-01 and 2025-02 (one row per month, row numbers 1 to 4). Which month number makes `month_no - rn` the same for all four months?',
+      choices: ['`MONTH(paid_on)`', '`DATE_FORMAT(paid_on, \'%Y%m\')` read as a number', '`DAYOFYEAR(paid_on)`', '`YEAR(paid_on) * 12 + MONTH(paid_on)`'], answer: 3,
+      why: 'YEAR * 12 + MONTH gives 24299, 24300, 24301, 24302: up by exactly 1 each month, so minus the row number it is 24298 every time. MONTH() drops from 12 to 1 at New Year (in MySQL, 1 − 3 even fails, because ROW_NUMBER() is unsigned). 202412 to 202501 jumps by 89, not 1. DAYOFYEAR counts days, and it also restarts in January.' }
+  ],
+  followups: [
+    { n: 180, title: 'Consecutive Numbers', slug: 'consecutive-numbers' },
+    { n: 601, title: 'Human Traffic of Stadium', slug: 'human-traffic-of-stadium' },
+    { n: 1225, title: 'Report Contiguous Dates', slug: 'report-contiguous-dates' },
+    { n: 2173, title: 'Longest Winning Streak', slug: 'longest-winning-streak' }
+  ],
+  problems: [
+{
+  id: 'reading-gaps', title: 'Gaps in home blood-pressure readings', level: 'Easy', type: 'Gaps', scenario: 'Healthcare operations · ClinicFlow',
+  prompt: `<p>ClinicFlow's remote monitoring program gives hypertension patients a home blood-pressure cuff that uploads each reading. Patients are asked to take a reading every day, and some take several. Care managers call patients who go two or more days in a row without a reading.</p><p>List every such gap: for each reading day and the same patient's next reading day, when at least two calendar days between them have no reading, return <code>patient_id</code>, <code>gap_start</code> (the first day without a reading), <code>gap_end</code> (the last day without one) and <code>missed_days</code>.</p><p>Order by <code>missed_days</code> descending, then <code>patient_id</code>, then <code>gap_start</code>.</p>`,
+  setup: `
+CREATE TABLE bp_readings (reading_id INTEGER PRIMARY KEY, patient_id INTEGER, reading_time TEXT, bp TEXT);
+INSERT INTO bp_readings VALUES
+ (1,1,'2025-03-01 07:40:00','138/88'),(2,1,'2025-03-01 20:15:00','131/84'),(3,1,'2025-03-02 07:55:00','135/86'),(4,1,'2025-03-05 08:10:00','142/90'),
+ (5,1,'2025-03-06 07:30:00','129/82'),(6,1,'2025-03-10 08:05:00','136/87'),
+ (7,2,'2025-03-01 21:00:00','150/95'),(8,2,'2025-03-03 20:40:00','147/93'),(9,2,'2025-03-04 21:10:00','144/91'),(10,2,'2025-03-07 20:55:00','149/94'),
+ (11,2,'2025-03-10 21:20:00','146/92'),
+ (12,3,'2025-03-02 06:50:00','128/80'),(13,3,'2025-03-09 07:05:00','133/85'),
+ (14,4,'2025-03-01 09:00:00','125/79'),(15,4,'2025-03-02 09:10:00','127/81'),(16,4,'2025-03-03 08:55:00','124/78'),
+ (17,5,'2025-03-04 18:30:00','139/89');`,
+  ref: `WITH ordered AS (
+  SELECT patient_id,
+         DATE(reading_time) AS reading_day,
+         LAG(DATE(reading_time)) OVER (PARTITION BY patient_id ORDER BY reading_time) AS prev_day
+  FROM bp_readings
+)
+SELECT patient_id,
+       DATE_ADD(prev_day, INTERVAL 1 DAY) AS gap_start,
+       DATE_SUB(reading_day, INTERVAL 1 DAY) AS gap_end,
+       DATEDIFF(reading_day, prev_day) - 1 AS missed_days
+FROM ordered
+WHERE DATEDIFF(reading_day, prev_day) >= 3
+ORDER BY missed_days DESC, patient_id, gap_start;`,
+  ordered: true,
+  hidden: [
+    { name: 'Patient 6 reads on 2024-02-27 and next on 2024-03-02, so Feb 28, Feb 29 (a leap day) and Mar 1 are missed', sql: `INSERT INTO bp_readings VALUES (18,6,'2024-02-27 08:00:00','140/90'),(19,6,'2024-03-02 08:15:00','137/88');` },
+    { name: 'Patient 7 misses exactly one day (2025-03-11), then exactly two (2025-03-14 and 2025-03-15)', sql: `INSERT INTO bp_readings VALUES (18,7,'2025-03-10 07:00:00','130/85'),(19,7,'2025-03-12 07:10:00','132/84'),(20,7,'2025-03-13 07:05:00','129/83'),(21,7,'2025-03-16 07:20:00','131/86');` },
+    { name: 'Patient 8 reads on 2024-12-30 and next on 2025-01-02, across New Year', sql: `INSERT INTO bp_readings VALUES (18,8,'2024-12-30 19:00:00','141/91'),(19,8,'2025-01-02 19:30:00','139/90');` },
+    { name: 'Patient 9\'s cuff uploaded late: reading 30 is from March 20, readings 31 and 32 from March 14 and March 17', sql: `INSERT INTO bp_readings VALUES (30,9,'2025-03-20 08:00:00','134/86'),(31,9,'2025-03-14 08:00:00','136/87'),(32,9,'2025-03-17 08:00:00','133/85');` },
+    { name: 'Patient 10 reads at 23:59:59 on 2025-03-20 and next at 00:00:00 on 2025-03-23: just over 48 hours apart, yet March 21 and 22 are both missed', sql: `INSERT INTO bp_readings VALUES (18,10,'2025-03-20 23:59:59','138/87'),(19,10,'2025-03-23 00:00:00','141/89');` },
+    { name: 'Patient 11 reads at 06:00 on 2025-03-20 and next at 23:00 on 2025-03-22: 65 hours apart, but only March 21 is missed', sql: `INSERT INTO bp_readings VALUES (18,11,'2025-03-20 06:00:00','133/84'),(19,11,'2025-03-22 23:00:00','136/86');` },
+    { name: '160 patients and about 20,000 readings from December 2023 to April 2024 (through the leap day), up to 3 a day, with uploads out of id order', build: g => {
+      const rows = [];
+      for (let p = 0; p < 160; p++) {
+        let d = g.date('2023-12-01', '2024-01-15');
+        const skip = g.pick([0.03, 0.08, 0.15, 0.3]);
+        while (d <= '2024-04-30') {
+          for (let k = g.weighted([[1, 70], [2, 22], [3, 8]]); k > 0; k--) rows.push([0, 1000 + p, d + ' ' + g.time(6, 22), `${g.int(105, 175)}/${g.int(65, 105)}`]);
+          d = g.addDays(d, g.chance(skip) ? g.weighted([[2, 40], [3, 30], [4, 15], [g.int(5, 20), 15]]) : 1);
+        }
+      }
+      return g.insert('bp_readings', g.shuffle(rows).map((r, i) => (r[0] = 1000 + i, r)));
+    } }
+  ],
+  muts: [['each patient is compared with their own previous reading', 'PARTITION BY patient_id ', ''],
+    ['two missed days is a gap', 'DATEDIFF(reading_day, prev_day) >= 3', 'DATEDIFF(reading_day, prev_day) > 3'],
+    ['one missed day is not a gap', 'DATEDIFF(reading_day, prev_day) >= 3', 'DATEDIFF(reading_day, prev_day) >= 2'],
+    ['the previous reading in time order', 'ORDER BY reading_time)', 'ORDER BY reading_id)'],
+    ['missed days excludes both reading days', 'DATEDIFF(reading_day, prev_day) - 1 AS', 'DATEDIFF(reading_day, prev_day) AS'],
+    ['gap_start is the day after the last reading', 'DATE_ADD(prev_day, INTERVAL 1 DAY)', 'prev_day'],
+    ['gap_end is the day before the next reading', 'DATE_SUB(reading_day, INTERVAL 1 DAY)', 'reading_day']],
+  hints: [
+    'Put each reading next to the patient\'s previous reading day with <code>LAG</code>, then keep the pairs that are far enough apart. Several readings on one day don\'t matter: the day difference between them is 0.',
+    '<code>WITH ordered AS (SELECT patient_id, DATE(reading_time) AS reading_day, LAG(DATE(reading_time)) OVER (PARTITION BY ___ ORDER BY ___) AS prev_day FROM bp_readings) SELECT … FROM ordered WHERE DATEDIFF(reading_day, prev_day) ___</code>',
+    'Two missed days means the reading days are 3 apart: <code>WHERE DATEDIFF(reading_day, prev_day) &gt;= 3</code>, with <code>missed_days = DATEDIFF(…) - 1</code>, <code>gap_start = DATE_ADD(prev_day, INTERVAL 1 DAY)</code> and <code>gap_end = DATE_SUB(reading_day, INTERVAL 1 DAY)</code>.'
+  ],
+  explain: 'A gap belongs to a pair of neighbors, so LAG finds it in one pass, with no grouping. The off-by-one is the whole problem: reading days N days apart have N − 1 missed days between them, from the day after the first to the day before the second. DATEDIFF counts calendar days, so month ends, New Year and leap days need no special care.'
+},
+{
+  id: 'peak-days', title: 'Peak shipping days at each warehouse (write the run-size step)', level: 'Easy', type: 'Streaks with a threshold', scenario: 'E-commerce · Brightcart',
+  prompt: `<p>Brightcart's fulfillment centers bring in temporary pickers during a <em>peak</em>: 3 or more consecutive calendar days on which a center shipped at least 500 orders. <code>daily_shipments</code> has one row per center per day the center was open. A day a center was closed has no row, so it ends any peak.</p><p>Return every day that belongs to a peak: <code>center</code>, <code>ship_date</code> and <code>orders_shipped</code>.</p><p>Order by <code>ship_date</code>, then <code>center</code>.</p><p>The other steps are written for you. <b>Write the <code>sized</code> step</b> so that <code>run_days</code> is the number of days in the run of peak-volume days that the row belongs to.</p>`,
+  setup: `
+CREATE TABLE daily_shipments (center TEXT, ship_date TEXT, orders_shipped INTEGER);
+INSERT INTO daily_shipments VALUES
+ ('Reno','2025-07-01',520),('Reno','2025-07-02',560),('Reno','2025-07-03',500),('Reno','2025-07-04',430),('Reno','2025-07-05',530),('Reno','2025-07-06',545),
+ ('Reno','2025-07-07',360),('Reno','2025-07-08',610),('Reno','2025-07-09',640),('Reno','2025-07-10',505),('Reno','2025-07-11',515),('Reno','2025-07-12',380),
+ ('Memphis','2025-07-01',540),('Memphis','2025-07-02',550),('Memphis','2025-07-03',470),('Memphis','2025-07-05',390),('Memphis','2025-07-06',420),
+ ('Memphis','2025-07-07',450),('Memphis','2025-07-08',505),('Memphis','2025-07-09',525),('Memphis','2025-07-10',535),('Memphis','2025-07-11',340);`,
+  starter: `WITH peak_volume AS (
+  SELECT center, ship_date, orders_shipped
+  FROM daily_shipments
+  WHERE orders_shipped >= 500
+),
+keyed AS (
+  SELECT center, ship_date, orders_shipped,
+         DATE_SUB(ship_date, INTERVAL ROW_NUMBER() OVER (PARTITION BY center ORDER BY ship_date) DAY) AS run_key
+  FROM peak_volume
+),
+sized AS (
+  -- Your step: on every row, the number of days in that row's run.
+  SELECT center, ship_date, orders_shipped, 1 AS run_days
+  FROM keyed
+)
+SELECT center, ship_date, orders_shipped
+FROM sized
+WHERE run_days >= 3
+ORDER BY ship_date, center;`,
+  ref: `WITH peak_volume AS (
+  SELECT center, ship_date, orders_shipped
+  FROM daily_shipments
+  WHERE orders_shipped >= 500
+),
+keyed AS (
+  SELECT center, ship_date, orders_shipped,
+         DATE_SUB(ship_date, INTERVAL ROW_NUMBER() OVER (PARTITION BY center ORDER BY ship_date) DAY) AS run_key
+  FROM peak_volume
+),
+sized AS (
+  SELECT center, ship_date, orders_shipped,
+         COUNT(*) OVER (PARTITION BY center, run_key) AS run_days
+  FROM keyed
+)
+SELECT center, ship_date, orders_shipped
+FROM sized
+WHERE run_days >= 3
+ORDER BY ship_date, center;`,
+  ordered: true,
+  hidden: [
+    { name: 'Ontario was closed on 2025-07-04 (no row), between 500-plus days on July 2, 3 and 5', sql: `INSERT INTO daily_shipments VALUES ('Ontario','2025-07-01',410),('Ontario','2025-07-02',530),('Ontario','2025-07-03',545),('Ontario','2025-07-05',590),('Ontario','2025-07-06',400);` },
+    { name: 'Dallas ships exactly 500 orders on September 29, September 30 and October 1', sql: `INSERT INTO daily_shipments VALUES ('Dallas','2025-09-28',499),('Dallas','2025-09-29',500),('Dallas','2025-09-30',500),('Dallas','2025-10-01',500),('Dallas','2025-10-02',499);` },
+    { name: 'Dallas peaks from 2025-12-30 to 2026-01-02, and its rows were loaded newest first', sql: `INSERT INTO daily_shipments VALUES ('Dallas','2026-01-03',420),('Dallas','2026-01-02',610),('Dallas','2026-01-01',580),('Dallas','2025-12-31',655),('Dallas','2025-12-30',540),('Dallas','2025-12-29',470);` },
+    { name: '25 fulfillment centers over all of 2024 (a leap year), with closed days, quiet days and many days at exactly 500 orders', build: g => {
+      const rows = [];
+      for (const c of CENTERS) {
+        const base = g.int(380, 520);
+        for (let d = '2024-01-01'; d <= '2024-12-31'; d = g.addDays(d, 1)) {
+          if (g.chance(0.04)) continue;
+          rows.push([c, d, g.chance(0.08) ? 500 : Math.max(120, base + g.int(-140, 140))]);
+        }
+      }
+      return g.insert('daily_shipments', g.shuffle(rows));
+    } }
+  ],
+  muts: [['at least 500 orders (500 counts)', 'WHERE orders_shipped >= 500', 'WHERE orders_shipped > 500'],
+    ['each center\'s peak days are numbered separately', 'ROW_NUMBER() OVER (PARTITION BY center ORDER BY ship_date)', 'ROW_NUMBER() OVER (ORDER BY ship_date)'],
+    ['a run is counted within one center', 'PARTITION BY center, run_key', 'PARTITION BY run_key'],
+    ['the whole run is counted on every row, not a running count', 'COUNT(*) OVER (PARTITION BY center, run_key)', 'COUNT(*) OVER (PARTITION BY center, run_key ORDER BY ship_date)'],
+    ['3 or more days (3 counts)', 'WHERE run_days >= 3', 'WHERE run_days > 3'],
+    ['3 or more days (2 does not)', 'WHERE run_days >= 3', 'WHERE run_days >= 2']],
+  hints: [
+    'The <code>keyed</code> step already gives every day of one run the same <code>run_key</code>. The question wants the days themselves, not one row per run, so you need each run\'s size on every one of its rows: a window, not a GROUP BY.',
+    '<code>SELECT center, ship_date, orders_shipped, COUNT(*) OVER (PARTITION BY ___) AS run_days FROM keyed</code>',
+    '<code>COUNT(*) OVER (PARTITION BY center, run_key) AS run_days</code>. Keep the window without ORDER BY: with <code>ORDER BY ship_date</code> it becomes a running count (1, 2, 3), and the first two days of every peak drop out. Partition by the center too: Reno and Memphis both have runs keyed 2025-06-30.'
+  ],
+  explain: 'This is LeetCode\'s Human Traffic of Stadium in a business setting. Keep the qualifying days first; date minus ROW_NUMBER then labels runs of consecutive calendar days, so a quiet day and a closed day both break a run. The answer is the days, not one row per run, so the run\'s size comes from COUNT(*) OVER the run key, not GROUP BY. Number by date, not row position: a closed day leaves no row.'
+},
+{
+  id: 'current-streak', title: 'Current medication streak on the app\'s home screen', level: 'Medium', type: 'Current streak', scenario: 'Pharmacy · CareScript',
+  prompt: `<p>CareScript's adherence app shows each patient their current streak: the number of consecutive days, up to today, on which they logged at least one dose. Some patients log twice a day.</p><p>Build the numbers for a snapshot taken at noon on 2025-03-31. Use only logs at or before <code>'2025-03-31 12:00:00'</code>. Today's dose may not be logged yet, so a streak is current if its last day is March 31 or March 30. A patient whose last logged day is earlier has a current streak of 0.</p><p>Return every enrolled patient's <code>patient_id</code>, <code>name</code> and <code>current_streak</code>.</p><p>Order by <code>current_streak</code> descending, then <code>patient_id</code>.</p>`,
+  setup: `
+CREATE TABLE patients (patient_id INTEGER PRIMARY KEY, name TEXT, program TEXT);
+CREATE TABLE dose_logs (log_id INTEGER PRIMARY KEY, patient_id INTEGER, logged_at TEXT);
+INSERT INTO patients VALUES (1,'Ana','Diabetes'),(2,'Ben','Hypertension'),(3,'Cai','Diabetes'),(4,'Dee','Hypertension'),(5,'Eli','Diabetes'),(6,'Fay','Asthma');
+INSERT INTO dose_logs VALUES
+ (1,1,'2025-03-27 08:00:00'),(2,1,'2025-03-28 08:10:00'),(3,1,'2025-03-28 20:05:00'),(4,1,'2025-03-29 07:55:00'),(5,1,'2025-03-30 08:20:00'),(6,1,'2025-03-31 07:45:00'),
+ (7,2,'2025-03-20 21:00:00'),(8,2,'2025-03-21 21:10:00'),(9,2,'2025-03-22 20:50:00'),(10,2,'2025-03-23 21:05:00'),(11,2,'2025-03-29 21:00:00'),(12,2,'2025-03-30 22:15:00'),
+ (13,3,'2025-03-25 09:00:00'),(14,3,'2025-03-26 09:10:00'),(15,3,'2025-03-27 08:45:00'),(16,3,'2025-03-28 09:05:00'),
+ (17,4,'2025-03-30 18:00:00'),(18,4,'2025-03-31 13:15:00'),
+ (19,5,'2025-03-26 08:30:00'),(20,5,'2025-03-27 08:25:00'),(21,5,'2025-03-29 08:40:00'),(22,5,'2025-03-30 08:35:00'),(23,5,'2025-03-31 08:30:00');`,
+  ref: `WITH dose_days AS (
+  SELECT DISTINCT patient_id, DATE(logged_at) AS dose_day
+  FROM dose_logs
+  WHERE logged_at <= '2025-03-31 12:00:00'
+),
+numbered AS (
+  SELECT patient_id, dose_day,
+         ROW_NUMBER() OVER (PARTITION BY patient_id ORDER BY dose_day) AS rn
+  FROM dose_days
+),
+streaks AS (
+  SELECT patient_id, MAX(dose_day) AS last_day, COUNT(*) AS days
+  FROM numbered
+  GROUP BY patient_id, DATE_SUB(dose_day, INTERVAL rn DAY)
+)
+SELECT p.patient_id,
+       p.name,
+       COALESCE(s.days, 0) AS current_streak
+FROM patients p
+LEFT JOIN streaks s ON s.patient_id = p.patient_id
+                   AND s.last_day >= '2025-03-30'
+ORDER BY current_streak DESC, p.patient_id;`,
+  ordered: true,
+  hidden: [
+    { name: 'Gus (patient 7) logged every day from 2025-02-25 through 2025-03-30 but hasn\'t logged on March 31 yet', sql: `INSERT INTO patients VALUES (7,'Gus','Asthma'); INSERT INTO dose_logs VALUES (24,7,'2025-02-25 08:00:00'),(25,7,'2025-02-26 08:00:00'),(26,7,'2025-02-27 08:00:00'),(27,7,'2025-02-28 08:00:00')` + Array.from({ length: 30 }, (_, i) => `,(${28 + i},7,'2025-03-${String(i + 1).padStart(2, '0')} 08:30:00')`).join('') + ';' },
+    { name: 'Hal (patient 8) logged March 25 to 29: his streak ended two days before the snapshot', sql: `INSERT INTO patients VALUES (8,'Hal','Diabetes'); INSERT INTO dose_logs VALUES (24,8,'2025-03-25 10:00:00'),(25,8,'2025-03-26 10:00:00'),(26,8,'2025-03-27 10:00:00'),(27,8,'2025-03-28 10:00:00'),(28,8,'2025-03-29 10:00:00');` },
+    { name: 'Ivy (patient 9) logs on March 30 and at exactly 12:00:00 on March 31', sql: `INSERT INTO patients VALUES (9,'Ivy','Hypertension'); INSERT INTO dose_logs VALUES (24,9,'2025-03-30 12:00:00'),(25,9,'2025-03-31 12:00:00');` },
+    { name: 'Ben (patient 2) logs his evening dose twice on March 30', sql: `INSERT INTO dose_logs VALUES (24,2,'2025-03-30 22:20:00');` },
+    { name: 'Log 99 belongs to patient 99, who isn\'t enrolled', sql: `INSERT INTO dose_logs VALUES (99,99,'2025-03-31 08:00:00');` },
+    { name: '300 patients and about 20,000 dose logs from January to the afternoon of March 31, 2025, often twice a day', build: g => {
+      const patients = [], logs = [];
+      for (let p = 0; p < 300; p++) {
+        patients.push([1000 + p, g.pick(NAMES_PRACTICE), g.pick(['Diabetes', 'Hypertension', 'Asthma', 'Cholesterol'])]);
+        if (g.chance(0.06)) continue;
+        const skip = g.pick([0.02, 0.05, 0.1, 0.25, 0.5]);
+        let d = g.date('2025-01-01', '2025-02-15');
+        const end = g.chance(0.15) ? g.date('2025-03-01', '2025-03-29') : '2025-03-31';
+        while (d <= end) {
+          if (!g.chance(skip)) for (let k = g.weighted([[1, 65], [2, 35]]); k > 0; k--) logs.push([0, 1000 + p, d + ' ' + (d === '2025-03-31' ? g.pick(['07:30:00', '11:59:59', '12:00:00', '12:00:01', '18:45:00']) : g.time(6, 23))]);
+          d = g.addDays(d, 1);
+        }
+      }
+      return g.insert('patients', patients) + g.insert('dose_logs', g.shuffle(logs).map((r, i) => (r[0] = 1000 + i, r)));
+    } }
+  ],
+  muts: [['a day with two logs counts once', 'SELECT DISTINCT patient_id, DATE(logged_at)', 'SELECT patient_id, DATE(logged_at)'],
+    ['logs after the snapshot are ignored', "\n  WHERE logged_at <= '2025-03-31 12:00:00'", ''],
+    ['a log at exactly noon counts', "logged_at <= '2025-03-31 12:00:00'", "logged_at < '2025-03-31 12:00:00'"],
+    ['a streak ending yesterday is current', "s.last_day >= '2025-03-30'", "s.last_day >= '2025-03-31'"],
+    ['a streak ending two days ago is not current', "s.last_day >= '2025-03-30'", "s.last_day >= '2025-03-29'"],
+    ['each patient\'s own days are numbered', 'PARTITION BY patient_id ', ''],
+    ['every enrolled patient is listed', 'LEFT JOIN streaks', 'JOIN streaks'],
+    ['no current streak shows 0', 'COALESCE(s.days, 0)', 's.days']],
+  hints: [
+    'Find every streak with the date-minus-row-number trick, then keep only the one that is still alive at the snapshot: its last day is March 30 or 31. Patients without one get 0.',
+    '<code>WITH dose_days AS (SELECT DISTINCT patient_id, DATE(logged_at) AS dose_day FROM dose_logs WHERE ___), numbered AS (… ROW_NUMBER() …), streaks AS (SELECT patient_id, MAX(dose_day) AS last_day, COUNT(*) AS days FROM numbered GROUP BY patient_id, DATE_SUB(dose_day, INTERVAL rn DAY)) SELECT … FROM patients p LEFT JOIN streaks s ON … AND ___</code>',
+    'Put the "still alive" test in the ON clause: <code>LEFT JOIN streaks s ON s.patient_id = p.patient_id AND s.last_day &gt;= \'2025-03-30\'</code>, then <code>COALESCE(s.days, 0)</code>. In WHERE it would drop the patients whose streaks have all ended. At most one streak can end on March 30 or 31, so the join never duplicates a patient.'
+  ],
+  explain: 'A current streak is just the last streak, with a liveness test: it must end today or yesterday, or it has already been broken. Cut the data at the snapshot before numbering, because a log after the snapshot would extend a streak that the app couldn\'t have shown yet. Then treat the liveness test as a condition on the right side of a LEFT JOIN, so patients with no live streak still appear with 0.'
+},
+{
+  id: 'no-show-strikes', title: 'Three no-shows in a row', level: 'Medium', type: 'Runs of the same value', scenario: 'Healthcare operations · ClinicFlow',
+  prompt: `<p>ClinicFlow reviews a patient for discharge from the practice after three or more no-shows in a row. An appointment's <code>status</code> is <code>'completed'</code>, <code>'no_show'</code> or <code>'cancelled'</code>. A completed visit ends a run. A cancellation doesn't count either way: it neither adds to a run nor breaks it. A patient never has two appointments at the same time.</p><p>Return every run of three or more consecutive no-shows (in <code>appt_time</code> order): <code>patient_id</code>, <code>first_missed</code> and <code>last_missed</code> (the dates of the run's first and last no-show) and <code>no_shows</code>.</p><p>Order by <code>no_shows</code> descending, then <code>patient_id</code>, then <code>first_missed</code>.</p>`,
+  setup: `
+CREATE TABLE appointments (appt_id INTEGER PRIMARY KEY, patient_id INTEGER, appt_time TEXT, status TEXT);
+INSERT INTO appointments VALUES
+ (1,1,'2025-01-06 09:00:00','completed'),(2,1,'2025-01-20 09:00:00','no_show'),(3,1,'2025-02-03 09:00:00','no_show'),(4,1,'2025-02-17 09:00:00','cancelled'),
+ (5,1,'2025-03-03 09:00:00','no_show'),(6,1,'2025-03-17 09:00:00','no_show'),(7,1,'2025-03-31 09:00:00','completed'),
+ (8,2,'2025-01-07 14:30:00','no_show'),(9,2,'2025-01-21 14:30:00','no_show'),(10,2,'2025-02-04 14:30:00','completed'),(11,2,'2025-02-18 14:30:00','no_show'),
+ (12,2,'2025-03-04 14:30:00','no_show'),(13,2,'2025-03-18 14:30:00','no_show'),
+ (14,3,'2025-02-10 10:00:00','no_show'),(15,3,'2025-02-24 10:00:00','no_show'),(16,3,'2025-03-10 10:00:00','completed'),
+ (17,4,'2025-01-02 11:15:00','no_show'),(18,4,'2025-01-09 11:15:00','no_show'),(19,4,'2025-01-16 11:15:00','no_show'),(20,4,'2025-01-23 11:15:00','completed'),
+ (21,4,'2025-02-06 11:15:00','no_show'),(22,4,'2025-02-13 11:15:00','no_show'),(23,4,'2025-02-20 11:15:00','no_show'),
+ (24,5,'2025-01-15 16:00:00','cancelled'),(25,5,'2025-01-29 16:00:00','cancelled'),(26,5,'2025-02-12 16:00:00','cancelled');`,
+  ref: `WITH numbered AS (
+  SELECT patient_id, appt_time, status,
+         ROW_NUMBER() OVER (PARTITION BY patient_id ORDER BY appt_time) AS rn_all,
+         ROW_NUMBER() OVER (PARTITION BY patient_id, status ORDER BY appt_time) AS rn_status
+  FROM appointments
+  WHERE status <> 'cancelled'
+)
+SELECT patient_id,
+       DATE(MIN(appt_time)) AS first_missed,
+       DATE(MAX(appt_time)) AS last_missed,
+       COUNT(*) AS no_shows
+FROM numbered
+WHERE status = 'no_show'
+GROUP BY patient_id, rn_all - rn_status
+HAVING COUNT(*) >= 3
+ORDER BY no_shows DESC, patient_id, first_missed;`,
+  ordered: true,
+  hidden: [
+    { name: 'Patient 6 no-shows on April 1 and April 8, cancels April 15, then no-shows April 22', sql: `INSERT INTO appointments VALUES (27,6,'2025-04-01 08:30:00','no_show'),(28,6,'2025-04-08 08:30:00','no_show'),(29,6,'2025-04-15 08:30:00','cancelled'),(30,6,'2025-04-22 08:30:00','no_show');` },
+    { name: 'Patient 7\'s appointment 40 was booked first but takes place on May 6, a completed visit between no-shows on May 1 and May 13', sql: `INSERT INTO appointments VALUES (40,7,'2025-05-06 13:00:00','completed'),(41,7,'2025-05-01 13:00:00','no_show'),(42,7,'2025-05-13 13:00:00','no_show'),(43,7,'2025-05-20 13:00:00','no_show');` },
+    { name: 'Patient 8 has exactly two no-shows in a row, then a completed visit, then two more', sql: `INSERT INTO appointments VALUES (27,8,'2025-01-03 10:00:00','no_show'),(28,8,'2025-01-10 10:00:00','no_show'),(29,8,'2025-01-17 10:00:00','completed'),(30,8,'2025-01-24 10:00:00','no_show'),(31,8,'2025-01-31 10:00:00','no_show');` },
+    { name: 'Patient 3 misses again on 2025-03-24 after her completed visit: a run of one, not three', sql: `INSERT INTO appointments VALUES (27,3,'2025-03-24 10:00:00','no_show');` },
+    { name: '1,500 patients and about 9,000 appointments in 2025, about 1 in 4 a no-show, with ids out of visit order', build: g => {
+      const rows = [];
+      for (let p = 0; p < 1500; p++) {
+        const rate = g.pick([0.05, 0.1, 0.2, 0.4, 0.7]);
+        let t = g.date('2025-01-01', '2025-03-01');
+        for (let k = g.int(1, 11); k > 0 && t <= '2025-12-31'; k--) {
+          rows.push([0, 1000 + p, t + ' ' + g.pick(['08:00:00', '09:30:00', '11:00:00', '13:30:00', '15:00:00', '16:30:00']),
+            g.chance(0.12) ? 'cancelled' : g.chance(rate) ? 'no_show' : 'completed']);
+          t = g.addDays(t, g.int(1, 35));
+        }
+      }
+      return g.insert('appointments', g.shuffle(rows).map((r, i) => (r[0] = 1000 + i, r)));
+    } }
+  ],
+  muts: [['cancellations neither add to nor break a run', "\n  WHERE status <> 'cancelled'", ''],
+    ['a run of exactly 3 counts', 'HAVING COUNT(*) >= 3', 'HAVING COUNT(*) > 3'],
+    ['a run of 2 does not count', 'HAVING COUNT(*) >= 3', 'HAVING COUNT(*) >= 2'],
+    ['the overall numbering is per patient', 'PARTITION BY patient_id ORDER BY appt_time) AS rn_all', 'ORDER BY appt_time) AS rn_all'],
+    ['the per-status numbering is per patient', 'PARTITION BY patient_id, status', 'PARTITION BY status'],
+    ['runs follow visit order, not booking order', 'ORDER BY appt_time)', 'ORDER BY appt_id)'],
+    ['runs are per patient', 'GROUP BY patient_id, rn_all - rn_status', 'GROUP BY rn_all - rn_status']],
+  hints: [
+    'Two row numbers: one over all of a patient\'s appointments, one over their appointments with the same status. Inside a run of no-shows both go up by one, so their difference is constant. Drop the cancellations before numbering, so they can\'t break a run.',
+    '<code>WITH numbered AS (SELECT …, ROW_NUMBER() OVER (PARTITION BY patient_id ORDER BY appt_time) AS rn_all, ROW_NUMBER() OVER (PARTITION BY patient_id, status ORDER BY appt_time) AS rn_status FROM appointments WHERE ___) SELECT … FROM numbered WHERE status = \'no_show\' GROUP BY patient_id, ___ HAVING ___</code>',
+    '<code>GROUP BY patient_id, rn_all - rn_status HAVING COUNT(*) &gt;= 3</code>. Filter to no-shows <em>after</em> numbering: if you keep only no-shows first, every no-show looks consecutive and completed visits no longer break anything.'
+  ],
+  explain: 'With "same value in a row" there are no dates to subtract, so you subtract two row numbers: one over every row, one within the value. Where you filter decides the rule: removing cancellations before numbering makes them invisible, and filtering to no-shows after numbering keeps completed visits as breaks. Number by appt_time: ids follow booking order.'
+},
+{
+  id: 'web-sessions', title: 'Sessions per shopper', level: 'Medium', type: 'Sessionization', scenario: 'E-commerce · Brightcart',
+  prompt: `<p>Brightcart groups page views into sessions: a visitor's session ends when they go more than 30 minutes without a page view, and their next view starts a new session. A view exactly 30 minutes after the previous one is in the same session. The tracker sometimes records the same view twice with the same timestamp.</p><p>For each visitor, return <code>visitor_id</code>, <code>sessions</code> and <code>avg_session_minutes</code>: the average time from a session's first view to its last view, in minutes, rounded to 1 decimal. A session with a single view lasts 0 minutes.</p><p>Order by <code>sessions</code> descending, then <code>visitor_id</code>.</p>`,
+  setup: `
+CREATE TABLE page_views (view_id INTEGER PRIMARY KEY, visitor_id INTEGER, viewed_at TEXT, page TEXT);
+INSERT INTO page_views VALUES
+ (1,101,'2025-05-12 09:00:00','home'),(2,101,'2025-05-12 09:10:00','search'),(3,101,'2025-05-12 09:40:00','product'),(4,101,'2025-05-12 10:20:00','product'),
+ (5,101,'2025-05-12 10:25:20','cart'),
+ (6,102,'2025-05-12 23:50:00','home'),(7,102,'2025-05-13 00:05:00','product'),(8,102,'2025-05-13 12:00:00','home'),
+ (9,103,'2025-05-14 08:15:00','home'),
+ (10,104,'2025-05-14 19:00:00','deals'),(11,104,'2025-05-14 19:12:30','product'),(12,104,'2025-05-14 19:12:30','product'),(13,104,'2025-05-15 07:30:00','home'),
+ (14,104,'2025-05-15 07:31:10','product'),(15,104,'2025-05-16 21:00:00','home');`,
+  ref: `WITH flagged AS (
+  SELECT visitor_id, view_id, viewed_at,
+         CASE WHEN TIMESTAMPDIFF(SECOND,
+                     LAG(viewed_at) OVER (PARTITION BY visitor_id ORDER BY viewed_at, view_id),
+                     viewed_at) <= 1800
+              THEN 0 ELSE 1 END AS new_session
+  FROM page_views
+),
+numbered AS (
+  SELECT visitor_id, viewed_at,
+         SUM(new_session) OVER (PARTITION BY visitor_id ORDER BY viewed_at, view_id) AS session_no
+  FROM flagged
+),
+sessions AS (
+  SELECT visitor_id, session_no,
+         TIMESTAMPDIFF(SECOND, MIN(viewed_at), MAX(viewed_at)) / 60.0 AS minutes
+  FROM numbered
+  GROUP BY visitor_id, session_no
+)
+SELECT visitor_id,
+       COUNT(*) AS sessions,
+       ROUND(AVG(minutes), 1) AS avg_session_minutes
+FROM sessions
+GROUP BY visitor_id
+ORDER BY sessions DESC, visitor_id;`,
+  ordered: true,
+  hidden: [
+    { name: 'Visitor 105 views a page at 14:00:00 and the next at 14:30:00, exactly 30 minutes later', sql: `INSERT INTO page_views VALUES (16,105,'2025-05-20 14:00:00','home'),(17,105,'2025-05-20 14:30:00','cart');` },
+    { name: 'Visitor 106\'s next view comes 30 minutes and 1 second later', sql: `INSERT INTO page_views VALUES (16,106,'2025-05-20 14:00:00','home'),(17,106,'2025-05-20 14:30:01','cart');` },
+    { name: 'Visitor 107\'s next view comes 30 minutes and 40 seconds later', sql: `INSERT INTO page_views VALUES (16,107,'2025-05-20 14:00:00','home'),(17,107,'2025-05-20 14:30:40','cart');` },
+    { name: 'Visitor 108 browses from 23:45 on May 31 to 00:10 on June 1 without a break', sql: `INSERT INTO page_views VALUES (16,108,'2025-05-31 23:45:00','home'),(17,108,'2025-06-01 00:05:00','search'),(18,108,'2025-06-01 00:10:00','product');` },
+    { name: 'Visitor 109\'s views were stored out of time order: view 30 is at 10:50, views 31 and 32 at 10:00 and 10:25', sql: `INSERT INTO page_views VALUES (30,109,'2025-05-21 10:50:00','cart'),(31,109,'2025-05-21 10:00:00','home'),(32,109,'2025-05-21 10:25:00','product');` },
+    { name: 'Visitors 110 and 111 shop at the same time: 110 views at 10:00, 10:20 and 11:05, and 111 at 10:10 and 10:50', sql: `INSERT INTO page_views VALUES (16,110,'2025-05-22 10:00:00','home'),(17,111,'2025-05-22 10:10:00','home'),(18,110,'2025-05-22 10:20:00','search'),(19,111,'2025-05-22 10:50:00','cart'),(20,110,'2025-05-22 11:05:00','cart');` },
+    { name: '700 visitors and about 11,000 page views in May and June 2025, with gaps of exactly 30:00 and 30:01, sessions across midnight, and double-tracked views', build: g => {
+      const rows = [], ts = (d, s) => { const t = new Date(Date.parse(d + 'T00:00:00Z') + s * 1000).toISOString(); return t.slice(0, 10) + ' ' + t.slice(11, 19); };
+      for (let v = 0; v < 700; v++) {
+        // One clock per visitor, counted in seconds from the first day's midnight, so every gap below is the real gap between two views.
+        const day = g.date('2025-05-01', '2025-06-15');
+        let sec = 60 * g.int(0, 1439);
+        for (let s = g.weighted([[1, 40], [2, 25], [3, 15], [g.int(4, 9), 20]]); s > 0; s--) {
+          for (let k = g.weighted([[1, 25], [g.int(2, 6), 50], [g.int(7, 25), 25]]); k > 0; k--) {
+            const at = ts(day, sec);
+            rows.push([0, 2000 + v, at, g.pick(['home', 'search', 'product', 'cart', 'checkout', 'deals'])]);
+            if (g.chance(0.04)) rows.push([0, 2000 + v, at, 'product']);
+            if (k > 1) sec += g.chance(0.08) ? g.pick([1800, 1740, 1860]) : 60 * g.int(0, 15);
+          }
+          sec += g.chance(0.12) ? g.pick([1801, 1830, 1860]) : g.int(2000, 150000);
+        }
+      }
+      return g.insert('page_views', g.shuffle(rows).map((r, i) => (r[0] = 1000 + i, r)));
+    } }
+  ],
+  muts: [['exactly 30 minutes is the same session', '<= 1800', '< 1800'], ['30 minutes and 1 second is a new session', '<= 1800', '<= 1801'],
+    ['each visitor\'s own previous view', 'LAG(viewed_at) OVER (PARTITION BY visitor_id ORDER BY viewed_at, view_id)', 'LAG(viewed_at) OVER (ORDER BY viewed_at, view_id)'],
+    ['views in time order, not id order', 'ORDER BY viewed_at, view_id)', 'ORDER BY view_id)'],
+    ['sessions are numbered per visitor', 'SUM(new_session) OVER (PARTITION BY visitor_id ORDER BY viewed_at', 'SUM(new_session) OVER (ORDER BY viewed_at'],
+    ['a gap over 30 minutes starts a new session', 'THEN 0 ELSE 1 END', 'THEN 0 ELSE 0 END'],
+    ['session length is first view to last view', 'MIN(viewed_at), MAX(viewed_at)', 'MIN(viewed_at), MIN(viewed_at)']],
+  hints: [
+    'Flag each view that starts a session (no previous view, or more than 30 minutes since it), then a running total of the flags numbers the sessions. Group by that number.',
+    '<code>WITH flagged AS (SELECT …, CASE WHEN TIMESTAMPDIFF(SECOND, LAG(viewed_at) OVER (PARTITION BY visitor_id ORDER BY viewed_at, view_id), viewed_at) &lt;= 1800 THEN 0 ELSE 1 END AS new_session FROM page_views), numbered AS (SELECT …, SUM(new_session) OVER (PARTITION BY visitor_id ORDER BY viewed_at, view_id) AS session_no FROM flagged), sessions AS (…) SELECT …</code>',
+    'Compare seconds, not minutes: <code>TIMESTAMPDIFF(MINUTE, …)</code> truncates 30:40 to 30, which would keep visitor 107 in one session. Partition both windows by visitor, and order both by <code>viewed_at, view_id</code>. Divide seconds by <code>60.0</code>, not 60: integer ÷ integer truncates here.'
+  ],
+  explain: 'Sessionization is gaps and islands where "consecutive" means "close enough": there\'s nothing constant to subtract, so flag each session\'s first view and number the sessions with a running SUM. The first view has no previous view, so the CASE falls to ELSE and starts session 1. A double-tracked view has a 0-second gap and joins its twin\'s session. Order every window by viewed_at, view_id so LAG and the running SUM see the twins in the same order.'
+},
+{
+  id: 'paid-month-runs', title: 'Longest run of paid months', level: 'Medium', type: 'Consecutive months', scenario: 'SaaS · TaskPilot',
+  prompt: `<p>TaskPilot workspaces pay monthly. A workspace that upgrades mid-month pays twice that month (a prorated charge), and a workspace that lapses can come back later.</p><p>For each workspace, find its longest run of consecutive calendar months with at least one payment. Return <code>workspace_id</code>, <code>run_start</code> and <code>run_end</code> (the run's first and last months, as <code>'YYYY-MM'</code>) and <code>months</code>. If a workspace has two runs of the same length, report the more recent one.</p><p>Order by <code>months</code> descending, then <code>workspace_id</code>.</p>`,
+  setup: `
+CREATE TABLE payments (payment_id INTEGER PRIMARY KEY, workspace_id INTEGER, paid_on TEXT, amount INTEGER);
+INSERT INTO payments VALUES
+ (1,1,'2024-10-03',49),(2,1,'2024-11-03',49),(3,1,'2024-11-18',25),(4,1,'2024-12-03',99),(5,1,'2025-01-03',99),(6,1,'2025-02-03',99),
+ (7,1,'2025-04-03',99),(8,1,'2025-05-03',99),(9,1,'2025-06-03',99),
+ (10,2,'2024-09-15',29),(11,2,'2024-10-15',29),(12,2,'2024-11-15',29),(13,2,'2025-01-15',29),(14,2,'2025-02-15',29),(15,2,'2025-03-15',29),
+ (16,3,'2025-02-20',199),
+ (17,4,'2024-11-28',49),(18,4,'2024-12-28',49),(19,4,'2025-01-28',49),(20,4,'2025-02-28',49),
+ (21,5,'2025-01-09',29),(22,5,'2025-03-09',29),(23,5,'2025-05-09',29);`,
+  ref: `WITH paid_months AS (
+  SELECT DISTINCT workspace_id,
+         DATE_FORMAT(paid_on, '%Y-%m') AS month,
+         YEAR(paid_on) * 12 + MONTH(paid_on) AS month_no
+  FROM payments
+),
+runs AS (
+  SELECT workspace_id, MIN(month) AS run_start, MAX(month) AS run_end, COUNT(*) AS months
+  FROM (
+    SELECT workspace_id, month, month_no,
+           month_no - ROW_NUMBER() OVER (PARTITION BY workspace_id ORDER BY month_no) AS grp
+    FROM paid_months
+  ) t
+  GROUP BY workspace_id, grp
+),
+ranked AS (
+  SELECT workspace_id, run_start, run_end, months,
+         ROW_NUMBER() OVER (PARTITION BY workspace_id ORDER BY months DESC, run_start DESC) AS pos
+  FROM runs
+)
+SELECT workspace_id, run_start, run_end, months
+FROM ranked
+WHERE pos = 1
+ORDER BY months DESC, workspace_id;`,
+  ordered: true,
+  hidden: [
+    { name: 'Workspace 6 pays on 2024-01-31, 2024-02-29 and 2024-03-31: three consecutive months, on different days of the month', sql: `INSERT INTO payments VALUES (24,6,'2024-01-31',49),(25,6,'2024-02-29',49),(26,6,'2024-03-31',49);` },
+    { name: 'Workspace 7 pays in February 2025, twice in March 2025 (an upgrade) and in April 2025', sql: `INSERT INTO payments VALUES (24,7,'2025-02-10',29),(25,7,'2025-03-10',29),(26,7,'2025-03-22',40),(27,7,'2025-04-10',69);` },
+    { name: 'Workspace 8 has two 2-month runs, July to August 2024 and October to November 2024', sql: `INSERT INTO payments VALUES (24,8,'2024-07-01',99),(25,8,'2024-08-01',99),(26,8,'2024-10-01',99),(27,8,'2024-11-01',99);` },
+    { name: 'Workspace 9 pays in December 2023 and January 2024, then in December 2024 and January 2025', sql: `INSERT INTO payments VALUES (24,9,'2023-12-05',49),(25,9,'2024-01-05',49),(26,9,'2024-12-05',49),(27,9,'2025-01-05',49);` },
+    { name: '400 workspaces and about 8,000 payments from 2023 to mid 2025, with lapses, comebacks, upgrades and month-end billing days', build: g => {
+      const rows = [];
+      for (let w = 0; w < 400; w++) {
+        let y = 2023, m = g.int(1, 12);
+        const day = g.pick([1, 5, 15, 28, 29, 30, 31]), plan = g.pick([29, 49, 99, 199]);
+        while (y * 12 + m <= 2025 * 12 + 6) {
+          const last = new Date(Date.UTC(y, m, 0)).getUTCDate(), d = `${y}-${g.pad(m)}-${g.pad(Math.min(day, last))}`;
+          rows.push([0, 3000 + w, d, plan]);
+          if (g.chance(0.05)) rows.push([0, 3000 + w, `${y}-${g.pad(m)}-${g.pad(g.int(1, last))}`, g.int(5, 80)]);
+          const step = g.chance(0.1) ? g.int(2, 6) : 1;
+          m += step; while (m > 12) { m -= 12; y++; }
+        }
+      }
+      return g.insert('payments', g.shuffle(rows).map((r, i) => (r[0] = 1000 + i, r)));
+    } }
+  ],
+  muts: [['a month with two payments counts once', 'SELECT DISTINCT workspace_id,', 'SELECT workspace_id,'],
+    ['consecutive across a year end', 'YEAR(paid_on) * 12 + MONTH(paid_on)', 'MONTH(paid_on)'],
+    ['each workspace\'s months are numbered separately', 'PARTITION BY workspace_id ORDER BY month_no) AS grp', 'ORDER BY month_no) AS grp'],
+    ['the longest run', 'ORDER BY months DESC, run_start DESC', 'ORDER BY run_start DESC'],
+    ['on a tie, the more recent run', 'run_start DESC) AS pos', 'run_start) AS pos'],
+    ['one row per workspace', 'WHERE pos = 1', 'WHERE pos >= 1']],
+  hints: [
+    'Turn each payment into a month number that goes up by exactly 1 from one month to the next, including from December to January. Then it\'s the usual trick: month number minus row number labels each run.',
+    '<code>WITH paid_months AS (SELECT DISTINCT workspace_id, DATE_FORMAT(paid_on, \'%Y-%m\') AS month, YEAR(paid_on) * 12 + MONTH(paid_on) AS month_no FROM payments), runs AS (… GROUP BY workspace_id, month_no - ROW_NUMBER() …), ranked AS (SELECT …, ROW_NUMBER() OVER (PARTITION BY workspace_id ORDER BY ___) AS pos FROM runs) SELECT … WHERE pos = 1</code>',
+    '<code>ROW_NUMBER() OVER (PARTITION BY workspace_id ORDER BY months DESC, run_start DESC)</code>. <code>MONTH(paid_on) - rn</code> drops from 12 to 1 at every New Year, and <code>DATE_SUB(paid_on, INTERVAL rn MONTH)</code> breaks when the billing day moves (January 31, February 29). Truncate to the month first.'
+  ],
+  explain: 'The trick needs a number that rises by exactly one per step. For days that\'s the date; for months, YEAR * 12 + MONTH (or the month\'s first day, shifted with INTERVAL rn MONTH). Drop the day of the month, and duplicate months with DISTINCT, before you subtract. Picking one run per workspace is then a ranking problem, with the tie-break pointing at the more recent run.'
+},
+{
+  id: 'coverage-episodes', title: 'Continuous coverage episodes', level: 'Hard', type: 'Merging date ranges', scenario: 'Health insurance · Meridian Health Plan',
+  prompt: `<p>Meridian Health Plan stores each member's enrollments as date ranges (<code>start_date</code> to <code>end_date</code>, both inclusive). Plan changes, retroactive enrollments and duplicate records mean ranges can overlap, sit inside each other, or follow on the next day.</p><p>Merge each member's enrollments into continuous coverage episodes. Ranges that overlap or are adjacent (one ends the day before the next starts) belong to the same episode. A single uncovered day starts a new episode.</p><p>Return <code>member_id</code>, <code>episode_start</code>, <code>episode_end</code> and <code>covered_days</code> (days in the episode, counting both ends).</p><p>Order by <code>member_id</code>, then <code>episode_start</code> descending (most recent first).</p>`,
+  setup: `
+CREATE TABLE enrollments (enrollment_id INTEGER PRIMARY KEY, member_id INTEGER, start_date TEXT, end_date TEXT);
+INSERT INTO enrollments VALUES
+ (1,1,'2024-01-01','2024-03-31'),(2,1,'2024-04-01','2024-12-31'),(3,1,'2025-02-01','2025-06-30'),
+ (4,2,'2024-01-01','2024-12-31'),(5,2,'2024-03-01','2024-03-31'),(6,2,'2024-06-01','2025-03-31'),
+ (7,3,'2024-05-01','2024-05-31'),(8,3,'2024-06-02','2024-06-30'),
+ (9,4,'2024-09-15','2025-09-14');`,
+  ref: `WITH prior AS (
+  SELECT member_id, enrollment_id, start_date, end_date,
+         MAX(end_date) OVER (PARTITION BY member_id ORDER BY start_date, end_date, enrollment_id
+                             ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS covered_through
+  FROM enrollments
+),
+flagged AS (
+  SELECT member_id, enrollment_id, start_date, end_date,
+         CASE WHEN start_date <= DATE_ADD(covered_through, INTERVAL 1 DAY) THEN 0 ELSE 1 END AS new_episode
+  FROM prior
+),
+numbered AS (
+  SELECT member_id, start_date, end_date,
+         SUM(new_episode) OVER (PARTITION BY member_id ORDER BY start_date, end_date, enrollment_id) AS episode_no
+  FROM flagged
+)
+SELECT member_id,
+       MIN(start_date) AS episode_start,
+       MAX(end_date) AS episode_end,
+       DATEDIFF(MAX(end_date), MIN(start_date)) + 1 AS covered_days
+FROM numbered
+GROUP BY member_id, episode_no
+ORDER BY member_id, episode_start DESC;`,
+  ordered: true,
+  hidden: [
+    { name: 'Member 5\'s coverage ends 2024-02-28 and restarts 2024-03-01, leaving February 29 (a leap day) uncovered', sql: `INSERT INTO enrollments VALUES (10,5,'2023-09-01','2024-02-28'),(11,5,'2024-03-01','2024-08-31');` },
+    { name: 'Member 6 is covered December 1 to 31, 2024 and January 1 to March 31, 2025', sql: `INSERT INTO enrollments VALUES (10,6,'2024-12-01','2024-12-31'),(11,6,'2025-01-01','2025-03-31');` },
+    { name: 'Member 7\'s enrollment is recorded twice (enrollments 10 and 11, same dates)', sql: `INSERT INTO enrollments VALUES (10,7,'2024-02-01','2024-07-31'),(11,7,'2024-02-01','2024-07-31'),(12,7,'2024-09-01','2024-10-31');` },
+    { name: 'Member 8\'s retroactive enrollment 30 (January to June 2025) was entered after enrollment 20 (July to December 2025)', sql: `INSERT INTO enrollments VALUES (30,8,'2025-01-01','2025-06-30'),(20,8,'2025-07-01','2025-12-31'),(25,8,'2024-06-01','2024-11-30');` },
+    { name: 'Member 9 has a long enrollment for 2024 that contains a short one, and a third that starts in June 2024 and ends in 2025', sql: `INSERT INTO enrollments VALUES (10,9,'2024-01-01','2024-12-31'),(11,9,'2024-02-01','2024-02-29'),(12,9,'2024-06-01','2025-04-30');` },
+    { name: '1,200 members and about 3,500 enrollments from 2022 to 2025: plan changes, overlaps, nested ranges, duplicates and gaps of exactly one day', build: g => {
+      const rows = [];
+      for (let m = 0; m < 1200; m++) {
+        let start = g.date('2022-01-01', '2023-06-30');
+        for (let k = g.weighted([[1, 25], [2, 30], [3, 25], [g.int(4, 7), 20]]); k > 0 && start <= '2025-12-31'; k--) {
+          const end = g.addDays(start, g.int(28, 400));
+          rows.push([0, 4000 + m, start, end]);
+          if (g.chance(0.05)) rows.push([0, 4000 + m, start, end]);
+          if (g.chance(0.1)) rows.push([0, 4000 + m, g.addDays(start, g.int(0, 20)), g.addDays(start, g.int(21, 27))]);
+          start = g.addDays(end, g.weighted([[1, 35], [2, 12], [g.int(-60, 0), 25], [g.int(3, 200), 28]]));
+        }
+      }
+      return g.insert('enrollments', g.shuffle(rows).map((r, i) => (r[0] = 1000 + i, r)));
+    } }
+  ],
+  muts: [['adjacent ranges are one episode', 'start_date <= DATE_ADD(covered_through, INTERVAL 1 DAY)', 'start_date <= covered_through'],
+    ['one uncovered day starts a new episode', 'INTERVAL 1 DAY', 'INTERVAL 2 DAY'],
+    ['compare with the furthest end so far, not just the previous range', 'MAX(end_date) OVER (PARTITION BY member_id ORDER BY start_date, end_date, enrollment_id\n                             ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)', 'LAG(end_date) OVER (PARTITION BY member_id ORDER BY start_date, end_date, enrollment_id)'],
+    ['ranges in date order, not id order', 'ORDER BY start_date, end_date, enrollment_id', 'ORDER BY enrollment_id'],
+    ['each member\'s own coverage', 'MAX(end_date) OVER (PARTITION BY member_id ORDER BY', 'MAX(end_date) OVER (ORDER BY'],
+    ['episodes are numbered per member', 'SUM(new_episode) OVER (PARTITION BY member_id ORDER BY', 'SUM(new_episode) OVER (ORDER BY'],
+    ['covered days count both ends', 'MIN(start_date)) + 1', 'MIN(start_date))']],
+  hints: [
+    'Sort each member\'s ranges by start date. A range starts a new episode only if it starts more than one day after <em>everything before it</em> has ended. Flag those starts, then number the episodes with a running total.',
+    '<code>WITH prior AS (SELECT …, MAX(end_date) OVER (PARTITION BY member_id ORDER BY start_date, end_date, enrollment_id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS covered_through FROM enrollments), flagged AS (… CASE WHEN ___ THEN 0 ELSE 1 END AS new_episode …), numbered AS (… SUM(new_episode) OVER (…) AS episode_no …) SELECT … GROUP BY member_id, episode_no</code>',
+    '<code>CASE WHEN start_date &lt;= DATE_ADD(covered_through, INTERVAL 1 DAY) THEN 0 ELSE 1 END</code>. Don\'t use <code>LAG(end_date)</code>: member 2\'s March enrollment ends before June, but the full-year 2024 enrollment still covers June, so LAG would split one episode in two.'
+  ],
+  explain: 'Merging ranges is sessionization with a twist: compare each range with the furthest end of all earlier ranges, not just the previous one, because a long range can swallow several short ones. A running MAX over the rows before the current one gives that. Adjacent ranges merge; one uncovered day splits. Order both windows by start_date, end_date, enrollment_id, so duplicate records always get the same order.'
+},
+{
+  id: 'therapy-persistence', title: '180-day persistence on new prescriptions', level: 'Hard', type: 'Persistence', scenario: 'Pharmacy · CareScript',
+  prompt: `<p>CareScript measures persistence: do patients who start a medication stay on it? Each fill covers <code>days_supply</code> days starting on <code>fill_date</code> (a 30-day fill on March 1 covers March 1 to March 30). An early refill doesn't push the supply forward: coverage simply runs through the latest supply end so far. A patient never fills the same drug twice on one day.</p><p>A patient <em>starts</em> a drug on their first fill of it. They stay on therapy as long as there are never more than 30 days in a row without supply before their next fill; a longer break ends their first course of therapy. They are <em>persistent</em> if that first course has supply through at least day 180 (the start date plus 179 days).</p><p>For patients who started a drug between 2025-01-01 and 2025-03-31 (inclusive), return, per <code>drug</code>: <code>new_starts</code>, <code>persistent</code> and <code>persistence_pct</code>, the share of new starts who were persistent, as a percentage rounded to 1 decimal.</p><p>Order by <code>persistence_pct</code> descending, then <code>drug</code>.</p>`,
+  setup: `
+CREATE TABLE fills (patient_id INTEGER, drug TEXT, fill_date TEXT, days_supply INTEGER);
+INSERT INTO fills VALUES
+ (1,'Metformin','2025-01-10',90),(1,'Metformin','2025-04-20',90),
+ (2,'Metformin','2025-02-01',30),(2,'Metformin','2025-04-15',30),(2,'Metformin','2025-05-15',30),(2,'Metformin','2025-06-14',90),
+ (3,'Metformin','2024-11-15',90),(3,'Metformin','2025-02-20',90),
+ (4,'Atorvastatin','2025-03-31',90),(4,'Atorvastatin','2025-07-28',90),
+ (5,'Atorvastatin','2025-01-01',60),(5,'Atorvastatin','2025-02-15',60),(5,'Atorvastatin','2025-05-20',120),
+ (6,'Lisinopril','2025-04-01',90),
+ (1,'Lisinopril','2025-01-05',30),(1,'Lisinopril','2025-02-04',30),(1,'Lisinopril','2025-03-06',30),(1,'Lisinopril','2025-04-05',30),
+ (1,'Lisinopril','2025-05-05',30),(1,'Lisinopril','2025-06-04',30),
+ (7,'Lisinopril','2025-02-10',30),
+ (8,'Lisinopril','2025-03-01',90),(8,'Lisinopril','2025-06-10',90);`,
+  ref: `WITH supply AS (
+  SELECT patient_id, drug, fill_date,
+         DATE_ADD(fill_date, INTERVAL days_supply - 1 DAY) AS supply_end
+  FROM fills
+),
+prior AS (
+  SELECT patient_id, drug, fill_date, supply_end,
+         MAX(supply_end) OVER (PARTITION BY patient_id, drug ORDER BY fill_date
+                               ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS covered_through
+  FROM supply
+),
+courses AS (
+  SELECT patient_id, drug, fill_date, supply_end,
+         SUM(CASE WHEN fill_date <= DATE_ADD(covered_through, INTERVAL 31 DAY) THEN 0 ELSE 1 END)
+           OVER (PARTITION BY patient_id, drug ORDER BY fill_date ROWS UNBOUNDED PRECEDING) AS course_no
+  FROM prior
+),
+first_course AS (
+  SELECT patient_id, drug,
+         MIN(fill_date) AS start_date,
+         MAX(supply_end) AS covered_until
+  FROM courses
+  WHERE course_no = 1
+  GROUP BY patient_id, drug
+),
+flagged AS (
+  SELECT drug,
+         CASE WHEN covered_until >= DATE_ADD(start_date, INTERVAL 179 DAY) THEN 1 ELSE 0 END AS is_persistent
+  FROM first_course
+  WHERE start_date >= '2025-01-01' AND start_date < '2025-04-01'
+)
+SELECT drug,
+       COUNT(*) AS new_starts,
+       SUM(is_persistent) AS persistent,
+       ROUND(100.0 * SUM(is_persistent) / COUNT(*), 1) AS persistence_pct
+FROM flagged
+GROUP BY drug
+ORDER BY persistence_pct DESC, drug;`,
+  ordered: true,
+  hidden: [
+    { name: 'Patient 10 starts Metformin on 2025-01-01, the first day of the window, with a 365-day fill', sql: `INSERT INTO fills VALUES (10,'Metformin','2025-01-01',365);` },
+    { name: 'Levothyroxine: patient 11 starts on 2025-04-01 and patient 12 on 2024-12-31, just outside the window; patient 13 starts on 2025-02-01', sql: `INSERT INTO fills VALUES (11,'Levothyroxine','2025-04-01',90),(11,'Levothyroxine','2025-06-30',90),(12,'Levothyroxine','2024-12-31',90),(12,'Levothyroxine','2025-03-31',90),(13,'Levothyroxine','2025-02-01',30);` },
+    { name: 'Patient 14\'s next Amlodipine fill comes after exactly 30 days without supply; patient 15\'s after 31', sql: `INSERT INTO fills VALUES (14,'Amlodipine','2025-01-15',90),(14,'Amlodipine','2025-05-15',90),(15,'Amlodipine','2025-01-15',90),(15,'Amlodipine','2025-05-16',90);` },
+    { name: 'Sertraline: patient 16\'s supply runs through day 179 (fills of 90 and 89 days), patient 17\'s through day 180', sql: `INSERT INTO fills VALUES (16,'Sertraline','2025-02-01',90),(16,'Sertraline','2025-05-02',89),(17,'Sertraline','2025-02-01',90),(17,'Sertraline','2025-05-02',90);` },
+    { name: 'Patient 18 refills Atorvastatin early: 90 days on January 10, 30 days on February 1, then the next fill on May 1', sql: `INSERT INTO fills VALUES (18,'Atorvastatin','2025-01-10',90),(18,'Atorvastatin','2025-02-01',30),(18,'Atorvastatin','2025-05-01',90),(18,'Atorvastatin','2025-07-30',90);` },
+    { name: '1,500 patients and about 10,000 fills of 6 drugs from July 2024 to December 2025, with early refills, late refills around the 30-day grace period, and restarts', build: g => {
+      const rows = [];
+      for (let p = 0; p < 1500; p++) {
+        for (const drug of g.shuffle(DRUGS).slice(0, g.weighted([[1, 60], [2, 30], [3, 10]]))) {
+          let d = g.chance(0.04) ? g.pick(['2024-12-31', '2025-01-01', '2025-03-31', '2025-04-01']) : g.date('2024-07-01', '2025-06-30');
+          const lapse = g.pick([0.05, 0.15, 0.3]);
+          for (let k = g.int(1, 10); k > 0 && d <= '2025-12-31'; k--) {
+            const s = g.weighted([[30, 55], [90, 40], [g.int(14, 120), 5]]);
+            rows.push([5000 + p, drug, d, s]);
+            const gap = g.chance(lapse) ? g.weighted([[g.int(31, 120), 60], [g.pick([30, 31, 32]), 40]]) : g.chance(0.15) ? -g.int(1, 15) : g.chance(0.1) ? g.pick([29, 30, 31]) : g.int(0, 12);
+            d = g.addDays(d, Math.max(1, s + gap));
+          }
+        }
+      }
+      return g.insert('fills', g.shuffle(rows));
+    } }
+  ],
+  muts: [['new starts from January 1', "start_date >= '2025-01-01' AND ", ''], ['new starts through March 31', " AND start_date < '2025-04-01'", ''],
+    ['a start is the first fill ever, not the first in the window', 'WHERE course_no = 1', 'WHERE fill_date >= \'2025-01-01\''],
+    ['only the first course counts', '\n  WHERE course_no = 1', ''],
+    ['30 days without supply is allowed', 'INTERVAL 31 DAY', 'INTERVAL 30 DAY'], ['31 days without supply ends the course', 'INTERVAL 31 DAY', 'INTERVAL 32 DAY'],
+    ['supply through day 180 is enough', 'INTERVAL 179 DAY', 'INTERVAL 180 DAY'], ['supply through day 179 is not enough', 'INTERVAL 179 DAY', 'INTERVAL 178 DAY'],
+    ['a fill covers its own first day', 'INTERVAL days_supply - 1 DAY', 'INTERVAL days_supply DAY'],
+    ['an early refill doesn\'t shorten coverage', 'MAX(supply_end) OVER (PARTITION BY patient_id, drug ORDER BY fill_date\n                               ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)', 'LAG(supply_end) OVER (PARTITION BY patient_id, drug ORDER BY fill_date)'],
+    ['each drug is tracked separately', 'PARTITION BY patient_id, drug', 'PARTITION BY patient_id']],
+  hints: [
+    'This is range merging with a grace period, followed by a cohort rate. Give each fill its supply end, compare each fill with the furthest supply end before it, and start a new course when the break is longer than 30 days. Then keep each patient-drug\'s first course, filter on its start date, and compute the rate.',
+    '<code>supply</code> (DATE_ADD(fill_date, INTERVAL days_supply - 1 DAY)) → <code>prior</code> (running MAX of supply_end over earlier fills, per patient and drug) → <code>courses</code> (running SUM of a new-course flag) → <code>first_course</code> (course_no = 1: start date and covered-until) → <code>flagged</code> (filter the start window, persistent flag) → final GROUP BY drug.',
+    'Supply through March 1 and a fill on March 31 leaves March 2 to March 30 uncovered, which is 29 days. So the course continues when <code>fill_date &lt;= DATE_ADD(covered_through, INTERVAL 31 DAY)</code>. Persistent when <code>covered_until &gt;= DATE_ADD(start_date, INTERVAL 179 DAY)</code>.'
+  ],
+  explain: 'Persistence is a retention metric built on merged ranges: courses come from the same running-MAX pattern as coverage episodes, with a 30-day grace period instead of "adjacent". The window must see every fill, so filter on the first course\'s start only after building it. Most mistakes are off-by-one: a 30-day fill ends on day 30; N days without supply means the next fill is N + 1 days after the supply end; day 180 is the start plus 179.'
+}
+  ]
 }
 ];
 
@@ -1372,11 +2041,13 @@ const LARGE = {
   } }
 };
 const NAMES_PRACTICE = ['Aaron', 'Abby', 'Adam', 'Aisha', 'Alan', 'Alex', 'Amir', 'Amy', 'Ana', 'Anna', 'Ari', 'Ava', 'Ben', 'Bea', 'Bo', 'Cai', 'Cam', 'Cara', 'Chen', 'Cleo', 'Cy', 'Dale', 'Dev', 'Di', 'Drew', 'Eli', 'Emma', 'Eva', 'Eve', 'Ezra', 'Finn', 'Gia', 'Hugo', 'Ian', 'Isla', 'Jade', 'Jay', 'Jude', 'Kai', 'Kate', 'Leo', 'Lily', 'Luca', 'Maya', 'Mia', 'Nia', 'Omar', 'Raj', 'Rosa', 'Sam', 'Tess', 'Theo', 'Uma', 'Zoe'];
+const DRUGS = ['Metformin', 'Atorvastatin', 'Lisinopril', 'Levothyroxine', 'Amlodipine', 'Sertraline'];
+const CENTERS = ['Allentown', 'Atlanta', 'Austin', 'Baltimore', 'Charlotte', 'Chicago', 'Columbus', 'Denver', 'Detroit', 'Fresno', 'Hazleton', 'Houston',
+  'Indianapolis', 'Jacksonville', 'Joliet', 'Kent', 'Lakeland', 'Louisville', 'Miami', 'Newark', 'Phoenix', 'Sacramento', 'Stockton', 'Tampa', 'Tracy'];
 TOPICS.forEach(tp => tp.problems.forEach(p => { if (LARGE[p.id]) p.hidden.push(LARGE[p.id]); }));
 
 // Planned topics, in order. Shown on the practice page so the path is visible.
 const UPCOMING = [
-  { title: 'Consecutive runs', blurb: 'Streaks and gaps with the date minus ROW_NUMBER technique.' },
   { title: 'Window details', blurb: 'Default frames and tied rows, ROWS vs RANGE, LAG and LEAD defaults.' }
 ];
 
