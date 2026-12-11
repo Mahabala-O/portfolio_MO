@@ -1,0 +1,1091 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!-- site-bar:start -->
+<style>
+#site-bar{all:initial;display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline;box-sizing:border-box;width:100%;position:relative;z-index:60;
+ font:450 13px/1.4 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#5b6776;background:#fff;border-bottom:1px solid #e5e7eb;
+ padding:7px max(16px,env(safe-area-inset-right,0px)) 7px max(16px,env(safe-area-inset-left,0px))}
+#site-bar a{all:unset;cursor:pointer;color:#5b6776}
+#site-bar a:hover{color:#0068c9;text-decoration:underline}
+#site-bar a:focus-visible{outline:2px solid #0068c9;outline-offset:2px;border-radius:2px}
+#site-bar b{all:unset;color:#111;font-weight:600}
+#site-bar i{all:unset;color:#b0b7c3}
+@media (prefers-color-scheme:dark){#site-bar{color:#9aa5b4;background:#111;border-bottom-color:#2a2f36}#site-bar a{color:#9aa5b4}#site-bar a:hover{color:#6cb6ff}#site-bar b{color:#f3f4f6}#site-bar i{color:#4b5563}}
+</style>
+<nav id="site-bar" aria-label="Site"><a href="/">Mikhail Orlov</a> <i>/</i> <a href="/projects#course-tools">Projects</a> <i>/</i> <span>BANA 279</span> <i>/</i> <b>ERD &amp; Normalization Practice</b></nav>
+<!-- site-bar:end -->
+
+
+
+
+<title>ERD &amp; Normalization Practice · BANA 279 – Mikhail Orlov</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: drafting-table study tool. Sticky tab bar, one 920px reading column, diagrams on a faint grid like graph paper. */
+:root {
+  --paper: #f2f5f7;
+  --surface: #ffffff;
+  --sunk: #e8edf1;
+  --grid: #e1e8ee;
+  --ink: #17212b;
+  --muted: #5a6775;
+  --line: #d2dbe3;
+  --accent: #1d5f80;
+  --accent-soft: #dcebf3;
+  --on-accent: #ffffff;
+  --fk: #a24d22;
+  --good: #1f7d4a;
+  --good-soft: #def2e6;
+  --bad: #b8382d;
+  --bad-soft: #f8e1de;
+  --warn: #93650d;
+  --warn-soft: #f6ecd2;
+  --f-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f151a; --surface: #161e25; --sunk: #1c262e; --grid: #1d2830; --ink: #e2e9ef; --muted: #93a1ad;
+    --line: #2a3640; --accent: #6db7dc; --accent-soft: #173445; --on-accent: #061822; --fk: #ec9a6a;
+    --good: #5cc48a; --good-soft: #15301f; --bad: #f07a6e; --bad-soft: #3a1d1a; --warn: #e2b452; --warn-soft: #352a12;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f151a; --surface: #161e25; --sunk: #1c262e; --grid: #1d2830; --ink: #e2e9ef; --muted: #93a1ad;
+  --line: #2a3640; --accent: #6db7dc; --accent-soft: #173445; --on-accent: #061822; --fk: #ec9a6a;
+  --good: #5cc48a; --good-soft: #15301f; --bad: #f07a6e; --bad-soft: #3a1d1a; --warn: #e2b452; --warn-soft: #352a12;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font: 15px/1.55 var(--f-body); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+code, .mono { font-family: var(--f-mono); font-size: 0.88em; }
+code { background: var(--sunk); padding: 1px 5px; border-radius: 4px; }
+h1, h2, h3, h4 { font-family: var(--f-display); text-wrap: balance; margin: 0; letter-spacing: 0.005em; }
+h1 { font-size: 1.35rem; font-weight: 700; }
+h2 { font-size: 1.7rem; font-weight: 700; line-height: 1.15; }
+h3 { font-size: 1.2rem; font-weight: 600; }
+h4 { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+p { margin: 0; }
+a { color: var(--accent); }
+button { font: inherit; cursor: pointer; }
+button:focus-visible, textarea:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top-in { max-width: 960px; margin: 0 auto; padding-block: 10px 0; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.brand .sub { color: var(--muted); font-size: 0.85rem; }
+.sync { margin-left: auto; font-size: 0.78rem; color: var(--muted); }
+nav.tabs { display: flex; gap: 2px; overflow-x: auto; margin-top: 8px; scrollbar-width: none; }
+nav.tabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 8px 12px 9px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+nav.tabs button .n { font-family: var(--f-mono); font-size: 0.75rem; margin-right: 6px; color: var(--muted); }
+nav.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+nav.tabs button[aria-selected="true"] .n { color: var(--accent); }
+
+main { max-width: 960px; margin: 0 auto; padding-block: 24px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+main > * { min-width: 0; }
+.lead { display: grid; gap: 8px; }
+.lead p { color: var(--muted); max-width: 68ch; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; display: grid; gap: 12px; min-width: 0; }
+.card > * { min-width: 0; }
+.method { border-left: 4px solid var(--accent); }
+.method ol { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+.method li::marker { font-family: var(--f-mono); color: var(--accent); font-weight: 600; }
+ul.tight { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; font-size: 0.9rem; width: 100%; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; background: var(--sunk); }
+table.data td, table.data th { font-family: var(--f-mono); font-size: 0.8rem; white-space: nowrap; text-transform: none; letter-spacing: 0; }
+table.data th { color: var(--ink); }
+td.blank { color: var(--muted); }
+
+.prob { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; min-width: 0; }
+.prob-h { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.prob-h .tag { font-family: var(--f-mono); font-size: 0.72rem; font-weight: 600; padding: 2px 7px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
+.prob-h .tag.worked { background: var(--warn-soft); color: var(--warn); }
+.prob-h h3 { flex: 1 1 200px; }
+.score { font-family: var(--f-mono); font-size: 0.8rem; padding: 2px 8px; border-radius: 999px; background: var(--sunk); color: var(--muted); }
+.score.ok { background: var(--good-soft); color: var(--good); }
+.score.mid { background: var(--warn-soft); color: var(--warn); }
+.score.low { background: var(--bad-soft); color: var(--bad); }
+.prob-b { padding: 16px 18px; display: grid; gap: 14px; }
+.prob-b > * { min-width: 0; }
+.rules { margin: 0; padding-left: 1.2em; display: grid; gap: 5px; }
+.task { background: var(--sunk); border-radius: 6px; padding: 10px 12px; font-weight: 500; }
+textarea { width: 100%; min-height: 110px; resize: vertical; font: 0.85rem/1.5 var(--f-mono); color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 10px; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.btn { border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); padding: 7px 14px; border-radius: 6px; font-weight: 600; font-size: 0.9rem; }
+.btn.ghost { background: transparent; color: var(--accent); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.answer { border-top: 1px dashed var(--line); padding-top: 14px; display: grid; gap: 14px; }
+.answer > * { min-width: 0; }
+.answer h4 { color: var(--accent); }
+.why { background: var(--accent-soft); border-radius: 6px; padding: 10px 14px; }
+.why ul { margin: 6px 0 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.checks { display: grid; gap: 6px; }
+.checks label { display: flex; gap: 10px; align-items: flex-start; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.checks label:hover { background: var(--sunk); }
+.checks input { margin-top: 4px; accent-color: var(--good); width: 16px; height: 16px; flex: none; }
+
+.diagram { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px;
+  background-color: var(--surface);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 20px 20px; padding: 8px; }
+.diagram svg { display: block; margin: 0 auto; }
+svg .ent { fill: var(--surface); stroke: var(--ink); stroke-width: 1.4; }
+svg .ent-h { fill: var(--sunk); stroke: var(--ink); stroke-width: 1.4; }
+svg .ent-name { fill: var(--ink); font: 600 13px var(--f-display); letter-spacing: 0.04em; }
+svg .ent-kind { fill: var(--muted); font: 10px var(--f-mono); }
+svg .att { fill: var(--ink); font: 12px var(--f-mono); }
+svg .att-tag { fill: var(--muted); font: 10px var(--f-mono); }
+svg .att-tag.pk { fill: var(--accent); font-weight: 600; }
+svg .att-tag.fk { fill: var(--fk); font-weight: 600; }
+svg .pk-u { stroke: var(--ink); stroke-width: 1; }
+svg .pp-u { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 2; }
+svg .rel { fill: none; stroke: var(--ink); stroke-width: 1.4; }
+svg .mk { stroke: var(--ink); stroke-width: 1.4; fill: none; }
+svg .mk-c { stroke: var(--ink); stroke-width: 1.4; fill: var(--surface); }
+svg .lbl-bg { fill: var(--surface); }
+svg .lbl { fill: var(--accent); font: italic 500 12px var(--f-body); }
+svg .role { fill: var(--muted); font: 10px var(--f-mono); }
+svg .leg { fill: var(--ink); font: 12px var(--f-body); }
+
+.schema { display: grid; gap: 8px; font-family: var(--f-mono); font-size: 0.85rem; }
+.schema .t { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; overflow-x: auto; }
+.schema .t-name { font-weight: 600; }
+.schema .pk { text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+.schema .fk { font-style: italic; color: var(--fk); }
+.schema .fkl { color: var(--muted); font-size: 0.78rem; margin-top: 3px; }
+.schema .fkl b { color: var(--fk); font-weight: 600; }
+.schema .note { color: var(--muted); font-size: 0.78rem; font-family: var(--f-body); margin-top: 3px; }
+.legend { font-size: 0.8rem; color: var(--muted); }
+.legend .pk { text-decoration: underline; font-weight: 600; color: var(--ink); }
+.legend .fk { font-style: italic; color: var(--fk); }
+
+.mcq { display: grid; gap: 10px; }
+.mcq .q { font-weight: 500; }
+.opts { display: grid; gap: 6px; }
+.opt { text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; color: var(--ink); }
+.opt:hover:not(:disabled) { border-color: var(--accent); }
+.opt.right { border-color: var(--good); background: var(--good-soft); }
+.opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.opt:disabled { cursor: default; }
+.fb { font-size: 0.9rem; padding: 8px 12px; border-radius: 6px; background: var(--sunk); }
+.mcq-wrap { display: grid; gap: 18px; }
+.mcq-item { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.mcq-item:last-child { border-bottom: 0; padding-bottom: 0; }
+
+.plan { display: grid; gap: 10px; }
+.step { display: grid; grid-template-columns: 74px 1fr auto; gap: 14px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.step:last-child { border-bottom: 0; }
+.step .mins { font-family: var(--f-mono); font-size: 0.85rem; color: var(--accent); font-weight: 600; padding-top: 2px; }
+.step .what { display: grid; gap: 3px; min-width: 0; }
+.step .what b { font-weight: 600; }
+.step .go { white-space: nowrap; }
+.weights { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.wt { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 4px; }
+.wt .k { font-family: var(--f-display); font-size: 1.9rem; font-weight: 700; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+.wt .k small { font-size: 0.9rem; color: var(--muted); font-weight: 500; }
+.wt .d { font-size: 0.85rem; }
+.wt .p { font-family: var(--f-mono); font-size: 0.75rem; color: var(--muted); }
+.weak li { margin-bottom: 4px; }
+.timer { font-family: var(--f-mono); font-size: 1.3rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pill { font-family: var(--f-mono); font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; background: var(--sunk); color: var(--muted); }
+details.rw { border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; background: var(--paper); }
+details.rw summary { cursor: pointer; font-weight: 500; color: var(--accent); }
+details.rw[open] summary { margin-bottom: 8px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.two > * { min-width: 0; }
+.sym { font-family: var(--f-mono); font-weight: 600; color: var(--accent); white-space: nowrap; }
+@media (max-width: 720px) {
+  .weights { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .two { grid-template-columns: 1fr; }
+  .step { grid-template-columns: 56px 1fr; }
+  .step .go { grid-column: 2; }
+  h2 { font-size: 1.45rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand"><h1>ERD &amp; Normalization Practice</h1><span class="sub">ERD · relational schema · normalization · data warehousing</span><span class="sync" id="sync">Saved on this device</span></div>
+    <nav class="tabs" id="tabs" role="tablist"></nav>
+  </div>
+</header>
+<main id="main"></main>
+
+<script>
+// ============ ERD renderer (crow's foot) ============
+const CW = 7.25;
+function attrParts(s) { const i = s.lastIndexOf("|"); return i < 0 ? [s, ""] : [s.slice(0, i), s.slice(i + 1)]; }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function erd(spec) {
+  const E = spec.e, ids = Object.keys(E);
+  let W = 150;
+  ids.forEach(k => {
+    const e = E[k];
+    const kl = e.weak ? 4 : e.assoc ? 11 : e.fact ? 4 : e.dim ? 9 : 0;
+    W = Math.max(W, e.n.length * 8.4 + kl * 6.4 + 40);
+    e.a.forEach(s => { const [n, t] = attrParts(s); W = Math.max(W, n.length * CW + (t ? t.length * 6.4 + 14 : 0) + 26); });
+  });
+  W = Math.ceil(W);
+  const GX = spec.gx || 130, GY = spec.gy || 76, HH = 30, RH = 19;
+  ids.forEach(k => { const e = E[k]; e.h = HH + Math.max(1, e.a.length) * RH + 8; });
+  const rows = {}; ids.forEach(k => { const e = E[k]; rows[e.r] = Math.max(rows[e.r] || 0, e.h); });
+  const rowY = {}; let acc = 0; Object.keys(rows).map(Number).sort((a, b) => a - b).forEach(r => { rowY[r] = acc; acc += rows[r] + GY; });
+  ids.forEach(k => { const e = E[k]; e.x = e.c * (W + GX); e.y = rowY[e.r]; });
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  const ext = (x, y) => { minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); };
+  ids.forEach(k => { const e = E[k]; ext(e.x, e.y); ext(e.x + W, e.y + e.h); });
+  let out = "";
+  const line = (a, b, cls) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="${cls}"/>`;
+  function mark(p, d, kind) {
+    const ux = d[0], uy = d[1], vx = -uy, vy = ux;
+    const P = (t, s) => [+(p.x + ux * t + vx * s).toFixed(1), +(p.y + uy * t + vy * s).toFixed(1)];
+    const bar = t => line(P(t, -7), P(t, 7), "mk");
+    const circ = t => { const c = P(t, 0); return `<circle cx="${c[0]}" cy="${c[1]}" r="5" class="mk-c"/>`; };
+    const crow = () => { const c = P(15, 0); return line(c, P(0, -8), "mk") + line(c, P(0, 0), "mk") + line(c, P(0, 8), "mk"); };
+    if (kind === "||") return bar(8) + bar(14);
+    if (kind === "o|") return bar(8) + circ(20);
+    if (kind === "|{") return crow() + bar(20);
+    if (kind === "o{") return crow() + circ(22);
+    return "";
+  }
+  function anchor(e, side, off) {
+    if (side === "l") return { x: e.x, y: e.y + (off ?? 40), d: [-1, 0], h: 1 };
+    if (side === "r") return { x: e.x + W, y: e.y + (off ?? 40), d: [1, 0], h: 1 };
+    if (side === "t") return { x: e.x + (off ?? W / 2), y: e.y, d: [0, -1], h: 0 };
+    return { x: e.x + (off ?? W / 2), y: e.y + e.h, d: [0, 1], h: 0 };
+  }
+  const labels = [];
+  (spec.r || []).forEach(r => {
+    const A = E[r.a], B = E[r.b];
+    if (r.a === r.b) {
+      const s = r.sa || "r", dir = s === "r" ? 1 : -1, bx = s === "r" ? A.x + W : A.x, out1 = bx + dir * 46;
+      const y1 = A.y + (r.ya ?? 40), y2 = A.y + (r.yb ?? A.h - 18);
+      out += `<polyline class="rel" points="${bx},${y1} ${out1},${y1} ${out1},${y2} ${bx},${y2}"/>`;
+      out += mark({ x: bx, y: y1 }, [dir, 0], r.ca) + mark({ x: bx, y: y2 }, [dir, 0], r.cb);
+      if (r.ra) out += `<text class="role" x="${bx + dir * 4}" y="${y1 - 12}" text-anchor="${dir > 0 ? "start" : "end"}">${esc(r.ra)}</text>`;
+      if (r.rb) out += `<text class="role" x="${bx + dir * 4}" y="${y2 + 20}" text-anchor="${dir > 0 ? "start" : "end"}">${esc(r.rb)}</text>`;
+      labels.push({ x: out1 + dir * 6, y: (y1 + y2) / 2 + 4, t: r.l, anchor: dir > 0 ? "start" : "end" });
+      ext(out1 + dir * (r.l.length * 7 + 14), y1 - 20); ext(bx, y2 + 24);
+      return;
+    }
+    const p0 = anchor(A, r.sa, r.oa), p3 = anchor(B, r.sb, r.ob);
+    let pts;
+    if (p0.h && p3.h) pts = Math.abs(p0.y - p3.y) < 0.5 ? [p0, p3] : (() => { const mx = (p0.x + p3.x) / 2; return [p0, { x: mx, y: p0.y }, { x: mx, y: p3.y }, p3]; })();
+    else if (!p0.h && !p3.h) pts = Math.abs(p0.x - p3.x) < 0.5 ? [p0, p3] : (() => { const my = (p0.y + p3.y) / 2; return [p0, { x: p0.x, y: my }, { x: p3.x, y: my }, p3]; })();
+    else if (p0.h) pts = [p0, { x: p3.x, y: p0.y }, p3];
+    else pts = [p0, { x: p0.x, y: p3.y }, p3];
+    out += `<polyline class="rel" points="${pts.map(p => p.x + "," + p.y).join(" ")}"/>`;
+    out += mark(p0, p0.d, r.ca) + mark(p3, p3.d, r.cb);
+    // label on the longest segment
+    let best = 0, bi = 0;
+    for (let i = 0; i < pts.length - 1; i++) { const L = Math.abs(pts[i].x - pts[i + 1].x) + Math.abs(pts[i].y - pts[i + 1].y); if (L > best) { best = L; bi = i; } }
+    const m = { x: (pts[bi].x + pts[bi + 1].x) / 2, y: (pts[bi].y + pts[bi + 1].y) / 2 };
+    const horiz = Math.abs(pts[bi].y - pts[bi + 1].y) < 0.5;
+    labels.push({ x: m.x + (horiz ? 0 : 8), y: m.y + (horiz ? -8 : 4), t: r.l, anchor: horiz ? "middle" : "start" });
+  });
+  ids.forEach(k => {
+    const e = E[k];
+    const kind = e.weak ? "weak" : e.assoc ? "associative" : e.fact ? "fact" : e.dim ? "dimension" : "";
+    out += `<rect x="${e.x}" y="${e.y}" width="${W}" height="${e.h}" rx="${e.assoc ? 10 : 2}" class="ent"/>`;
+    if (e.weak) out += `<rect x="${e.x + 4}" y="${e.y + 4}" width="${W - 8}" height="${e.h - 8}" rx="1" class="ent" style="fill:none"/>`;
+    out += `<rect x="${e.x + (e.weak ? 4 : 0)}" y="${e.y + (e.weak ? 4 : 0)}" width="${W - (e.weak ? 8 : 0)}" height="${HH - (e.weak ? 4 : 0)}" rx="${e.assoc ? 9 : 1}" class="ent-h"/>`;
+    out += `<text class="ent-name" x="${e.x + 12}" y="${e.y + 20}">${esc(e.n)}</text>`;
+    if (kind) out += `<text class="ent-kind" x="${e.x + W - 10}" y="${e.y + 19}" text-anchor="end">${kind}</text>`;
+    e.a.forEach((s, i) => {
+      const [n, t] = attrParts(s), y = e.y + HH + 16 + i * RH;
+      out += `<text class="att" x="${e.x + 12}" y="${y}">${esc(n.replace(/^ +/, m => " ".repeat(m.length * 2)))}</text>`;
+      if (t === "PK" || t === "PK, FK") out += `<line class="pk-u" x1="${e.x + 12}" y1="${y + 3}" x2="${e.x + 12 + n.length * CW}" y2="${y + 3}"/>`;
+      if (t === "partial key") out += `<line class="pp-u" x1="${e.x + 12}" y1="${y + 3}" x2="${e.x + 12 + n.length * CW}" y2="${y + 3}"/>`;
+      if (t) out += `<text class="att-tag${t.startsWith("PK") ? " pk" : t === "FK" ? " fk" : ""}" x="${e.x + W - 10}" y="${y}" text-anchor="end">${esc(t)}</text>`;
+    });
+  });
+  labels.forEach(l => {
+    const w = l.t.length * 6.6 + 8, x0 = l.anchor === "middle" ? l.x - w / 2 : l.anchor === "end" ? l.x - w : l.x - 3;
+    out += `<rect class="lbl-bg" x="${x0}" y="${l.y - 12}" width="${w}" height="16" rx="3"/><text class="lbl" x="${l.x}" y="${l.y}" text-anchor="${l.anchor}">${esc(l.t)}</text>`;
+    ext(x0, l.y - 14); ext(x0 + w, l.y + 4);
+  });
+  const pad = 26, vw = maxX - minX + pad * 2, vh = maxY - minY + pad * 2;
+  return `<div class="diagram"><svg viewBox="${minX - pad} ${minY - pad} ${vw} ${vh}" width="${vw}" height="${vh}" role="img" aria-label="${esc(spec.alt || "ER diagram")}">${out}</svg></div>`;
+}
+
+// ============ schema + table helpers ============
+function schema(tables) {
+  return `<div class="schema">${tables.map(t => {
+    const cols = t.c.map(c => {
+      let s = c, pk = false, fk = null;
+      if (s[0] === "*") { pk = true; s = s.slice(1); }
+      const gt = s.indexOf(">"); if (gt >= 0) { fk = s.slice(gt + 1); s = s.slice(0, gt); }
+      return { n: s, pk, fk };
+    });
+    const groups = {};
+    cols.forEach(c => { if (!c.fk) return; const [tgt, grp] = c.fk.split("@"); const key = tgt.split(".")[0] + (grp ? "@" + grp : ""); (groups[key] = groups[key] || { tgt: tgt.split(".")[0], from: [], to: [] }); groups[key].from.push(c.n); groups[key].to.push(tgt.split(".")[1] || c.n); });
+    const fkl = Object.values(groups).map(g => g.from.length > 1 ? `<b>FK</b> (${g.from.join(", ")}) → ${g.tgt}(${g.to.join(", ")})` : `<b>FK</b> ${g.from[0]} → ${g.tgt}(${g.to[0]})`);
+    const pks = cols.filter(c => c.pk).map(c => c.n);
+    return `<div class="t"><span class="t-name">${esc(t.t)}</span>(${cols.map(c => `<span class="${[c.pk ? "pk" : "", c.fk ? "fk" : ""].join(" ").trim()}">${esc(c.n)}</span>`).join(", ")})
+      <div class="fkl"><b style="color:var(--accent)">PK</b> ${pks.length > 1 ? "(" + pks.join(", ") + ")" : pks[0] || "?"}${fkl.length ? " · " + fkl.join(" · ") : ""}</div>${t.note ? `<div class="note">${t.note}</div>` : ""}</div>`;
+  }).join("")}</div>`;
+}
+const LEGEND = `<p class="legend"><span class="pk">underlined</span> = primary key · <span class="fk">italic</span> = foreign key</p>`;
+function tbl(head, rows, cls) {
+  return `<div class="tbl"><table class="${cls || ""}"><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(v => v === "" ? `<td class="blank">·</td>` : `<td>${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+const ul = items => `<ul class="tight">${items.map(i => `<li>${i}</li>`).join("")}</ul>`;
+const rules = items => `<ul class="rules">${items.map(i => `<li>${i}</li>`).join("")}</ul>`;
+
+// ============ ER diagrams used in several places ============
+const D = {};
+D.library = { alt: "Library ERD", e: {
+  MEMBER: { n: "MEMBER", c: 0, r: 0, a: ["MemberID|PK", "Name", "Email"] },
+  LOAN: { n: "LOAN", c: 1, r: 0, a: ["LoanID|PK", "LoanDate", "DueDate", "ReturnDate"] },
+  COPY: { n: "COPY", c: 2, r: 0, weak: true, a: ["CopyNo|partial key", "Condition"] },
+  BOOK: { n: "BOOK", c: 2, r: 1, a: ["ISBN|PK", "Title", "Publisher"] } },
+  r: [
+    { a: "MEMBER", sa: "r", b: "LOAN", sb: "l", ca: "||", cb: "o{", l: "makes" },
+    { a: "COPY", sa: "l", b: "LOAN", sb: "r", ca: "||", cb: "o{", l: "is borrowed in" },
+    { a: "BOOK", sa: "t", b: "COPY", sb: "b", ca: "||", cb: "o{", l: "has" } ] };
+D.store = { alt: "Online store ERD", e: {
+  CUSTOMER: { n: "CUSTOMER", c: 0, r: 0, a: ["CustomerID|PK", "Name", "Email", "Address|composite", "  Street", "  City", "  Zip"] },
+  ORDER: { n: "ORDER", c: 1, r: 0, a: ["OrderID|PK", "OrderDate"] },
+  ORDER_LINE: { n: "ORDER_LINE", c: 2, r: 0, assoc: true, a: ["Quantity", "UnitPrice"] },
+  CATEGORY: { n: "CATEGORY", c: 1, r: 1, a: ["CategoryID|PK", "Name"] },
+  PRODUCT: { n: "PRODUCT", c: 2, r: 1, a: ["ProductID|PK", "Name", "ListPrice"] } },
+  r: [
+    { a: "CUSTOMER", sa: "r", b: "ORDER", sb: "l", ca: "||", cb: "o{", l: "places" },
+    { a: "ORDER", sa: "r", b: "ORDER_LINE", sb: "l", ca: "||", cb: "|{", l: "contains" },
+    { a: "PRODUCT", sa: "t", b: "ORDER_LINE", sb: "b", ca: "||", cb: "o{", l: "appears on" },
+    { a: "CATEGORY", sa: "r", b: "PRODUCT", sb: "l", ca: "||", cb: "o{", l: "groups" } ] };
+D.clinic = { alt: "Clinic ERD", e: {
+  DEPARTMENT: { n: "DEPARTMENT", c: 0, r: 0, a: ["DeptID|PK", "Name", ""] },
+  DOCTOR: { n: "DOCTOR", c: 1, r: 0, a: ["DoctorID|PK", "Name", "Specialty"] },
+  PATIENT: { n: "PATIENT", c: 0, r: 1, a: ["PatientID|PK", "Name", "DateOfBirth", "{Phone}|multivalued", "/Age/|derived"] },
+  APPOINTMENT: { n: "APPOINTMENT", c: 1, r: 1, a: ["ApptID|PK", "ApptDate", "ApptTime", "Reason"] } },
+  r: [
+    { a: "DEPARTMENT", sa: "r", oa: 32, b: "DOCTOR", sb: "l", ob: 32, ca: "||", cb: "|{", l: "employs" },
+    { a: "DEPARTMENT", sa: "r", oa: 74, b: "DOCTOR", sb: "l", ob: 74, ca: "o|", cb: "||", l: "is managed by" },
+    { a: "DOCTOR", sa: "b", b: "APPOINTMENT", sb: "t", ca: "||", cb: "o{", l: "has" },
+    { a: "PATIENT", sa: "r", b: "APPOINTMENT", sb: "l", ca: "||", cb: "o{", l: "books" } ] };
+D.firm = { alt: "Consulting firm ERD", e: {
+  EMPLOYEE: { n: "EMPLOYEE", c: 0, r: 0, a: ["EmpID|PK", "Name", "HireDate", ""] },
+  ASSIGNMENT: { n: "ASSIGNMENT", c: 1, r: 0, assoc: true, a: ["Hours"] },
+  PROJECT: { n: "PROJECT", c: 2, r: 0, a: ["ProjectCode|PK", "Name", "Budget"] },
+  DEPENDENT: { n: "DEPENDENT", c: 0, r: 1, weak: true, a: ["DepName|partial key", "BirthDate", "Relationship"] } },
+  r: [
+    { a: "EMPLOYEE", b: "EMPLOYEE", sa: "l", ya: 34, yb: 92, ca: "o|", cb: "o{", l: "supervises", ra: "supervisor", rb: "subordinate" },
+    { a: "EMPLOYEE", sa: "r", b: "ASSIGNMENT", sb: "l", ca: "||", cb: "o{", l: "is assigned" },
+    { a: "PROJECT", sa: "l", b: "ASSIGNMENT", sb: "r", ca: "||", cb: "|{", l: "staffs" },
+    { a: "EMPLOYEE", sa: "b", b: "DEPENDENT", sb: "t", ca: "||", cb: "o{", l: "has" } ] };
+D.hotel = { alt: "Hotel ERD", e: {
+  HOTEL: { n: "HOTEL", c: 0, r: 0, a: ["HotelID|PK", "Name", "City"] },
+  ROOM: { n: "ROOM", c: 1, r: 0, weak: true, a: ["RoomNo|partial key", "RoomType"] },
+  RESERVED_ROOM: { n: "RESERVED_ROOM", c: 2, r: 0, assoc: true, a: ["NightlyRate"] },
+  GUEST: { n: "GUEST", c: 1, r: 1, a: ["GuestID|PK", "Name|composite", "  FirstName", "  LastName", "Email"] },
+  RESERVATION: { n: "RESERVATION", c: 2, r: 1, a: ["ResID|PK", "CheckIn", "CheckOut"] } },
+  r: [
+    { a: "HOTEL", sa: "r", b: "ROOM", sb: "l", ca: "||", cb: "|{", l: "has" },
+    { a: "ROOM", sa: "r", b: "RESERVED_ROOM", sb: "l", ca: "||", cb: "o{", l: "is booked in" },
+    { a: "RESERVATION", sa: "t", b: "RESERVED_ROOM", sb: "b", ca: "||", cb: "|{", l: "includes" },
+    { a: "GUEST", sa: "r", b: "RESERVATION", sb: "l", ca: "||", cb: "o{", l: "makes" } ] };
+D.rental = { alt: "Car rental ERD", e: {
+  BRANCH: { n: "BRANCH", c: 0, r: 0, a: ["BranchID|PK", "Name", "City"] },
+  CAR: { n: "CAR", c: 1, r: 0, a: ["VIN|PK", "Make", "Model", "Year", "DailyRate"] },
+  CUSTOMER: { n: "CUSTOMER", c: 0, r: 1, a: ["CustomerID|PK", "Name", "LicenseNo", "{Phone}|multivalued"] },
+  RENTAL: { n: "RENTAL", c: 1, r: 1, a: ["RentalID|PK", "PickupDate", "ReturnDate", "TotalCost"] },
+  RENTAL_ADDON: { n: "RENTAL_ADDON", c: 2, r: 1, assoc: true, a: ["Quantity"] },
+  ADDON: { n: "ADDON", c: 2, r: 2, a: ["AddonCode|PK", "Name", "DailyPrice"] } },
+  r: [
+    { a: "BRANCH", sa: "r", b: "CAR", sb: "l", ca: "||", cb: "o{", l: "is home to" },
+    { a: "CAR", sa: "b", b: "RENTAL", sb: "t", ca: "||", cb: "o{", l: "is rented in" },
+    { a: "CUSTOMER", sa: "r", b: "RENTAL", sb: "l", ca: "||", cb: "o{", l: "makes" },
+    { a: "RENTAL", sa: "r", b: "RENTAL_ADDON", sb: "l", ca: "||", cb: "o{", l: "includes" },
+    { a: "ADDON", sa: "t", b: "RENTAL_ADDON", sb: "b", ca: "||", cb: "o{", l: "is chosen in" } ] };
+D.univ = { alt: "University ERD", e: {
+  DEPARTMENT: { n: "DEPARTMENT", c: 0, r: 0, a: ["DeptCode|PK", "Name"] },
+  INSTRUCTOR: { n: "INSTRUCTOR", c: 1, r: 0, a: ["InstructorID|PK", "Name"] },
+  STUDENT: { n: "STUDENT", c: 2, r: 0, a: ["StudentID|PK", "Name", "Email"] },
+  COURSE: { n: "COURSE", c: 0, r: 1, a: ["CourseNo|PK", "Title", "Credits", ""] },
+  SECTION: { n: "SECTION", c: 1, r: 1, weak: true, a: ["SectionNo|partial key", "Semester", "Room"] },
+  ENROLLMENT: { n: "ENROLLMENT", c: 2, r: 1, assoc: true, a: ["Grade"] } },
+  r: [
+    { a: "DEPARTMENT", sa: "r", b: "INSTRUCTOR", sb: "l", ca: "||", cb: "|{", l: "employs" },
+    { a: "DEPARTMENT", sa: "b", b: "COURSE", sb: "t", ca: "||", cb: "o{", l: "offers" },
+    { a: "COURSE", b: "COURSE", sa: "l", ya: 34, yb: 92, ca: "o{", cb: "o{", l: "is prerequisite for", ra: "prerequisite", rb: "requires it" },
+    { a: "INSTRUCTOR", sa: "b", b: "SECTION", sb: "t", ca: "||", cb: "o{", l: "teaches" },
+    { a: "COURSE", sa: "r", b: "SECTION", sb: "l", ca: "||", cb: "o{", l: "has" },
+    { a: "STUDENT", sa: "b", b: "ENROLLMENT", sb: "t", ca: "||", cb: "o{", l: "enrolls" },
+    { a: "SECTION", sa: "r", b: "ENROLLMENT", sb: "l", ca: "||", cb: "o{", l: "lists" } ] };
+D.music = { alt: "Music streaming ERD", e: {
+  ARTIST: { n: "ARTIST", c: 0, r: 0, a: ["ArtistID|PK", "Name", "Country", "", ""] },
+  ALBUM: { n: "ALBUM", c: 1, r: 0, a: ["AlbumID|PK", "Title", "ReleaseYear"] },
+  SONG: { n: "SONG", c: 2, r: 0, a: ["SongID|PK", "Title", "Duration", "{Genre}|multivalued"] },
+  USER: { n: "USER", c: 0, r: 1, a: ["UserID|PK", "Username", "Email", "JoinDate", "/DaysAsMember/|derived"] },
+  PLAYLIST: { n: "PLAYLIST", c: 1, r: 1, a: ["PlaylistID|PK", "Name", "CreatedDate"] },
+  PLAYLIST_SONG: { n: "PLAYLIST_SONG", c: 2, r: 1, assoc: true, a: ["Position", "AddedDate"] } },
+  r: [
+    { a: "ARTIST", sa: "r", b: "ALBUM", sb: "l", ca: "||", cb: "|{", l: "records" },
+    { a: "ALBUM", sa: "r", b: "SONG", sb: "l", ca: "||", cb: "|{", l: "contains" },
+    { a: "SONG", sa: "b", b: "PLAYLIST_SONG", sb: "t", ca: "||", cb: "o{", l: "appears in" },
+    { a: "USER", sa: "r", b: "PLAYLIST", sb: "l", ca: "||", cb: "o{", l: "creates" },
+    { a: "PLAYLIST", sa: "r", b: "PLAYLIST_SONG", sb: "l", ca: "||", cb: "o{", l: "lists" } ] };
+D.gym = { alt: "Gym ERD", e: {
+  LOCKER: { n: "LOCKER", c: 0, r: 0, a: ["LockerNo|PK", "Location"] },
+  MEMBER: { n: "MEMBER", c: 1, r: 0, a: ["MemberID|PK", "Name|composite", "  FirstName", "  LastName", "JoinDate"] },
+  TRAINER: { n: "TRAINER", c: 0, r: 1, a: ["TrainerID|PK", "Name", "Certification"] },
+  CLASS: { n: "CLASS", c: 1, r: 1, a: ["ClassID|PK", "Name", "Weekday", "StartTime"] } },
+  r: [
+    { a: "LOCKER", sa: "r", b: "MEMBER", sb: "l", ca: "o|", cb: "o|", l: "is assigned to" },
+    { a: "MEMBER", b: "MEMBER", sa: "r", ya: 34, yb: 106, ca: "o|", cb: "o{", l: "refers", ra: "referrer", rb: "referred member" },
+    { a: "MEMBER", sa: "b", b: "CLASS", sb: "t", ca: "o{", cb: "o{", l: "attends" },
+    { a: "TRAINER", sa: "r", b: "CLASS", sb: "l", ca: "||", cb: "o{", l: "teaches" } ] };
+D.retail = { alt: "Retail sales star schema", gy: 60, e: {
+  DIM_STORE: { n: "DIM_STORE", c: 1, r: 0, dim: true, a: ["StoreKey|PK", "StoreID", "StoreName", "City", "Region"] },
+  DIM_DATE: { n: "DIM_DATE", c: 0, r: 1, dim: true, a: ["DateKey|PK", "FullDate", "DayOfWeek", "Month", "Quarter", "Year", "IsHoliday"] },
+  FACT_SALES: { n: "FACT_SALES", c: 1, r: 1, fact: true, a: ["DateKey|FK", "StoreKey|FK", "ProductKey|FK", "CustomerKey|FK", "ReceiptNo|degenerate", "Quantity|measure", "SalesAmount|measure", "DiscountAmount|measure", "CostAmount|measure"] },
+  DIM_PRODUCT: { n: "DIM_PRODUCT", c: 2, r: 1, dim: true, a: ["ProductKey|PK", "SKU", "ProductName", "Brand", "Category", "Department"] },
+  DIM_CUSTOMER: { n: "DIM_CUSTOMER", c: 1, r: 2, dim: true, a: ["CustomerKey|PK", "CustomerID", "Name", "City", "Segment"] } },
+  r: [
+    { a: "DIM_STORE", sa: "b", b: "FACT_SALES", sb: "t", ca: "||", cb: "o{", l: "" },
+    { a: "DIM_DATE", sa: "r", b: "FACT_SALES", sb: "l", ca: "||", cb: "o{", l: "" },
+    { a: "DIM_PRODUCT", sa: "l", b: "FACT_SALES", sb: "r", ca: "||", cb: "o{", l: "" },
+    { a: "DIM_CUSTOMER", sa: "t", b: "FACT_SALES", sb: "b", ca: "||", cb: "o{", l: "" } ] };
+D.roomnight = { alt: "Hotel room-night star schema", gy: 60, e: {
+  DIM_HOTEL: { n: "DIM_HOTEL", c: 1, r: 0, dim: true, a: ["HotelKey|PK", "HotelID", "HotelName", "City", "Country", "StarRating"] },
+  DIM_DATE: { n: "DIM_DATE", c: 0, r: 1, dim: true, a: ["DateKey|PK", "FullDate", "DayOfWeek", "Month", "Quarter", "Year", "IsWeekend"] },
+  FACT_ROOM_NIGHT: { n: "FACT_ROOM_NIGHT", c: 1, r: 1, fact: true, a: ["DateKey|FK", "HotelKey|FK", "RoomTypeKey|FK", "GuestKey|FK", "ChannelKey|FK", "ReservationNo|degenerate", "RoomRevenue|measure", "DiscountAmount|measure", "NightsStayed|measure"] },
+  DIM_ROOM_TYPE: { n: "DIM_ROOM_TYPE", c: 2, r: 1, dim: true, a: ["RoomTypeKey|PK", "RoomType", "BedCount", "MaxGuests"] },
+  DIM_GUEST: { n: "DIM_GUEST", c: 1, r: 2, dim: true, a: ["GuestKey|PK", "GuestID", "Name", "Country", "LoyaltyTier"] },
+  DIM_CHANNEL: { n: "DIM_CHANNEL", c: 0, r: 2, dim: true, a: ["ChannelKey|PK", "ChannelName", "ChannelType"] } },
+  r: [
+    { a: "DIM_HOTEL", sa: "b", b: "FACT_ROOM_NIGHT", sb: "t", ca: "||", cb: "o{", l: "" },
+    { a: "DIM_DATE", sa: "r", b: "FACT_ROOM_NIGHT", sb: "l", ca: "||", cb: "o{", l: "" },
+    { a: "DIM_ROOM_TYPE", sa: "l", b: "FACT_ROOM_NIGHT", sb: "r", ca: "||", cb: "o{", l: "" },
+    { a: "DIM_GUEST", sa: "t", b: "FACT_ROOM_NIGHT", sb: "b", ca: "||", cb: "o{", l: "" },
+    { a: "DIM_CHANNEL", sa: "r", b: "FACT_ROOM_NIGHT", sb: "l", ob: 170, ca: "||", cb: "o{", l: "" } ] };
+D.course = { alt: "Online course enrollment star schema", gy: 60, e: {
+  DIM_COURSE: { n: "DIM_COURSE", c: 1, r: 0, dim: true, a: ["CourseKey|PK", "CourseID", "Title", "Category", "Level"] },
+  DIM_DATE: { n: "DIM_DATE", c: 0, r: 1, dim: true, a: ["DateKey|PK", "FullDate", "Month", "Quarter", "Year"] },
+  FACT_ENROLLMENT: { n: "FACT_ENROLLMENT", c: 1, r: 1, fact: true, a: ["DateKey|FK", "CourseKey|FK", "InstructorKey|FK", "StudentKey|FK", "EnrollmentID|degenerate", "PricePaid|measure", "DiscountAmount|measure", "EnrollmentCount|measure"] },
+  DIM_INSTRUCTOR: { n: "DIM_INSTRUCTOR", c: 2, r: 1, dim: true, a: ["InstructorKey|PK", "InstructorID", "Name", "Country"] },
+  DIM_STUDENT: { n: "DIM_STUDENT", c: 1, r: 2, dim: true, a: ["StudentKey|PK", "StudentID", "Name", "Country", "ValidFrom|SCD 2", "ValidTo|SCD 2", "IsCurrent|SCD 2"] } },
+  r: [
+    { a: "DIM_COURSE", sa: "b", b: "FACT_ENROLLMENT", sb: "t", ca: "||", cb: "o{", l: "" },
+    { a: "DIM_DATE", sa: "r", b: "FACT_ENROLLMENT", sb: "l", ca: "||", cb: "o{", l: "" },
+    { a: "DIM_INSTRUCTOR", sa: "l", b: "FACT_ENROLLMENT", sb: "r", ca: "||", cb: "o{", l: "" },
+    { a: "DIM_STUDENT", sa: "t", b: "FACT_ENROLLMENT", sb: "b", ca: "||", cb: "o{", l: "" } ] };
+
+// Rules in words, for every diagram that is given as a question.
+const RW = {
+  store: ["Each customer places zero or many orders; each order is placed by exactly one customer.", "Each order contains one or more order lines; each order line belongs to exactly one order.", "Each product appears on zero or many order lines; each order line is for exactly one product.", "Each category groups zero or many products; each product is in exactly one category.", "Address is a composite attribute made of Street, City and Zip.", "ORDER_LINE is identified by the order together with the product."],
+  clinic: ["Each department employs one or more doctors; each doctor works in exactly one department.", "Each department is managed by exactly one doctor; a doctor manages zero or one department.", "Each doctor has zero or many appointments; each appointment is with exactly one doctor.", "Each patient books zero or many appointments; each appointment is for exactly one patient.", "A patient can have several phone numbers ({Phone} is multivalued). Age is derived from DateOfBirth."],
+  firm: ["Each employee has zero or one supervisor, who is another employee; an employee supervises zero or many employees.", "Each employee has zero or many assignments; each project has one or more assignments; each assignment is one employee on one project and records Hours.", "Each employee has zero or many dependents; each dependent belongs to exactly one employee. DepName is unique only within one employee's dependents."],
+  hotel: ["Each hotel has one or more rooms; each room belongs to exactly one hotel. RoomNo is unique only within its hotel (room 101 exists in many hotels).", "Each guest makes zero or many reservations; each reservation is made by exactly one guest.", "Each reservation includes one or more rooms, and each room can be booked in zero or many reservations. NightlyRate is recorded per room per reservation.", "Name is a composite attribute made of FirstName and LastName."],
+  music: ["Each artist records one or more albums; each album is by exactly one artist.", "Each album contains one or more songs; each song is on exactly one album.", "A song can have several genres ({Genre} is multivalued).", "Each user creates zero or many playlists; each playlist belongs to exactly one user.", "A playlist lists zero or many songs and a song appears in zero or many playlists. For each song on a playlist, record its Position and AddedDate.", "DaysAsMember is derived from JoinDate."],
+  gym: ["Each locker is assigned to zero or one member; each member has zero or one locker.", "Each member was referred by zero or one other member; a member can refer zero or many members.", "Each member attends zero or many classes; each class has zero or many members attending. Nothing else is recorded about attending.", "Each trainer teaches zero or many classes; each class is taught by exactly one trainer.", "Name is a composite attribute made of FirstName and LastName."]
+};
+const rwBox = k => `<details class="rw"><summary>Read the diagram's rules in words</summary>${rules(RW[k])}</details>`;
+
+// ============ content ============
+const TOPICS = [
+  { id: "plan", n: "", label: "Tonight's plan" },
+  { id: "erd", n: "Q1–2", label: "Draw an ERD" },
+  { id: "schema", n: "Q3–4", label: "ERD → schema" },
+  { id: "norm", n: "Q5–6", label: "Normalization" },
+  { id: "dw", n: "Q7", label: "Data warehousing" },
+  { id: "mock", n: "7 Qs", label: "Mock exam" },
+];
+
+const CARD_SYMBOLS = `<div class="tbl"><table><thead><tr><th>Symbol at the end</th><th>Means</th><th>Words that signal it</th></tr></thead><tbody>
+<tr><td class="sym">||</td><td>exactly one (min 1, max 1)</td><td>"exactly one", "must have one", "belongs to one"</td></tr>
+<tr><td class="sym">o|</td><td>zero or one (optional, max 1)</td><td>"at most one", "may have one", "some have none"</td></tr>
+<tr><td class="sym">|{</td><td>one or many (at least 1)</td><td>"one or more", "at least one", "must have some"</td></tr>
+<tr><td class="sym">o{</td><td>zero or many (optional)</td><td>"zero or more", "may have many", "any number of"</td></tr>
+</tbody></table></div>
+<p class="small"><b>How to read it:</b> the symbol next to entity B answers "for one A, how many B?" So in <code>CUSTOMER ||——o{ ORDER</code>, the <span class="sym">o{</span> beside ORDER says one customer has zero or many orders, and the <span class="sym">||</span> beside CUSTOMER says each order has exactly one customer. The inner mark (circle or bar) is the minimum; the outer mark (bar or crow's foot) is the maximum.</p>`;
+
+const CHEN = `<details class="rw"><summary>If your class draws Chen notation instead</summary><div class="tbl"><table><thead><tr><th>Thing</th><th>Crow's foot (this page)</th><th>Chen</th></tr></thead><tbody>
+<tr><td>Entity</td><td>Box with attributes listed inside</td><td>Rectangle; attributes are ovals attached by lines</td></tr>
+<tr><td>Relationship</td><td>Line with a verb label</td><td>Diamond with the verb, lines to each entity</td></tr>
+<tr><td>Cardinality</td><td>Symbols at the line ends</td><td>1, N, M written on the lines; double line = total participation</td></tr>
+<tr><td>Primary key</td><td>Underlined, tagged PK</td><td>Underlined name inside the oval</td></tr>
+<tr><td>Weak entity</td><td>Double-bordered box, partial key dashed</td><td>Double rectangle, double diamond, partial key dashed</td></tr>
+<tr><td>Multivalued / derived</td><td>{Phone} / /Age/ tags</td><td>Double oval / dashed oval</td></tr>
+</tbody></table></div><p class="small muted">Tip: Chen writes the "many" on the far side. In Chen, CUSTOMER —1— places —N— ORDER means one customer, many orders, which is the same rule as the crow's foot above.</p></details>`;
+
+const ERD_PROBS = [
+  { id: "erd-w1", worked: true, title: "Library loans", rules: [
+      "The library stores each member's member ID, name and email.",
+      "For each book title it stores the ISBN, title and publisher.",
+      "The library owns copies of books. Each copy has a copy number that is unique only within its book (copy 1 exists for many books), plus a condition (good or worn).",
+      "Each copy is of exactly one book. A book may have zero copies (it is on order) or many.",
+      "Members borrow copies. Each loan has a loan ID, loan date, due date and return date, and is made by exactly one member for exactly one copy.",
+      "A member may have zero or many loans. A copy may appear in zero or many loans over time."],
+    task: "Draw the ERD with entities, attributes, identifiers and cardinalities.",
+    ans: () => erd(D.library), why: [
+      "<b>COPY is a weak entity.</b> Its copy number repeats across books, so it is identified only by its book's ISBN plus CopyNo. Draw a double box and dash the partial key.",
+      "<b>LOAN is its own entity, not just a line.</b> It has its own ID and dates, and the same member can borrow the same copy twice.",
+      "<b>Read each cardinality in both directions.</b> A loan is for exactly one copy (|| at COPY), and a copy appears in zero or many loans (o{ at LOAN).",
+      "<b>A book may have zero copies</b>, so its end is o{ and not |{. The word \"zero\" in the rules is what decides it."],
+    checks: ["Four entities: MEMBER, BOOK, COPY, LOAN", "COPY shown as weak, with CopyNo as a partial key", "BOOK ||——o{ COPY (zero copies allowed)", "MEMBER ||——o{ LOAN", "COPY ||——o{ LOAN", "Every entity has its identifier underlined"] },
+  { id: "erd-p1", title: "Online store", rules: [
+      "Each customer has a customer ID, name, email and a shipping address made of street, city and zip code.",
+      "Customers place orders. Each order has an order ID and order date and is placed by exactly one customer. A customer may have placed zero or many orders.",
+      "Each order includes one or more products, and a product can appear on zero or many orders.",
+      "For each product on an order, store the quantity and the unit price charged on that order.",
+      "Each product has a product ID, name and list price, and belongs to exactly one category.",
+      "Each category has a category ID and name and contains zero or many products."],
+    task: "Draw the ERD. Resolve any many-to-many relationship that has its own attributes.",
+    ans: () => erd(D.store), why: [
+      "<b>Order–product is many-to-many with attributes</b> (Quantity, UnitPrice), so it becomes the associative entity ORDER_LINE with two one-to-many relationships.",
+      "<b>\"One or more products\" on each order</b> becomes |{ at ORDER_LINE on the ORDER side. A product may be on zero orders, so it has o{ on the PRODUCT side.",
+      "<b>Address is composite.</b> Show it with its parts. It is not a separate entity, because nothing else in the rules refers to an address.",
+      "<b>UnitPrice belongs on ORDER_LINE</b>, because it is the price charged on that order. ListPrice belongs on PRODUCT."],
+    checks: ["Five entities: CUSTOMER, ORDER, ORDER_LINE, PRODUCT, CATEGORY", "ORDER_LINE (associative) holds Quantity and UnitPrice", "CUSTOMER ||——o{ ORDER", "ORDER ||——|{ ORDER_LINE (one or more)", "PRODUCT ||——o{ ORDER_LINE", "CATEGORY ||——o{ PRODUCT", "Address shown as composite (Street, City, Zip)"] },
+  { id: "erd-p2", title: "Clinic", rules: [
+      "Each department has a department ID and a name.",
+      "Each doctor has a doctor ID, name and specialty. Each doctor works in exactly one department; each department has one or more doctors.",
+      "Each department is managed by exactly one doctor. A doctor manages at most one department, and most doctors manage none.",
+      "Each patient has a patient ID, name, date of birth and one or more phone numbers. The system shows each patient's age, calculated from the date of birth.",
+      "Patients book appointments. Each appointment has an appointment ID, date, time and reason, and is for exactly one patient with exactly one doctor.",
+      "A patient may have zero or many appointments; a doctor may have zero or many appointments."],
+    task: "Draw the ERD. Mark any multivalued or derived attributes.",
+    ans: () => erd(D.clinic), why: [
+      "<b>Two different relationships connect DEPARTMENT and DOCTOR.</b> \"Works in\" is one-to-many, and \"manages\" is one-to-one. Draw two separate lines.",
+      "<b>Manages, read both ways:</b> for one department, exactly one manager (|| at DOCTOR); for one doctor, zero or one department (o| at DEPARTMENT).",
+      "<b>Phone is multivalued</b>, written {Phone}. <b>Age is derived</b>, written /Age/, because it is calculated, not stored.",
+      "<b>APPOINTMENT is an entity</b>, because it has its own ID, date, time and reason. It links one patient to one doctor."],
+    checks: ["Four entities: DEPARTMENT, DOCTOR, PATIENT, APPOINTMENT", "DEPARTMENT ||——|{ DOCTOR for works in", "Separate manages line: o| at DEPARTMENT, || at DOCTOR", "PATIENT ||——o{ APPOINTMENT", "DOCTOR ||——o{ APPOINTMENT", "{Phone} marked multivalued, /Age/ marked derived"] },
+  { id: "erd-p3", title: "Consulting firm", rules: [
+      "Each employee has an employee ID, name and hire date.",
+      "Each employee is supervised by at most one other employee (the CEO has no supervisor). An employee may supervise zero or many employees.",
+      "Each project has a project code, name and budget.",
+      "An employee may be assigned to zero or many projects; each project has one or more employees assigned. For each assignment, record the hours that employee has worked on that project.",
+      "For insurance, the firm records each employee's dependents: first name (unique only within that employee's dependents), birth date and relationship (spouse or child).",
+      "Each dependent belongs to exactly one employee and can't be recorded without that employee. An employee may have zero or many dependents."],
+    task: "Draw the ERD, including the supervision relationship.",
+    ans: () => erd(D.firm), why: [
+      "<b>Supervision is a unary (recursive) relationship:</b> EMPLOYEE to EMPLOYEE. The supervisor end is o| (at most one supervisor), and the subordinate end is o{.",
+      "<b>Assignment is many-to-many with an attribute</b> (Hours), so it becomes the associative entity ASSIGNMENT. Each project has one or more employees, so the PROJECT side is |{.",
+      "<b>DEPENDENT is a weak entity:</b> it can't exist without its employee, and DepName is unique only within one employee's dependents."],
+    checks: ["Recursive supervises line on EMPLOYEE (o| supervisor, o{ subordinates)", "ASSIGNMENT associative entity with Hours", "EMPLOYEE ||——o{ ASSIGNMENT", "PROJECT ||——|{ ASSIGNMENT", "DEPENDENT shown as weak, with DepName as a partial key", "EMPLOYEE ||——o{ DEPENDENT"] },
+];
+
+const SCHEMA_RULES = `<div class="tbl"><table><thead><tr><th>In the ERD</th><th>In the relational schema</th></tr></thead><tbody>
+<tr><td>Strong entity</td><td>Its own table. The identifier becomes the PK.</td></tr>
+<tr><td>Composite attribute</td><td>One column per part (Street, City, Zip). The composite name disappears.</td></tr>
+<tr><td>Multivalued attribute</td><td>A new table: owner's PK + the value, and <b>both together are the PK</b>. The owner's PK is also an FK.</td></tr>
+<tr><td>Derived attribute</td><td>No column. It is calculated when queried.</td></tr>
+<tr><td>1 : N relationship</td><td><b>The FK goes on the many side</b>, pointing at the one side's PK. If the many side must have exactly one (||), the FK is NOT NULL.</td></tr>
+<tr><td>M : N relationship or associative entity</td><td>A new table. Its PK is the two FKs together, and the relationship's attributes go in this table.</td></tr>
+<tr><td>1 : 1 relationship</td><td>The FK goes in the table where every row has a partner (no NULLs), marked UNIQUE. If both sides are optional, either side is fine; say which and why.</td></tr>
+<tr><td>Weak entity</td><td>Its own table. PK = owner's PK (also an FK) + the partial key.</td></tr>
+<tr><td>Unary 1 : N (supervises)</td><td>An FK in the same table pointing at its own PK, such as SupervisorID → EMPLOYEE(EmpID). It allows NULL.</td></tr>
+<tr><td>Unary M : N (prerequisite)</td><td>A new table with two FKs to the same table; both together are the PK.</td></tr>
+</tbody></table></div>`;
+
+const SCHEMA_PROBS = [
+  { id: "sch-w1", worked: true, title: "Library ERD → tables", given: () => erd(D.library), rw: null,
+    task: "Convert the library ERD into tables. Underline PKs and mark FKs.",
+    ans: () => schema([
+      { t: "MEMBER", c: ["*MemberID", "Name", "Email"] },
+      { t: "BOOK", c: ["*ISBN", "Title", "Publisher"] },
+      { t: "COPY", c: ["*ISBN>BOOK.ISBN", "*CopyNo", "Condition"], note: "Weak entity: PK is the owner's key plus the partial key." },
+      { t: "LOAN", c: ["*LoanID", "LoanDate", "DueDate", "ReturnDate", "MemberID>MEMBER.MemberID", "ISBN>COPY.ISBN", "CopyNo>COPY.CopyNo"], note: "Both 1:N relationships put their FK here, on the many side. COPY's PK has two columns, so the FK to it has two columns too." } ]),
+    why: ["The FK to a weak entity has as many columns as the weak entity's PK: (ISBN, CopyNo).", "LOAN has its own ID, so its PK is just LoanID. The FKs are ordinary columns that are NOT NULL, because every loan has exactly one member and one copy."],
+    checks: ["4 tables", "COPY PK = (ISBN, CopyNo), with ISBN an FK to BOOK", "LOAN has MemberID FK → MEMBER", "LOAN has (ISBN, CopyNo) FK → COPY", "No FK placed on the one side (none in BOOK or MEMBER)"] },
+  { id: "sch-p1", title: "Online store ERD → tables", given: () => erd(D.store), rw: "store",
+    task: "Convert this ERD into a relational schema with PKs and FKs.",
+    ans: () => schema([
+      { t: "CUSTOMER", c: ["*CustomerID", "Name", "Email", "Street", "City", "Zip"], note: "Composite Address becomes three columns." },
+      { t: "CATEGORY", c: ["*CategoryID", "Name"] },
+      { t: "PRODUCT", c: ["*ProductID", "Name", "ListPrice", "CategoryID>CATEGORY.CategoryID"] },
+      { t: "ORDER", c: ["*OrderID", "OrderDate", "CustomerID>CUSTOMER.CustomerID"] },
+      { t: "ORDER_LINE", c: ["*OrderID>ORDER.OrderID", "*ProductID>PRODUCT.ProductID", "Quantity", "UnitPrice"], note: "Associative entity: PK is both FKs together." } ]),
+    why: ["Each 1:N line puts an FK on its crow's foot side: ORDER gets CustomerID, and PRODUCT gets CategoryID.", "ORDER_LINE's PK is (OrderID, ProductID), so the same product can't appear twice on one order."],
+    checks: ["5 tables", "Address split into Street, City, Zip", "PRODUCT has CategoryID FK", "ORDER has CustomerID FK", "ORDER_LINE PK = (OrderID, ProductID), both FKs", "Quantity and UnitPrice in ORDER_LINE"] },
+  { id: "sch-p2", title: "Clinic ERD → tables", given: () => erd(D.clinic), rw: "clinic",
+    task: "Convert this ERD into a relational schema. Handle the 1:1, the multivalued attribute and the derived attribute.",
+    ans: () => schema([
+      { t: "DEPARTMENT", c: ["*DeptID", "Name", "ManagerID>DOCTOR.DoctorID"], note: "1:1 manages: the FK goes in DEPARTMENT, because every department has a manager (NOT NULL, UNIQUE). Putting it in DOCTOR would leave it NULL for most doctors." },
+      { t: "DOCTOR", c: ["*DoctorID", "Name", "Specialty", "DeptID>DEPARTMENT.DeptID"] },
+      { t: "PATIENT", c: ["*PatientID", "Name", "DateOfBirth"], note: "No Age column: it is derived." },
+      { t: "PATIENT_PHONE", c: ["*PatientID>PATIENT.PatientID", "*Phone"], note: "Multivalued attribute: one row per phone number." },
+      { t: "APPOINTMENT", c: ["*ApptID", "ApptDate", "ApptTime", "Reason", "PatientID>PATIENT.PatientID", "DoctorID>DOCTOR.DoctorID"] } ]),
+    why: ["DEPARTMENT and DOCTOR point at each other. That's fine, because they are two different relationships.", "A multivalued attribute always becomes its own table with a composite PK."],
+    checks: ["5 tables, including PATIENT_PHONE", "PATIENT_PHONE PK = (PatientID, Phone)", "No Age column", "DOCTOR has DeptID FK", "DEPARTMENT has ManagerID FK → DOCTOR (UNIQUE)", "APPOINTMENT has PatientID and DoctorID FKs"] },
+  { id: "sch-p3", title: "Consulting firm ERD → tables", given: () => erd(D.firm), rw: "firm",
+    task: "Convert this ERD into a relational schema. Handle the recursive relationship and the weak entity.",
+    ans: () => schema([
+      { t: "EMPLOYEE", c: ["*EmpID", "Name", "HireDate", "SupervisorID>EMPLOYEE.EmpID"], note: "Recursive 1:N: an FK to its own table. NULL for the CEO." },
+      { t: "PROJECT", c: ["*ProjectCode", "Name", "Budget"] },
+      { t: "ASSIGNMENT", c: ["*EmpID>EMPLOYEE.EmpID", "*ProjectCode>PROJECT.ProjectCode", "Hours"] },
+      { t: "DEPENDENT", c: ["*EmpID>EMPLOYEE.EmpID", "*DepName", "BirthDate", "Relationship"] } ]),
+    why: ["A recursive 1:N doesn't create a new table. A recursive M:N would.", "DEPENDENT's PK is (EmpID, DepName), because two employees can each have a child named Sam."],
+    checks: ["4 tables", "EMPLOYEE has SupervisorID FK → EMPLOYEE(EmpID), nullable", "ASSIGNMENT PK = (EmpID, ProjectCode) with Hours", "DEPENDENT PK = (EmpID, DepName), with EmpID an FK"] },
+  { id: "sch-p4", title: "Hotel ERD → tables (new diagram)", given: () => erd(D.hotel), rw: "hotel",
+    task: "Convert this ERD into a relational schema. Watch the composite key on ROOM.",
+    ans: () => schema([
+      { t: "HOTEL", c: ["*HotelID", "Name", "City"] },
+      { t: "ROOM", c: ["*HotelID>HOTEL.HotelID", "*RoomNo", "RoomType"] },
+      { t: "GUEST", c: ["*GuestID", "FirstName", "LastName", "Email"] },
+      { t: "RESERVATION", c: ["*ResID", "CheckIn", "CheckOut", "GuestID>GUEST.GuestID"] },
+      { t: "RESERVED_ROOM", c: ["*ResID>RESERVATION.ResID", "*HotelID>ROOM.HotelID", "*RoomNo>ROOM.RoomNo", "NightlyRate"], note: "PK has three columns: the reservation plus the room's two-part key." } ]),
+    why: ["Because ROOM's PK is (HotelID, RoomNo), anything pointing at a room needs both columns.", "Name (FirstName, LastName) is composite, so it becomes two columns."],
+    checks: ["5 tables", "ROOM PK = (HotelID, RoomNo)", "RESERVATION has GuestID FK", "RESERVED_ROOM PK = (ResID, HotelID, RoomNo)", "(HotelID, RoomNo) FK → ROOM as a pair", "NightlyRate in RESERVED_ROOM"] },
+];
+
+const NORM_DEFS = `<div class="tbl"><table><tbody>
+<tr><td><b>Functional dependency</b> A → B</td><td>Knowing A tells you exactly one B. Example: StudentID → StudentName.</td></tr>
+<tr><td><b>Determinant</b></td><td>The left side of an FD (the A).</td></tr>
+<tr><td><b>Candidate key / PK</b></td><td>The smallest set of columns that determines every other column.</td></tr>
+<tr><td><b>Partial dependency</b></td><td>A non-key column depends on <i>part</i> of a composite key. It can only happen when the key has 2+ columns.</td></tr>
+<tr><td><b>Transitive dependency</b></td><td>A non-key column depends on another non-key column: key → B → C.</td></tr>
+<tr><td><b>1NF</b></td><td>Every cell holds one value: no lists or repeating groups. Each row is identified by a key.</td></tr>
+<tr><td><b>2NF</b></td><td>1NF + no partial dependencies.</td></tr>
+<tr><td><b>3NF</b></td><td>2NF + no transitive dependencies.</td></tr>
+<tr><td><b>BCNF</b></td><td>Every determinant is a candidate key. This is stricter than 3NF and rarely differs from it.</td></tr>
+</tbody></table></div>
+<div class="two">
+<div><h4>Anomalies (why we normalize)</h4>${ul(["<b>Update:</b> a fact is stored many times, so a change must hit many rows (renaming a customer in every order row).", "<b>Insertion:</b> you can't add a fact until something else exists (a new product can't be added until someone orders it).", "<b>Deletion:</b> deleting one fact erases another (deleting the only order of a product loses the product's name and price)."])}</div>
+<div><h4>One sentence to remember</h4><p>Every non-key column depends on <b>the key</b> (1NF), <b>the whole key</b> (2NF) and <b>nothing but the key</b> (3NF).</p></div>
+</div>`;
+
+const ORDER_DATA = tbl(["OrderID", "OrderDate", "CustID", "CustName", "CustCity", "ProductID", "ProductName", "UnitPrice", "Qty"], [
+  ["1001", "2026-03-01", "C1", "Ana Ruiz", "Austin", "P10", "Desk Lamp", "25.00", "2"],
+  ["1001", "2026-03-01", "C1", "Ana Ruiz", "Austin", "P22", "Notebook", "4.00", "5"],
+  ["1002", "2026-03-02", "C2", "Ben Cho", "Denver", "P10", "Desk Lamp", "25.00", "1"],
+  ["1003", "2026-03-04", "C1", "Ana Ruiz", "Austin", "P31", "Stapler", "9.50", "1"]], "data");
+
+const NORM_PROBS = [
+  { id: "norm-w1", worked: true, title: "Order table to 3NF",
+    prompt: () => `${ORDER_DATA}${rules(["UnitPrice is the product's list price: it is the same on every order.", "Each order is placed by one customer on one date.", "Qty is the quantity of one product on one order."])}`,
+    task: "Identify the key and the functional dependencies, then normalize to 3NF.",
+    ans: () => `<div><h4>Step 1 · Key</h4><p>No single column identifies a row: OrderID 1001 appears twice, and P10 appears twice. <b>Key = (OrderID, ProductID).</b></p></div>
+      <div><h4>Step 2 · Functional dependencies</h4>${ul(["OrderID → OrderDate, CustID <span class='pill'>partial</span>", "ProductID → ProductName, UnitPrice <span class='pill'>partial</span>", "CustID → CustName, CustCity <span class='pill'>transitive</span>", "(OrderID, ProductID) → Qty <span class='pill'>full</span>"])}</div>
+      <div><h4>Step 3 · It's in 1NF</h4><p>Every cell holds one value and the key identifies each row. Partial dependencies exist, so it is <b>not 2NF</b>.</p></div>
+      <div><h4>Step 4 · 2NF: remove partial dependencies</h4>${schema([
+        { t: "ORDER_LINE", c: ["*OrderID>ORDER.OrderID", "*ProductID>PRODUCT.ProductID", "Qty"] },
+        { t: "PRODUCT", c: ["*ProductID", "ProductName", "UnitPrice"] },
+        { t: "ORDER", c: ["*OrderID", "OrderDate", "CustID", "CustName", "CustCity"], note: "Still has the transitive dependency CustID → CustName, CustCity." }])}</div>
+      <div><h4>Step 5 · 3NF: remove transitive dependencies</h4>${schema([
+        { t: "ORDER_LINE", c: ["*OrderID>ORDER.OrderID", "*ProductID>PRODUCT.ProductID", "Qty"] },
+        { t: "PRODUCT", c: ["*ProductID", "ProductName", "UnitPrice"] },
+        { t: "ORDER", c: ["*OrderID", "OrderDate", "CustID>CUSTOMER.CustID"], note: "CustID stays behind as an FK, so the tables still join." },
+        { t: "CUSTOMER", c: ["*CustID", "CustName", "CustCity"] }])}</div>`,
+    why: ["<b>Update anomaly in the original:</b> if Ana moves, you'd change CustCity in 3 rows.", "<b>Insertion anomaly:</b> you couldn't add a new product until it was ordered.", "When you split off a dependency, leave its determinant behind as an FK (CustID in ORDER)."],
+    checks: ["Key = (OrderID, ProductID)", "Found both partial dependencies (OrderID → … and ProductID → …)", "Found the transitive dependency CustID → CustName, CustCity", "Final: ORDER_LINE, PRODUCT, ORDER, CUSTOMER", "ORDER keeps CustID as an FK"] },
+  { id: "norm-p1", title: "Grade report (repeating group)",
+    prompt: () => `<p>A student's grade report, stored as one record per student with the courses repeated inside it:</p>${tbl(["StudentID", "Name", "Major", "AdvisorID", "AdvisorName", "CourseID", "CourseTitle", "Credits", "Grade"], [
+      ["S1", "Maya Patel", "Finance", "A7", "Dr. Lee", "BANA200", "Intro Analytics", "3", "A"],
+      ["", "", "", "", "", "BANA212", "Python for BA", "3", "B+"],
+      ["", "", "", "", "", "ACCT201", "Financial Acct", "4", "A-"],
+      ["S2", "Omar Haddad", "Marketing", "A7", "Dr. Lee", "BANA200", "Intro Analytics", "3", "B"],
+      ["", "", "", "", "", "MKTG300", "Consumer Behavior", "3", "A"]], "data")}${rules(["Each student has one name, one major and one advisor.", "Each advisor has one name.", "A course's title and credits are the same for every student.", "A grade belongs to one student in one course.", "The dots mean the cell is blank: the course rows belong to the student above them."])}`,
+    task: "Put the table into 1NF, then 2NF, then 3NF. Name the key and the dependency you remove at each step.",
+    ans: () => `<div><h4>1NF</h4><p>Remove the repeating group: fill the student columns into every course row, so each row is one student in one course. <b>Key = (StudentID, CourseID).</b></p></div>
+      <div><h4>Dependencies</h4>${ul(["StudentID → Name, Major, AdvisorID <span class='pill'>partial</span>", "AdvisorID → AdvisorName <span class='pill'>transitive</span>", "CourseID → CourseTitle, Credits <span class='pill'>partial</span>", "(StudentID, CourseID) → Grade <span class='pill'>full</span>"])}</div>
+      <div><h4>2NF</h4>${schema([
+        { t: "STUDENT", c: ["*StudentID", "Name", "Major", "AdvisorID", "AdvisorName"] },
+        { t: "COURSE", c: ["*CourseID", "CourseTitle", "Credits"] },
+        { t: "ENROLLMENT", c: ["*StudentID>STUDENT.StudentID", "*CourseID>COURSE.CourseID", "Grade"] }])}</div>
+      <div><h4>3NF</h4>${schema([
+        { t: "STUDENT", c: ["*StudentID", "Name", "Major", "AdvisorID>ADVISOR.AdvisorID"] },
+        { t: "ADVISOR", c: ["*AdvisorID", "AdvisorName"] },
+        { t: "COURSE", c: ["*CourseID", "CourseTitle", "Credits"] },
+        { t: "ENROLLMENT", c: ["*StudentID>STUDENT.StudentID", "*CourseID>COURSE.CourseID", "Grade"] }])}</div>`,
+    why: ["<b>Unnormalized → 1NF</b> means flattening the repeating group. The key grows to include the group's identifier (CourseID).", "Grade is the only column that needs the whole key, so it stays in the linking table."],
+    checks: ["1NF: flattened, key = (StudentID, CourseID)", "2NF: split STUDENT, COURSE, ENROLLMENT", "Spotted AdvisorID → AdvisorName as transitive", "3NF: ADVISOR split off, AdvisorID kept as FK in STUDENT", "Grade stays in ENROLLMENT"] },
+  { id: "norm-p2", title: "Event registrations (single-column key)",
+    prompt: () => `${tbl(["RegID", "AttendeeEmail", "AttendeeName", "EventID", "EventName", "VenueID", "VenueName", "VenueCapacity", "Fee"], [
+      ["R1", "ana@mail.com", "Ana Ruiz", "E5", "Data Summit", "V2", "Hall B", "400", "120"],
+      ["R2", "ben@mail.com", "Ben Cho", "E5", "Data Summit", "V2", "Hall B", "400", "120"],
+      ["R3", "ana@mail.com", "Ana Ruiz", "E8", "SQL Night", "V1", "Room 12", "60", "25"]], "data")}${rules(["Each registration is one attendee for one event.", "An attendee is identified by email and has one name.", "Each event is held at one venue and has one fee, set per event.", "Each venue has one name and one capacity."])}`,
+    task: "What normal form is this table in? Explain, then normalize to 3NF.",
+    ans: () => `<div><h4>Current normal form: 2NF</h4><p>The key is RegID, a single column, so a partial dependency is impossible: it's automatically 2NF. It is <b>not 3NF</b> because of transitive dependencies.</p></div>
+      <div><h4>Dependencies</h4>${ul(["RegID → AttendeeEmail, EventID", "AttendeeEmail → AttendeeName <span class='pill'>transitive</span>", "EventID → EventName, VenueID, Fee <span class='pill'>transitive</span>", "VenueID → VenueName, VenueCapacity <span class='pill'>transitive, through EventID</span>"])}</div>
+      <div><h4>3NF</h4>${schema([
+        { t: "REGISTRATION", c: ["*RegID", "AttendeeEmail>ATTENDEE.AttendeeEmail", "EventID>EVENT.EventID"] },
+        { t: "ATTENDEE", c: ["*AttendeeEmail", "AttendeeName"] },
+        { t: "EVENT", c: ["*EventID", "EventName", "Fee", "VenueID>VENUE.VenueID"] },
+        { t: "VENUE", c: ["*VenueID", "VenueName", "VenueCapacity"] }])}</div>`,
+    why: ["<b>Shortcut:</b> a single-column key is in 2NF as soon as it's in 1NF. Go straight to looking for transitive dependencies.", "Chains split one link at a time: EventID → VenueID stays in EVENT, and VenueID → VenueName moves to VENUE."],
+    checks: ["Said 2NF, because the key is a single column", "Listed AttendeeEmail → AttendeeName", "Listed EventID → EventName, VenueID, Fee", "Listed VenueID → VenueName, VenueCapacity", "Final 4 tables with FKs AttendeeEmail, EventID, VenueID"] },
+  { id: "norm-p3", title: "Project hours (partial and transitive)",
+    prompt: () => `${tbl(["EmpID", "EmpName", "DeptID", "DeptName", "ProjectID", "ProjectName", "Hours"], [
+      ["E1", "Kim", "D3", "Analytics", "P1", "Churn Model", "12"],
+      ["E1", "Kim", "D3", "Analytics", "P2", "Dashboard", "6"],
+      ["E2", "Lopez", "D4", "Finance", "P1", "Churn Model", "9"]], "data")}${rules(["Each employee has one name and works in one department.", "Each department has one name.", "Each project has one name.", "Hours are recorded per employee per project."])}`,
+    task: "Name the key, list every dependency with its type, and normalize to 3NF.",
+    ans: () => `<div><h4>Key = (EmpID, ProjectID)</h4>${ul(["EmpID → EmpName, DeptID <span class='pill'>partial</span>", "DeptID → DeptName <span class='pill'>transitive</span>", "ProjectID → ProjectName <span class='pill'>partial</span>", "(EmpID, ProjectID) → Hours <span class='pill'>full</span>"])}</div>
+      <div><h4>3NF</h4>${schema([
+        { t: "WORK", c: ["*EmpID>EMPLOYEE.EmpID", "*ProjectID>PROJECT.ProjectID", "Hours"] },
+        { t: "EMPLOYEE", c: ["*EmpID", "EmpName", "DeptID>DEPARTMENT.DeptID"] },
+        { t: "DEPARTMENT", c: ["*DeptID", "DeptName"] },
+        { t: "PROJECT", c: ["*ProjectID", "ProjectName"] }])}</div>`,
+    why: ["DeptName looks like it depends on EmpID, but it actually goes through DeptID. That makes it transitive, and it needs its own table."],
+    checks: ["Key = (EmpID, ProjectID)", "Both partial dependencies identified", "DeptID → DeptName identified as transitive", "Final: WORK, EMPLOYEE, DEPARTMENT, PROJECT", "EMPLOYEE keeps DeptID as an FK"] },
+];
+
+const NORM_MCQ = [
+  { id: "nf1", q: "ENROLL(<u>StudentID</u>, <u>CourseID</u>, StudentName, Grade). Dependencies: StudentID → StudentName; (StudentID, CourseID) → Grade.", o: ["Not in 1NF", "1NF, not 2NF", "2NF, not 3NF", "3NF"], a: 1, why: "StudentName depends on part of the composite key: a partial dependency, so it fails 2NF." },
+  { id: "nf2", q: "EMPLOYEE(<u>EmpID</u>, Name, DeptID, DeptName). Dependencies: EmpID → Name, DeptID; DeptID → DeptName.", o: ["Not in 1NF", "1NF, not 2NF", "2NF, not 3NF", "3NF"], a: 2, why: "A single-column key can't have partial dependencies, so it's 2NF. DeptID → DeptName is transitive, so it isn't 3NF." },
+  { id: "nf3", q: "ORDER_LINE(<u>OrderID</u>, <u>ProductID</u>, Qty). Dependency: (OrderID, ProductID) → Qty.", o: ["Not in 1NF", "1NF, not 2NF", "2NF, not 3NF", "3NF"], a: 3, why: "The only non-key column depends on the whole key and nothing else." },
+  { id: "nf4", q: "STUDENT(<u>StudentID</u>, Name, Phones), where Phones holds values like \"555-1234, 555-9876\".", o: ["Not in 1NF", "1NF, not 2NF", "2NF, not 3NF", "3NF"], a: 0, why: "A cell holds a list, so it's not atomic. The fix is a STUDENT_PHONE(StudentID, Phone) table." },
+  { id: "nf5", q: "SHIPMENT(<u>ShipID</u>, OrderID, Carrier, CarrierPhone, ShipDate). Dependencies: ShipID → OrderID, Carrier, ShipDate; Carrier → CarrierPhone.", o: ["Not in 1NF", "1NF, not 2NF", "2NF, not 3NF", "3NF"], a: 2, why: "CarrierPhone depends on Carrier, a non-key column: transitive." },
+  { id: "nf6", q: "PROJECT_HOURS(<u>EmpID</u>, <u>ProjectID</u>, EmpName, ProjectName, Hours). Dependencies: EmpID → EmpName; ProjectID → ProjectName; (EmpID, ProjectID) → Hours.", o: ["Not in 1NF", "1NF, not 2NF", "2NF, not 3NF", "3NF"], a: 1, why: "EmpName and ProjectName each depend on part of the key." },
+  { id: "nf7", q: "In BOOK(<u>ISBN</u>, Title, PublisherID, PublisherCity), the publisher moves, and you must update 40 rows. Which anomaly is this?", o: ["Insertion anomaly", "Update anomaly", "Deletion anomaly", "No anomaly"], a: 1, why: "The same fact (the publisher's city) is stored in many rows, so one change touches all of them." },
+  { id: "nf8", q: "In ENROLL(<u>StudentID</u>, <u>CourseID</u>, CourseTitle, Grade), you can't record a new course until a student enrolls in it. Which anomaly is this?", o: ["Insertion anomaly", "Update anomaly", "Deletion anomaly", "No anomaly"], a: 0, why: "The course's facts can't be added without a full key, and the key needs a StudentID." },
+  { id: "nf9", q: "Same table: the only student in ACCT201 drops it, and ACCT201's title disappears from the database. Which anomaly is this?", o: ["Insertion anomaly", "Update anomaly", "Deletion anomaly", "No anomaly"], a: 2, why: "Deleting one fact (the enrollment) erases another (the course title)." },
+  { id: "nf10", q: "<span class='pill'>Only if BCNF is covered</span> TEACH(<u>StudentID</u>, <u>Course</u>, Instructor). Each instructor teaches exactly one course, so Instructor → Course.", o: ["2NF, not 3NF", "3NF, not BCNF", "BCNF", "Not in 1NF"], a: 1, why: "Instructor determines Course but isn't a candidate key. Course is part of a key, so 3NF allows it, but BCNF doesn't." },
+];
+
+const DW_CONCEPTS = `<div class="tbl"><table><thead><tr><th></th><th>OLTP (operational database)</th><th>OLAP (data warehouse)</th></tr></thead><tbody>
+<tr><td>Purpose</td><td>Run the business: take orders, update accounts</td><td>Analyze the business: trends, totals, comparisons</td></tr>
+<tr><td>Workload</td><td>Many small inserts and updates</td><td>Few large read-only queries</td></tr>
+<tr><td>Design</td><td>Normalized (3NF), many tables</td><td>Denormalized star schema</td></tr>
+<tr><td>Data</td><td>Current values</td><td>History, often years of it</td></tr>
+<tr><td>Users</td><td>Clerks, apps, customers</td><td>Analysts, managers</td></tr>
+</tbody></table></div>
+<div class="tbl"><table><tbody>
+<tr><td><b>Fact table</b></td><td>The numbers you measure (sales amount, quantity), plus one FK per dimension. It is tall and narrow.</td></tr>
+<tr><td><b>Dimension table</b></td><td>The context you filter and group by (who, what, where, when). It is wide, descriptive and denormalized.</td></tr>
+<tr><td><b>Grain</b></td><td>What one fact row means: "one row per product per receipt line". Declare it <i>before</i> picking dimensions and facts.</td></tr>
+<tr><td><b>Star vs snowflake</b></td><td>Star: each dimension is one flat table. Snowflake: dimensions are normalized into sub-tables (PRODUCT → CATEGORY), which means more joins.</td></tr>
+<tr><td><b>Surrogate key</b></td><td>A meaningless integer PK in a dimension (ProductKey), separate from the source system's ID. It enables SCD Type 2 and fast joins.</td></tr>
+<tr><td><b>Degenerate dimension</b></td><td>An ID kept in the fact table with no dimension table of its own (ReceiptNo, OrderNo).</td></tr>
+<tr><td><b>Additive measures</b></td><td>Additive: sums across every dimension (sales amount). Semi-additive: sums across some but not time (account balance). Non-additive: never sum (ratios, percentages).</td></tr>
+<tr><td><b>Slowly changing dimension</b></td><td>Type 1: overwrite, so history is lost. Type 2: add a new row with a new surrogate key and valid-from/valid-to dates, so history is kept. Type 3: add a "previous value" column, so only one prior value is kept.</td></tr>
+<tr><td><b>ETL</b></td><td>Extract from sources → Transform (clean, conform, look up keys) → Load into the warehouse.</td></tr>
+<tr><td><b>Data mart</b></td><td>A subject-area subset of the warehouse for one department (the sales mart).</td></tr>
+<tr><td><b>Factless fact table</b></td><td>Records that an event happened, with no numeric measure (a student attended a class on a date).</td></tr>
+<tr><td><b>Conformed dimension</b></td><td>The same dimension shared by several fact tables (one DIM_DATE used everywhere).</td></tr>
+</tbody></table></div>`;
+
+const DW_PROBS = [
+  { id: "dw-w1", worked: true, title: "Retail sales star schema",
+    prompt: () => `<p>A retail chain wants to analyze sales by date, store, product and customer: totals, discounts and margins by region, brand, month and customer segment.</p>`,
+    task: "State the grain, then draw a star schema with keys and measures.",
+    ans: () => `<div><h4>Four steps</h4><ol class="tight"><li><b>Business process:</b> point-of-sale sales.</li><li><b>Grain:</b> one row per product per sales receipt line.</li><li><b>Dimensions:</b> Date (when), Store (where), Product (what), Customer (who).</li><li><b>Facts:</b> Quantity, SalesAmount, DiscountAmount, CostAmount. All are additive at this grain.</li></ol></div>${erd(D.retail)}`,
+    why: ["Region, Brand and Category sit <i>inside</i> their dimensions as plain columns. That's the denormalized star. Moving them into their own tables would make it a snowflake.", "Margin isn't stored: compute SalesAmount − CostAmount in queries.", "ReceiptNo stays in the fact table as a degenerate dimension."],
+    checks: ["Grain stated as one sentence", "One fact table in the middle", "Fact has one FK per dimension", "Numeric measures only in the fact table", "Dimensions use surrogate keys and descriptive columns", "Dimension ||——o{ fact on each line"] },
+  { id: "dw-p1", title: "Hotel room-night star schema",
+    prompt: () => `<p>A hotel group wants to analyze room revenue by hotel (city, country, star rating), room type, guest (country, loyalty tier), booking channel (website, travel agent, phone) and stay date. Grain: <b>one row per room per night stayed.</b></p>`,
+    task: "Draw the star schema: name the fact table, its FKs and measures, and each dimension with key attributes. Then classify NightsStayed as additive, semi-additive or non-additive.",
+    ans: () => `${erd(D.roomnight)}<div class="why"><b>NightsStayed is additive:</b> at this grain each row is 1 night, so summing gives room-nights for any slice. <b>Occupancy rate</b> would be non-additive: compute it as a ratio of sums, never by summing rates.</div>`,
+    why: ["The grain decides the date: it's the stay date, not the booking date. To analyze booking lead time, add a second date FK (BookingDateKey) that points at the same DIM_DATE. That's called a role-playing dimension.", "Channel is a small dimension, but it's still a dimension, because you group by it."],
+    checks: ["FACT_ROOM_NIGHT with 5 FKs (date, hotel, room type, guest, channel)", "RoomRevenue as a measure", "Five dimension tables with surrogate keys", "Hotel's city and country inside DIM_HOTEL (not snowflaked)", "NightsStayed classified as additive"] },
+];
+
+const DW_MCQ = [
+  { id: "dw1", q: "Which system is designed for many small inserts and updates by front-line apps?", o: ["OLTP", "OLAP", "Data mart", "Star schema"], a: 0, why: "OLTP runs daily operations. OLAP is for read-heavy analysis." },
+  { id: "dw2", q: "\"One row per product per store per day\" describes the fact table's…", o: ["Dimension", "Grain", "Surrogate key", "Measure"], a: 1, why: "The grain says what one fact row represents." },
+  { id: "dw3", q: "A daily snapshot fact stores each account's balance. The balance is…", o: ["Additive", "Semi-additive", "Non-additive", "A dimension attribute"], a: 1, why: "You can sum balances across accounts on one day, but summing one account's balance over 30 days means nothing." },
+  { id: "dw4", q: "A customer moves from Austin to Denver. You want old sales to stay in Austin and new sales to show Denver. Which change type?", o: ["SCD Type 1", "SCD Type 2", "SCD Type 3", "Rebuild the fact table"], a: 1, why: "Type 2 adds a new dimension row with a new surrogate key. Old facts keep pointing at the Austin row." },
+  { id: "dw5", q: "SCD Type 1 handles that same move by…", o: ["Adding a new row", "Overwriting the city, so all past sales now show Denver", "Adding a PreviousCity column", "Deleting the customer"], a: 1, why: "Type 1 overwrites, so no history is kept." },
+  { id: "dw6", q: "What makes a schema a snowflake rather than a star?", o: ["It has more than one fact table", "Its dimensions are normalized into sub-tables", "It has no surrogate keys", "Its facts are non-additive"], a: 1, why: "Snowflaking splits dimensions, such as PRODUCT → CATEGORY → DEPARTMENT." },
+  { id: "dw7", q: "Which column belongs in the fact table?", o: ["ProductName", "StoreCity", "SalesAmount", "MonthName"], a: 2, why: "Facts are numeric measures. The others describe context, so they belong in dimensions." },
+  { id: "dw8", q: "A table records which student attended which class on which date, with no numeric columns. It is a…", o: ["Dimension table", "Factless fact table", "Bridge table", "Snapshot"], a: 1, why: "It records that an event happened. COUNT(*) gives attendance." },
+  { id: "dw9", q: "Why do dimensions use surrogate keys instead of source IDs?", o: ["They're shorter to type", "They keep history (SCD 2) and insulate the warehouse from source-system changes", "Source IDs can't be integers", "Fact tables can't have FKs"], a: 1, why: "One source customer can have several dimension rows over time, and each needs its own key." },
+  { id: "dw10", q: "Put ETL in order.", o: ["Load → Transform → Extract", "Extract → Load → Transform (always)", "Extract → Transform → Load", "Transform → Extract → Load"], a: 2, why: "Classic ETL transforms before loading. ELT loads raw data first and transforms inside the warehouse." },
+];
+
+const MOCK = [
+  { id: "mock-q1", kind: "ERD", title: "Q1 · Draw an ERD: car rental", prompt: () => rules([
+      "Each branch has a branch ID, name and city.",
+      "Each car has a VIN, make, model, year and daily rate. Each car is based at exactly one branch; a branch has zero or many cars.",
+      "Each customer has a customer ID, name, driver's license number and one or more phone numbers.",
+      "Customers make rentals. Each rental has a rental ID, pickup date, return date and total cost, and is for exactly one car by exactly one customer.",
+      "A customer may have zero or many rentals; a car may have zero or many rentals over time.",
+      "A rental may include zero or more add-ons (GPS, child seat). Each add-on has an add-on code, name and daily price, and can be chosen on zero or many rentals. Record the quantity of each add-on on each rental."]),
+    ans: () => erd(D.rental), why: ["RENTAL is an entity: it has its own ID and dates.", "Rental–add-on is many-to-many with Quantity, so it becomes the associative entity RENTAL_ADDON.", "{Phone} is multivalued."],
+    checks: ["Six entities: BRANCH, CAR, CUSTOMER, RENTAL, ADDON, RENTAL_ADDON", "BRANCH ||——o{ CAR", "CUSTOMER ||——o{ RENTAL and CAR ||——o{ RENTAL", "RENTAL_ADDON holds Quantity; RENTAL ||——o{ RENTAL_ADDON and ADDON ||——o{ RENTAL_ADDON", "{Phone} marked multivalued", "Identifiers underlined"] },
+  { id: "mock-q2", kind: "ERD", title: "Q2 · Draw an ERD: university courses", prompt: () => rules([
+      "Each department has a department code and name. Each instructor has an instructor ID and name and belongs to exactly one department; each department has one or more instructors.",
+      "Each course has a course number, title and credits, and is offered by exactly one department; a department offers zero or many courses.",
+      "A course may require zero or many other courses as prerequisites, and may itself be a prerequisite for zero or many courses.",
+      "Each section has a section number that is unique only within its course, plus a semester and a room. Each section is of exactly one course; a course has zero or many sections.",
+      "Each section is taught by exactly one instructor; an instructor teaches zero or many sections.",
+      "Each student has a student ID, name and email. A student enrolls in zero or many sections; a section has zero or many students. Record the grade for each enrollment."]),
+    ans: () => erd(D.univ), why: ["Prerequisite is a unary many-to-many on COURSE: o{ at both ends.", "SECTION is weak: its number is unique only within its course.", "Enrollment has a grade, so it's the associative entity ENROLLMENT."],
+    checks: ["Six entities, with SECTION weak and ENROLLMENT associative", "DEPARTMENT ||——|{ INSTRUCTOR", "DEPARTMENT ||——o{ COURSE", "Recursive prerequisite on COURSE, many on both ends", "COURSE ||——o{ SECTION and INSTRUCTOR ||——o{ SECTION", "STUDENT ||——o{ ENROLLMENT and SECTION ||——o{ ENROLLMENT, with Grade"] },
+  { id: "mock-q3", kind: "Schema", title: "Q3 · Convert to a relational schema: music streaming", given: () => erd(D.music), rw: "music",
+    prompt: () => `<p>Convert this ERD into a relational schema. Underline PKs and mark FKs.</p>`,
+    ans: () => schema([
+      { t: "ARTIST", c: ["*ArtistID", "Name", "Country"] },
+      { t: "ALBUM", c: ["*AlbumID", "Title", "ReleaseYear", "ArtistID>ARTIST.ArtistID"] },
+      { t: "SONG", c: ["*SongID", "Title", "Duration", "AlbumID>ALBUM.AlbumID"] },
+      { t: "SONG_GENRE", c: ["*SongID>SONG.SongID", "*Genre"], note: "Multivalued Genre becomes its own table." },
+      { t: "USER", c: ["*UserID", "Username", "Email", "JoinDate"], note: "No DaysAsMember column: it is derived." },
+      { t: "PLAYLIST", c: ["*PlaylistID", "Name", "CreatedDate", "UserID>USER.UserID"] },
+      { t: "PLAYLIST_SONG", c: ["*PlaylistID>PLAYLIST.PlaylistID", "*SongID>SONG.SongID", "Position", "AddedDate"] } ]),
+    why: ["Seven tables: six entities plus one for the multivalued attribute."],
+    checks: ["ALBUM has ArtistID FK; SONG has AlbumID FK", "SONG_GENRE(SongID, Genre) with composite PK", "No DaysAsMember column", "PLAYLIST has UserID FK", "PLAYLIST_SONG PK = (PlaylistID, SongID) with Position, AddedDate"] },
+  { id: "mock-q4", kind: "Schema", title: "Q4 · Convert to a relational schema: gym", given: () => erd(D.gym), rw: "gym",
+    prompt: () => `<p>Convert this ERD into a relational schema. Handle the 1:1, the recursive relationship and the many-to-many.</p>`,
+    ans: () => schema([
+      { t: "LOCKER", c: ["*LockerNo", "Location"] },
+      { t: "MEMBER", c: ["*MemberID", "FirstName", "LastName", "JoinDate", "ReferredByID>MEMBER.MemberID@1", "LockerNo>LOCKER.LockerNo"], note: "ReferredByID allows NULL (recursive 1:N). LockerNo allows NULL and is UNIQUE (1:1, both optional). Putting MemberID in LOCKER instead is also correct." },
+      { t: "TRAINER", c: ["*TrainerID", "Name", "Certification"] },
+      { t: "CLASS", c: ["*ClassID", "Name", "Weekday", "StartTime", "TrainerID>TRAINER.TrainerID"], note: "TrainerID is NOT NULL: every class has exactly one trainer." },
+      { t: "ATTENDS", c: ["*MemberID>MEMBER.MemberID", "*ClassID>CLASS.ClassID"], note: "An M:N line with no attributes still needs a junction table." } ]),
+    why: ["The ERD has no ATTENDS box, but an M:N line always becomes a table in the schema."],
+    checks: ["Composite Name split into FirstName, LastName", "MEMBER has ReferredByID FK → MEMBER(MemberID)", "1:1 handled with a UNIQUE FK on one side", "CLASS has TrainerID FK", "ATTENDS(MemberID, ClassID) junction table"] },
+  { id: "mock-q5", kind: "Normalization", title: "Q5 · Normalize: rental invoices", prompt: () => `${tbl(["RentalID", "CustomerID", "CustomerName", "CarVIN", "CarModel", "BranchID", "BranchCity", "PickupDate", "Days", "DailyRate"], [
+      ["R100", "C7", "Ana Ruiz", "1HG..42", "Civic", "B1", "Austin", "2026-04-02", "3", "45"],
+      ["R101", "C9", "Ben Cho", "1HG..42", "Civic", "B1", "Austin", "2026-04-09", "2", "45"],
+      ["R102", "C7", "Ana Ruiz", "5YJ..88", "Model 3", "B2", "Dallas", "2026-04-15", "4", "80"]], "data")}${rules(["Each rental is one car for one customer.", "Each customer has one name.", "Each car has one model and one daily rate (the same on every rental), and is based at one branch.", "Each branch is in one city."])}<p class="task">Identify the key and dependencies, state the current normal form, and normalize to 3NF.</p>`,
+    ans: () => `<p><b>Key = RentalID.</b> It's a single column, so it's already 2NF. Transitive dependencies make it <b>not 3NF</b>.</p>${ul(["RentalID → CustomerID, CarVIN, PickupDate, Days", "CustomerID → CustomerName", "CarVIN → CarModel, DailyRate, BranchID", "BranchID → BranchCity"])}${schema([
+        { t: "RENTAL", c: ["*RentalID", "CustomerID>CUSTOMER.CustomerID", "CarVIN>CAR.CarVIN", "PickupDate", "Days"] },
+        { t: "CUSTOMER", c: ["*CustomerID", "CustomerName"] },
+        { t: "CAR", c: ["*CarVIN", "CarModel", "DailyRate", "BranchID>BRANCH.BranchID"] },
+        { t: "BRANCH", c: ["*BranchID", "BranchCity"] }])}`,
+    why: [],
+    checks: ["Key = RentalID; current form = 2NF", "All three transitive chains found", "Final: RENTAL, CUSTOMER, CAR, BRANCH", "FKs: CustomerID and CarVIN in RENTAL, BranchID in CAR"] },
+  { id: "mock-q6", kind: "Normalization", title: "Q6 · Normalize: conference sessions", prompt: () => `${tbl(["SessionID", "SessionTitle", "RoomID", "RoomCapacity", "SpeakerID", "SpeakerName", "SpeakerCompany", "TalkMinutes"], [
+      ["S1", "Intro to dbt", "R4", "80", "K1", "Lena Fox", "Acme", "30"],
+      ["", "", "", "", "K2", "Raj Iyer", "DataCo", "20"],
+      ["S2", "Warehouse Design", "R2", "150", "K1", "Lena Fox", "Acme", "45"]], "data")}${rules(["Each session has one title and is held in one room.", "Each room has one capacity.", "A session has one or more speakers, and a speaker can speak in many sessions.", "Each speaker has one name and works for one company.", "TalkMinutes is how long one speaker talks in one session.", "The dots mean the cell is blank: the row belongs to the session above it."])}<p class="task">Normalize to 3NF, showing 1NF, 2NF and 3NF.</p>`,
+    ans: () => `<div><h4>1NF</h4><p>Fill in the session columns on every row. <b>Key = (SessionID, SpeakerID).</b></p></div>${ul(["SessionID → SessionTitle, RoomID <span class='pill'>partial</span>", "RoomID → RoomCapacity <span class='pill'>transitive</span>", "SpeakerID → SpeakerName, SpeakerCompany <span class='pill'>partial</span>", "(SessionID, SpeakerID) → TalkMinutes <span class='pill'>full</span>"])}
+      <div><h4>2NF</h4>${schema([
+        { t: "SESSION", c: ["*SessionID", "SessionTitle", "RoomID", "RoomCapacity"] },
+        { t: "SPEAKER", c: ["*SpeakerID", "SpeakerName", "SpeakerCompany"] },
+        { t: "SESSION_SPEAKER", c: ["*SessionID>SESSION.SessionID", "*SpeakerID>SPEAKER.SpeakerID", "TalkMinutes"] }])}</div>
+      <div><h4>3NF</h4>${schema([
+        { t: "SESSION", c: ["*SessionID", "SessionTitle", "RoomID>ROOM.RoomID"] },
+        { t: "ROOM", c: ["*RoomID", "RoomCapacity"] },
+        { t: "SPEAKER", c: ["*SpeakerID", "SpeakerName", "SpeakerCompany"] },
+        { t: "SESSION_SPEAKER", c: ["*SessionID>SESSION.SessionID", "*SpeakerID>SPEAKER.SpeakerID", "TalkMinutes"] }])}</div>`,
+    why: ["SpeakerCompany is just a value here. Nothing else depends on the company, so SPEAKER is already 3NF."],
+    checks: ["1NF: key = (SessionID, SpeakerID)", "2NF: SESSION, SPEAKER, SESSION_SPEAKER", "3NF: ROOM split off with RoomID as an FK in SESSION", "TalkMinutes in SESSION_SPEAKER"] },
+  { id: "mock-q7", kind: "Warehousing", title: "Q7 · Data warehousing: online courses", prompt: () => `<p>An online course platform wants to analyze enrollments and revenue by course (category, level), instructor, student country and enrollment date.</p><ol class="tight"><li>State the grain.</li><li>Draw a star schema with the fact table's keys and measures and each dimension's main attributes.</li><li>A student moves to another country. Explain how SCD Type 1 and SCD Type 2 would each handle it.</li></ol>`,
+    ans: () => `<p><b>(a) Grain:</b> one row per student per course enrollment.</p>${erd(D.course)}<div class="why"><b>(c) Type 1</b> overwrites Country in DIM_STUDENT, so every past enrollment now shows the new country and history is lost. <b>Type 2</b> adds a new DIM_STUDENT row with a new StudentKey, ValidFrom/ValidTo dates and IsCurrent = Y. Past enrollments keep the old key and the old country; new ones use the new key.</div>`,
+    why: [],
+    checks: ["Grain stated as one row per enrollment", "FACT_ENROLLMENT with FKs to date, course, instructor, student", "Numeric measures (PricePaid, DiscountAmount, EnrollmentCount) in the fact table", "Dimensions with surrogate keys and descriptive attributes", "Type 1 = overwrite, history lost", "Type 2 = new row + new surrogate key + dates, history kept"] },
+];
+
+// ============ state ============
+const LKEY = "db-exam-lab-v1";
+const fresh = () => ({ updated: 0, notes: {}, revealed: {}, checks: {}, mcq: {}, mock: [] });
+let P = fresh();
+try { const s = localStorage.getItem(LKEY); if (s) P = Object.assign(fresh(), JSON.parse(s)); } catch {}
+let docRef = null, dirty = false, saving = false;
+function saveLocal() { try { localStorage.setItem(LKEY, JSON.stringify(P)); } catch {} }
+function setSync(s) { const el = document.getElementById("sync"); if (el) el.textContent = s === "cloud" ? "Progress saved to your account" : s === "error" ? "Couldn't save to your account; saved on this device" : "Saved on this device"; }
+function persist() { P.updated = Date.now(); saveLocal(); if (!docRef) return; dirty = true; if (!saving) flush(); }
+async function flush() {
+  saving = true;
+  while (dirty) { dirty = false; try { await docRef.set(JSON.parse(JSON.stringify(P))); setSync("cloud"); } catch (e) { setSync("error"); break; } }
+  saving = false;
+}
+async function initCloud() {
+  if (!window.claude || !window.claude.use) return;
+  try {
+    const db = await window.claude.use("db");
+    if (!db) return;
+    docRef = db.doc("progress/me");
+    const snap = await docRef.get();
+    if (snap.exists) {
+      const remote = JSON.parse(JSON.stringify(snap.data()));
+      if ((remote.updated || 0) > (P.updated || 0)) { P = Object.assign(fresh(), remote); saveLocal(); render(); }
+      else if ((P.updated || 0) > (remote.updated || 0)) persist();
+    } else if (P.updated) persist();
+    setSync("cloud");
+  } catch { docRef = null; setSync("local"); }
+}
+
+// ============ scoring ============
+const ALLP = () => [...ERD_PROBS, ...SCHEMA_PROBS, ...NORM_PROBS, ...DW_PROBS, ...MOCK];
+function probScore(p) { const c = P.checks[p.id] || []; const got = p.checks.filter((_, i) => c[i]).length; return { got, n: p.checks.length }; }
+function scoreClass(got, n) { const r = got / n; return r >= 0.85 ? "ok" : r >= 0.5 ? "mid" : "low"; }
+function topicStats(list) { const done = list.filter(p => P.revealed[p.id]); let got = 0, n = 0; done.forEach(p => { const s = probScore(p); got += s.got; n += s.n; }); return { done: done.length, total: list.length, pct: n ? Math.round(got / n * 100) : null }; }
+function mcqStats(list) { const ans = list.filter(q => P.mcq[q.id]); return { done: ans.length, total: list.length, right: ans.filter(q => P.mcq[q.id].ok).length }; }
+
+// ============ rendering ============
+let view = "plan";
+try { const v = localStorage.getItem(LKEY + "-view"); if (v && TOPICS.some(t => t.id === v)) view = v; } catch {}
+if (location.hash && TOPICS.some(t => t.id === location.hash.slice(1))) view = location.hash.slice(1);
+
+function renderTabs() {
+  document.getElementById("tabs").innerHTML = TOPICS.map(t => `<button role="tab" aria-selected="${t.id === view}" data-v="${t.id}">${t.n ? `<span class="n">${t.n}</span>` : ""}${t.label}</button>`).join("");
+}
+function probHTML(p, opts = {}) {
+  const shown = !!P.revealed[p.id] || p.worked;
+  const s = probScore(p);
+  const badge = P.revealed[p.id] ? `<span class="score ${scoreClass(s.got, s.n)}">${s.got}/${s.n}</span>` : "";
+  const body = [];
+  if (p.rules) body.push(rules(p.rules));
+  if (p.given) body.push(p.given());
+  if (p.rw) body.push(rwBox(p.rw));
+  if (p.prompt) body.push(p.prompt());
+  if (p.task) body.push(`<p class="task">${p.task}</p>`);
+  if (!p.worked) body.push(`<div><label class="small muted" for="note-${p.id}">Your answer (optional). Draw on paper, then jot entities and cardinalities or tables here, so you can compare and review it later.</label><textarea id="note-${p.id}" data-note="${p.id}" placeholder="e.g. CUSTOMER(CustomerID PK, Name...)  or  CUSTOMER 1 —< ORDER">${esc(P.notes[p.id] || "")}</textarea></div>`);
+  if (!shown && !opts.hideReveal) body.push(`<div class="row"><button class="btn" data-reveal="${p.id}">Show model answer</button><span class="small muted">Try it first. Then tick what you got right.</span></div>`);
+  if (shown && !opts.hideAnswer) {
+    body.push(`<div class="answer"><h4>${p.worked ? "Worked answer" : "Model answer"}</h4>${p.ans()}${p.why && p.why.length ? `<div class="why"><b>Why it's drawn this way</b><ul>${p.why.map(w => `<li>${w}</li>`).join("")}</ul></div>` : ""}
+      ${p.worked ? `<div><h4>What to check in your own answers</h4>${ul(p.checks)}</div>` : `<div><h4>Self-check: tick what your answer had</h4><div class="checks">${p.checks.map((c, i) => `<label><input type="checkbox" data-chk="${p.id}" data-i="${i}" ${((P.checks[p.id] || [])[i]) ? "checked" : ""}><span>${c}</span></label>`).join("")}</div></div>`}</div>`);
+  }
+  return `<article class="prob" id="p-${p.id}"><div class="prob-h"><span class="tag ${p.worked ? "worked" : ""}">${p.worked ? "Worked example" : opts.tag || "Practice"}</span><h3>${p.title}</h3>${badge}</div><div class="prob-b">${body.join("")}</div></article>`;
+}
+function mcqHTML(list, title, sub) {
+  const st = mcqStats(list);
+  return `<section class="card"><div class="row" style="justify-content:space-between"><div><h3>${title}</h3><p class="small muted">${sub}</p></div><span class="score ${st.done ? scoreClass(st.right, st.done) : ""}">${st.right}/${st.done} right · ${st.total - st.done} left</span></div>
+    <div class="mcq-wrap">${list.map(q => {
+      const a = P.mcq[q.id];
+      return `<div class="mcq-item mcq"><div class="q">${q.q}</div><div class="opts">${q.o.map((o, i) => {
+        let cls = ""; if (a) { if (i === q.a) cls = "right"; else if (i === a.pick) cls = "wrong"; }
+        return `<button class="opt ${cls}" data-mcq="${q.id}" data-i="${i}" ${a ? "disabled" : ""}>${o}</button>`;
+      }).join("")}</div>${a ? `<div class="fb"><b>${a.ok ? "Right." : "Not quite."}</b> ${q.why} <button class="btn ghost" style="padding:2px 8px;font-size:0.8rem" data-retry="${q.id}">Try again</button></div>` : ""}</div>`;
+    }).join("")}</div></section>`;
+}
+
+function renderPlan() {
+  const tE = topicStats(ERD_PROBS.filter(p => !p.worked)), tS = topicStats(SCHEMA_PROBS.filter(p => !p.worked)), tN = topicStats(NORM_PROBS.filter(p => !p.worked)), tD = topicStats(DW_PROBS.filter(p => !p.worked));
+  const mN = mcqStats(NORM_MCQ), mD = mcqStats(DW_MCQ);
+  const fmt = t => t.done ? `${t.done}/${t.total} tried · ${t.pct}% of checks` : `${t.total} problems · not started`;
+  const weak = [];
+  ALLP().forEach(p => { if (!P.revealed[p.id] || p.worked) return; p.checks.forEach((c, i) => { if (!((P.checks[p.id] || [])[i])) weak.push({ p, c }); }); });
+  [...NORM_MCQ, ...DW_MCQ].forEach(q => { const a = P.mcq[q.id]; if (a && !a.ok) weak.push({ q }); });
+  const last = P.mock.length ? P.mock[P.mock.length - 1] : null;
+  return `<div class="lead"><h2>Seven questions tomorrow morning. Four of them are diagrams.</h2><p>ERD drawing and ERD-to-schema conversion make up 4 of the 7 questions, so they get the most time tonight. Each tab gives you a method to apply step by step, a worked example and practice problems. Draw each one on paper first, then open the model answer and tick what you got.</p></div>
+  <div class="weights">
+    <div class="wt"><div class="k">2<small>/7</small></div><div class="d">Draw an ERD</div><div class="p">${fmt(tE)}</div></div>
+    <div class="wt"><div class="k">2<small>/7</small></div><div class="d">ERD → schema (PK, FK)</div><div class="p">${fmt(tS)}</div></div>
+    <div class="wt"><div class="k">2<small>/7</small></div><div class="d">Normalization</div><div class="p">${fmt(tN)} · drill ${mN.right}/${mN.done}</div></div>
+    <div class="wt"><div class="k">1<small>/7</small></div><div class="d">Data warehousing</div><div class="p">${fmt(tD)} · quiz ${mD.right}/${mD.done}</div></div>
+  </div>
+  <section class="card"><h3>Order of work</h3><div class="plan">
+    <div class="step"><div class="mins">40 min</div><div class="what"><b>Draw an ERD</b><span class="small muted">Read the symbol table and the 8 steps (5 min), go through the library example (5 min), then draw the store, clinic and firm problems on paper (10 min each).</span></div><button class="btn ghost go" data-go="erd">Open</button></div>
+    <div class="step"><div class="mins">30 min</div><div class="what"><b>ERD → schema</b><span class="small muted">Learn the 10-row conversion table. The first three problems reuse the ERDs you just drew, so they're quick. The hotel is a new diagram, like the exam.</span></div><button class="btn ghost go" data-go="schema">Open</button></div>
+    <div class="step"><div class="mins">35 min</div><div class="what"><b>Normalization</b><span class="small muted">Do the 10-question "which normal form?" drill first, then the three full normalizations. Always write the key and the dependency list before you split anything.</span></div><button class="btn ghost go" data-go="norm">Open</button></div>
+    <div class="step"><div class="mins">20 min</div><div class="what"><b>Data warehousing</b><span class="small muted">Read the concept table, do the 10-question quiz and draw the hotel star schema.</span></div><button class="btn ghost go" data-go="dw">Open</button></div>
+    <div class="step"><div class="mins">60 min</div><div class="what"><b>Mock exam</b><span class="small muted">All 7 questions in the exam format, timed, with answers at the end. Do it tonight if you have the energy; otherwise first thing tomorrow.</span></div><button class="btn ghost go" data-go="mock">Open</button></div>
+    <div class="step"><div class="mins">15 min</div><div class="what"><b>Tomorrow morning</b><span class="small muted">Reread the four method cards and your weak spots list below. Don't start new problems.</span></div><span></span></div>
+  </div></section>
+  <section class="card"><div class="row" style="justify-content:space-between"><h3>Your weak spots</h3>${last ? `<span class="score ${scoreClass(last.got, last.n)}">Last mock: ${last.got}/${last.n} checks</span>` : ""}</div>
+    ${weak.length ? `<p class="small muted">Self-check items you didn't tick, and drill questions you missed. Reread these tomorrow morning.</p><ul class="tight weak">${weak.slice(0, 40).map(w => w.q ? `<li><span class="pill">quiz</span> ${w.q.q.replace(/<[^>]+>/g, "")} <span class="muted">→ ${w.q.o[w.q.a]}</span></li>` : `<li><a href="#" data-jump="${w.p.id}">${w.p.title}</a>: ${w.c}</li>`).join("")}</ul>` : `<p class="muted">Nothing yet. After you open a model answer and tick the self-check, anything you missed shows up here.</p>`}
+  </section>`;
+}
+function renderERD() {
+  return `<div class="lead"><h2>Draw an ERD</h2><p>Two exam questions. You get a set of business rules and draw the entities, attributes, identifiers and the cardinality of each relationship.</p></div>
+  <section class="card method"><h3>Method: apply it to every scenario</h3><ol>
+    <li><b>Underline the nouns</b> (candidate entities) and <b>circle the verbs</b> (candidate relationships).</li>
+    <li><b>Keep a noun as an entity</b> only if you store many of it, each with its own attributes. A noun that only describes something (a date, a price, a name) is an attribute.</li>
+    <li><b>Give each entity its identifier</b> (underline it) and its attributes. Mark the special ones: composite (address → street, city, zip), multivalued <code>{Phone}</code>, derived <code>/Age/</code>.</li>
+    <li><b>For each relationship, ask twice:</b> "one A has at least how many B, and at most how many?", then the same from B's side. The minimum gives the circle or bar; the maximum gives the bar or crow's foot.</li>
+    <li><b>A many-to-many with its own data</b> (quantity, hours, grade) becomes an <b>associative entity</b> in the middle with two one-to-many lines.</li>
+    <li><b>Something that can't exist without its owner</b> and is numbered within it (a copy of a book, a dependent of an employee, a section of a course) is a <b>weak entity</b>: double box, dashed partial key.</li>
+    <li><b>The same entity on both ends</b> (an employee supervises an employee) is a <b>unary</b> relationship: a loop.</li>
+    <li><b>Check off every sentence of the rules</b> against your diagram. Each one should map to an entity, an attribute or a cardinality.</li>
+  </ol></section>
+  <section class="card"><h3>Crow's foot symbols</h3>${CARD_SYMBOLS}${CHEN}</section>
+  ${ERD_PROBS.map(p => probHTML(p)).join("")}`;
+}
+function renderSchema() {
+  return `<div class="lead"><h2>ERD → relational schema</h2><p>Two exam questions. You get an ERD and write each table with its columns, primary key and foreign keys.</p></div>
+  <section class="card method"><h3>Method: work through the ERD in this order</h3><ol>
+    <li>Write one table for every <b>strong entity</b>, with its simple attributes. Underline the PK.</li>
+    <li>Split <b>composite</b> attributes into their parts. Drop <b>derived</b> ones.</li>
+    <li>Give each <b>multivalued</b> attribute its own table: (owner PK, value), both together the PK.</li>
+    <li>For each <b>weak entity</b>: PK = owner's PK + partial key.</li>
+    <li>For each <b>1:N line</b>, add the "1" side's PK as an FK in the table on the <b>crow's foot</b> side.</li>
+    <li>For each <b>M:N line or associative entity</b>, make a table whose PK is both FKs, and put the relationship's attributes there.</li>
+    <li>For each <b>1:1</b>, add a UNIQUE FK on the side where every row has a partner.</li>
+    <li><b>Check:</b> every line in the ERD is now an FK or a junction table, and every FK points at a whole PK (all of its columns).</li>
+  </ol></section>
+  <section class="card"><h3>Conversion rules</h3>${SCHEMA_RULES}${LEGEND}</section>
+  ${SCHEMA_PROBS.map(p => probHTML(p)).join("")}`;
+}
+function renderNorm() {
+  return `<div class="lead"><h2>Normalization</h2><p>Two exam questions. You get a table (often with sample rows) and find the key and the dependencies, then name its normal form and decompose it to 3NF.</p></div>
+  <section class="card method"><h3>Method: write these out every time</h3><ol>
+    <li><b>Find the key.</b> Which column, or combination, makes each row unique? Check it against the sample rows. If there's a repeating group, the key is the outer ID + the group's ID.</li>
+    <li><b>List every dependency.</b> For each non-key column ask "what's the smallest thing that determines this?" Label each one <i>full</i>, <i>partial</i> or <i>transitive</i>.</li>
+    <li><b>1NF:</b> one value per cell. Flatten repeating groups into rows.</li>
+    <li><b>2NF:</b> move each partial dependency into a table keyed by that part of the key.</li>
+    <li><b>3NF:</b> move each transitive dependency into a table keyed by its determinant. Leave the determinant behind as an FK.</li>
+    <li><b>Write the final tables</b> with PKs and FKs, and check that joining them gives back every original column.</li>
+  </ol></section>
+  <section class="card"><h3>Definitions</h3>${NORM_DEFS}</section>
+  ${mcqHTML(NORM_MCQ, "Drill: which normal form?", "Quick recognition. Each takes about 30 seconds. The first 9 are the core; the last is only for BCNF.")}
+  ${NORM_PROBS.map(p => probHTML(p)).join("")}`;
+}
+function renderDW() {
+  return `<div class="lead"><h2>Data warehousing</h2><p>One exam question. It's most likely a star schema design or a concept explanation (OLTP vs OLAP, facts vs dimensions, grain, SCD). Both are covered here.</p></div>
+  <section class="card method"><h3>Method: design a star schema in 4 steps</h3><ol>
+    <li><b>Pick the business process</b> (sales, bookings, enrollments).</li>
+    <li><b>Declare the grain</b> in one sentence: "one row per ___ per ___".</li>
+    <li><b>Choose the dimensions:</b> who, what, where, when, how. Each one gets a surrogate key and descriptive columns.</li>
+    <li><b>Choose the facts:</b> numeric measures true at that grain. Then draw the fact table in the middle with one FK per dimension.</li>
+  </ol></section>
+  <section class="card"><h3>Concepts</h3>${DW_CONCEPTS}</section>
+  ${mcqHTML(DW_MCQ, "Concept quiz", "Ten questions on the concepts most likely to be asked.")}
+  ${DW_PROBS.map(p => probHTML(p)).join("")}`;
+}
+let M = { started: null, finished: false, tick: null };
+function renderMock() {
+  const fin = M.finished;
+  let got = 0, n = 0; MOCK.forEach(p => { const s = probScore(p); got += s.got; n += s.n; });
+  const hist = P.mock.length ? `<p class="small muted">Past attempts: ${P.mock.map(m => `${new Date(m.t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}: ${m.got}/${m.n} checks in ${Math.round(m.secs / 60)} min`).join(" · ")}</p>` : "";
+  const head = `<div class="lead"><h2>Mock exam: 7 questions, exam format</h2><p>2 ERDs, 2 schema conversions, 2 normalizations and 1 warehousing question, all new scenarios. Work on paper with the timer running. The model answers and self-checks appear when you finish.</p></div>
+  <section class="card"><div class="row" style="justify-content:space-between">
+    <div class="row"><span class="timer" id="timer">${M.started ? fmtT((Date.now() - M.started) / 1000) : "0:00"}</span><span class="small muted">${M.started && !fin ? "Running" : fin ? "Finished" : "Not started"}</span></div>
+    <div class="row">${!M.started ? `<button class="btn" id="mStart">Start timer</button>` : !fin ? `<button class="btn" id="mFinish">Finish and see answers</button>` : `<span class="score ${scoreClass(got, n)}">${got}/${n} checks</span><button class="btn" id="mSave">Record this attempt</button><button class="btn ghost" id="mReset">Start over</button>`}</div>
+  </div>${hist}</section>`;
+  return head + MOCK.map(p => probHTML(Object.assign({}, p, { task: null }), { tag: p.kind, hideReveal: true, hideAnswer: !fin })).join("");
+}
+function fmtT(s) { s = Math.floor(s); const m = Math.floor(s / 60), r = s % 60; return `${m}:${String(r).padStart(2, "0")}`; }
+
+function render() {
+  renderTabs();
+  const el = document.getElementById("main");
+  el.innerHTML = view === "plan" ? renderPlan() : view === "erd" ? renderERD() : view === "schema" ? renderSchema() : view === "norm" ? renderNorm() : view === "dw" ? renderDW() : renderMock();
+}
+function go(v, anchor) {
+  view = v; try { localStorage.setItem(LKEY + "-view", v); } catch {}
+  if (location.hash.slice(1) !== v) history.replaceState(null, "", "#" + v);
+  render();
+  if (anchor) { const a = document.getElementById("p-" + anchor); if (a) a.scrollIntoView(); } else window.scrollTo(0, 0);
+}
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("button, a");
+  if (!t) return;
+  if (t.dataset.v) return go(t.dataset.v);
+  if (t.dataset.go) return go(t.dataset.go);
+  if (t.dataset.jump) { e.preventDefault(); const id = t.dataset.jump; const tp = id.startsWith("erd") ? "erd" : id.startsWith("sch") ? "schema" : id.startsWith("norm") ? "norm" : id.startsWith("dw") ? "dw" : "mock"; if (tp === "mock" && !M.finished) { M.finished = true; M.started = M.started || Date.now(); } return go(tp, id); }
+  if (t.dataset.reveal) { P.revealed[t.dataset.reveal] = true; persist(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (t.dataset.mcq) { const q = [...NORM_MCQ, ...DW_MCQ].find(x => x.id === t.dataset.mcq), i = +t.dataset.i; P.mcq[q.id] = { pick: i, ok: i === q.a, t: Date.now() }; persist(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (t.dataset.retry) { delete P.mcq[t.dataset.retry]; persist(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (t.id === "mStart") { M.started = Date.now(); M.finished = false; startTick(); render(); return; }
+  if (t.id === "mFinish") { M.finished = true; M.secs = (Date.now() - M.started) / 1000; MOCK.forEach(p => P.revealed[p.id] = true); persist(); stopTick(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (t.id === "mSave") { let got = 0, n = 0; MOCK.forEach(p => { const s = probScore(p); got += s.got; n += s.n; }); P.mock.push({ t: Date.now(), got, n, secs: Math.round(M.secs || 0) }); persist(); t.textContent = "Recorded"; t.disabled = true; return; }
+  if (t.id === "mReset") { M = { started: null, finished: false, tick: null }; MOCK.forEach(p => { delete P.checks[p.id]; delete P.notes[p.id]; }); persist(); render(); return; }
+});
+document.addEventListener("change", e => {
+  const c = e.target.closest("input[data-chk]"); if (!c) return;
+  const id = c.dataset.chk, i = +c.dataset.i; const arr = P.checks[id] || (P.checks[id] = []); arr[i] = c.checked; persist();
+  const p = ALLP().find(x => x.id === id); const s = probScore(p); const art = document.getElementById("p-" + id);
+  const h = art && art.querySelector(".prob-h"); if (h) { let b = h.querySelector(".score"); if (!b) { b = document.createElement("span"); h.appendChild(b); } b.className = "score " + scoreClass(s.got, s.n); b.textContent = `${s.got}/${s.n}`; }
+});
+let noteT = null;
+document.addEventListener("input", e => {
+  const ta = e.target.closest("textarea[data-note]"); if (!ta) return;
+  P.notes[ta.dataset.note] = ta.value; clearTimeout(noteT); noteT = setTimeout(persist, 600); saveLocal();
+});
+function startTick() { stopTick(); M.tick = setInterval(() => { const el = document.getElementById("timer"); if (el && M.started && !M.finished) el.textContent = fmtT((Date.now() - M.started) / 1000); }, 1000); }
+function stopTick() { if (M.tick) clearInterval(M.tick); M.tick = null; }
+window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if (TOPICS.some(t => t.id === v) && v !== view) go(v); });
+
+render();
+initCloud();
+</script>
+
+</body></html>

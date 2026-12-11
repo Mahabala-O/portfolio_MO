@@ -2,11 +2,25 @@
 type: page
 title: Projects
 date: 2024-01-18
-description: Data analysis projects by Mikhail Orlov, covering churn and revenue analysis, market share, and dashboards in Python, SQL, and Tableau.
+description: Analyses and tools by Mikhail Orlov, from churn and market-share studies to a SQL practice tool and study tools for MSBA courses at UC Irvine.
 ---
 
 import ProjectList from '../../components/project-list'
+import ToolList from '../../components/tool-list'
+import data from '../../lib/data/projects.json'
 
-Data analysis work: the questions I asked, how I answered them, and what I'd tell a decision-maker. Code and notebooks for every project are on [GitHub](https://github.com/Mahabala-O).
+Things I've built: analyses that answer a business question, and tools I made to study, practice, and learn how software and systems fit together. Code is on [GitHub](https://github.com/Mahabala-O). Games and other things I make for fun are on [Side projects](/side-projects).
 
-<ProjectList />
+## Analyses
+
+<ProjectList kind="analysis" extra={data.analyses} />
+
+## Tools
+
+<ProjectList kind="tool" extra={data.tools} />
+
+## Course tools
+
+Study tools I built for my MSBA courses at UC Irvine, to prepare for exams and work through cases. Each one runs in the browser and saves your progress there.
+
+<ToolList />

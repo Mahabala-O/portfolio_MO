@@ -1,0 +1,1605 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!-- site-bar:start -->
+<style>
+#site-bar{all:initial;display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline;box-sizing:border-box;width:100%;position:relative;z-index:60;
+ font:450 13px/1.4 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#5b6776;background:#fff;border-bottom:1px solid #e5e7eb;
+ padding:7px max(16px,env(safe-area-inset-right,0px)) 7px max(16px,env(safe-area-inset-left,0px))}
+#site-bar a{all:unset;cursor:pointer;color:#5b6776}
+#site-bar a:hover{color:#0068c9;text-decoration:underline}
+#site-bar a:focus-visible{outline:2px solid #0068c9;outline-offset:2px;border-radius:2px}
+#site-bar b{all:unset;color:#111;font-weight:600}
+#site-bar i{all:unset;color:#b0b7c3}
+@media (prefers-color-scheme:dark){#site-bar{color:#9aa5b4;background:#111;border-bottom-color:#2a2f36}#site-bar a{color:#9aa5b4}#site-bar a:hover{color:#6cb6ff}#site-bar b{color:#f3f4f6}#site-bar i{color:#4b5563}}
+</style>
+<nav id="site-bar" aria-label="Site"><a href="/">Mikhail Orlov</a> <i>/</i> <a href="/projects#course-tools">Projects</a> <i>/</i> <span>BANA 205</span> <i>/</i> <b>Blue Simulation Playbook</b></nav>
+<!-- site-bar:end -->
+
+
+
+
+<title>Blue Simulation Playbook · BANA 205 – Mikhail Orlov</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single reading column; an overview strip of 5 phases on top, then one section per phase, with reference material at the end. */
+:root {
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --ink: #14202e;
+  --muted: #566577;
+  --line: #d9e1ea;
+  --blue: #1d5fd1;
+  --blue-soft: #e5eefc;
+  --done: #1f8a5b;
+  --done-soft: #e3f4ec;
+  --warn: #a35a00;
+  --warn-soft: #fbf0e0;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f151d; --surface: #17202b; --ink: #e6edf5; --muted: #9aa9ba; --line: #2a3747;
+    --blue: #6fa1ff; --blue-soft: #1a2a44; --done: #4cc38a; --done-soft: #15302a;
+    --warn: #f0a94a; --warn-soft: #33270f; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f151d; --surface: #17202b; --ink: #e6edf5; --muted: #9aa9ba; --line: #2a3747;
+  --blue: #6fa1ff; --blue-soft: #1a2a44; --done: #4cc38a; --done-soft: #15302a;
+  --warn: #f0a94a; --warn-soft: #33270f; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15.5px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: clamp(30px, 6vw, 42px); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 24px; font-weight: 700; }
+h3 { font-size: 17px; font-weight: 500; }
+p { margin: 0; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--blue); }
+.lede { color: var(--muted); max-width: 65ch; }
+.head { display: flex; flex-direction: column; gap: 12px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.chip { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: var(--blue-soft); color: var(--ink); }
+.chip.warn { background: var(--warn-soft); }
+.chip b { font-weight: 600; }
+
+/* Overview strip */
+.overview { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.phase-tile {
+  display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--surface); text-decoration: none; color: inherit; position: relative;
+}
+.phase-tile:hover { border-color: var(--blue); }
+.phase-tile:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.phase-tile .num { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.phase-tile .name { font-weight: 600; font-size: 14.5px; line-height: 1.3; }
+.phase-tile .sub { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.phase-tile .bar { height: 4px; border-radius: 2px; background: var(--line); margin-top: auto; overflow: hidden; }
+.phase-tile .bar i { display: block; height: 100%; width: 0; background: var(--done); transition: width .2s; }
+.phase-tile.complete { border-color: var(--done); background: var(--done-soft); }
+.phase-tile.optional .num::after { content: " · optional"; color: var(--warn); }
+@media (max-width: 680px) { .overview { grid-template-columns: 1fr; } }
+
+.progress-line { font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.reset { font: inherit; font-size: 13px; color: var(--muted); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 0; }
+
+/* Phase sections */
+section.phase { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.phase-head { display: flex; flex-direction: column; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.phase-head .meta { font-size: 13.5px; color: var(--muted); }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; counter-reset: s; }
+.step {
+  display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; padding: 14px 16px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+}
+.step.checked { background: var(--done-soft); border-color: color-mix(in srgb, var(--done) 40%, var(--line)); }
+.step input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--done); cursor: pointer; }
+.step label { cursor: pointer; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.step .title { font-weight: 600; }
+.step .title .n { font-family: var(--mono); font-weight: 500; color: var(--muted); margin-right: 6px; }
+.step dl { margin: 0; display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 4px 12px; font-size: 14px; }
+.step dt { color: var(--muted); font-size: 12.5px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.04em; padding-top: 2px; }
+.step dd { margin: 0; }
+@media (max-width: 520px) { .step dl { grid-template-columns: 1fr; } .step dt { padding-top: 6px; } }
+.qtag { font-family: var(--mono); font-size: 12px; background: var(--blue-soft); color: var(--blue); padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
+
+/* Year loop */
+.years { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+.yr { font-family: var(--mono); padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; color: var(--ink); font-size: 14px; }
+.yr[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--surface); }
+.yr.yr-done:not([aria-pressed="true"]) { border-color: var(--done); color: var(--done); }
+.yr:focus-visible, .reset:focus-visible, .copy:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.callout { padding: 12px 16px; border-radius: 10px; background: var(--warn-soft); font-size: 14.5px; max-width: 70ch; }
+.callout b { color: var(--warn); }
+
+/* Reference tables */
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 500; background: var(--bg); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 13.5px; }
+td.blue { color: var(--blue); font-weight: 600; }
+
+.glossary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.term { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); display: flex; flex-direction: column; gap: 4px; }
+.term b { font-weight: 600; }
+.term span { font-size: 14px; color: var(--muted); }
+@media (max-width: 620px) { .glossary { grid-template-columns: 1fr; } }
+
+.template { position: relative; }
+.template pre {
+  margin: 0; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  font-family: var(--mono); font-size: 13px; line-height: 1.65; overflow-x: auto; white-space: pre;
+}
+.copy { position: absolute; top: 10px; right: 10px; font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+
+.qlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.qlist li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font-size: 14.5px; }
+.qlist .qn { font-family: var(--mono); font-weight: 500; color: var(--blue); }
+.qlist .req { font-size: 12px; color: var(--warn); font-family: var(--mono); margin-left: 6px; }
+.qlist .need { color: var(--muted); font-size: 13.5px; margin-top: 2px; }
+.sub-h { display: flex; flex-direction: column; gap: 4px; }
+.sub-h.anchor { scroll-margin-top: 16px; }
+.jump { color: var(--blue); font-weight: 500; text-decoration: none; font-size: 14.5px; }
+.jump:hover { text-decoration: underline; }
+.jump:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.facts-list { margin: 0; padding: 14px 18px 14px 34px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 14.5px; max-width: 100%; }
+.facts-list b { font-weight: 600; }
+.brands { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.brand { padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.brand h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.brand h3 small { font-family: var(--mono); font-size: 12.5px; color: var(--muted); font-weight: 400; }
+.brand ul { margin: 0; padding-left: 18px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+@media (max-width: 760px) { .brands { grid-template-columns: 1fr; } }
+.src { font-size: 12.5px; color: var(--muted); }
+.brief { display: flex; flex-direction: column; gap: 18px; padding: 20px; border: 1px solid var(--blue); border-radius: 14px; background: var(--surface); scroll-margin-top: 16px; }
+.brief .tbl-wrap { background: var(--bg); }
+.brief .facts-list { background: var(--bg); }
+.who { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.who div { padding: 10px 12px; border-radius: 8px; background: var(--blue-soft); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.who small { font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.who b { font-weight: 600; font-size: 14.5px; line-height: 1.3; }
+.who .open { background: var(--warn-soft); }
+@media (max-width: 760px) { .who { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pill { display: inline-block; font-family: var(--mono); font-size: 11.5px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.pill.strong { background: var(--done-soft); color: var(--done); }
+.pill.judge { background: var(--blue-soft); color: var(--blue); }
+.pill.check { background: var(--warn-soft); color: var(--warn); }
+td.set { font-weight: 600; white-space: nowrap; }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.kpi { padding: 12px 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kpi small { font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.kpi b { font-family: var(--display); font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.kpi span { font-size: 13px; color: var(--muted); }
+.kpi .up { color: var(--done); font-weight: 600; }
+.kpi .down { color: var(--warn); font-weight: 600; }
+.kpi.alert { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); }
+@media (max-width: 680px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+td.up { color: var(--done); font-weight: 600; }
+td.down { color: var(--warn); font-weight: 600; }
+.summary-box { position: relative; }
+.summary-box p { padding: 16px 16px 16px 16px; padding-right: 88px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; font-size: 14.5px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Price test lab */
+.lab { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 20px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+@media (max-width: 760px) { .lab { grid-template-columns: 1fr; } }
+.lab-controls { display: flex; flex-direction: column; gap: 14px; }
+.lab-controls label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; font-size: 14px; color: var(--muted); }
+.lab-controls output { font-family: var(--mono); color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.lab-controls input[type=range] { width: 100%; accent-color: var(--blue); }
+.lab-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; align-self: flex-start; }
+.lab-seg button { font: inherit; font-size: 13px; padding: 6px 12px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+.lab-seg button.on { background: var(--blue-soft); color: var(--ink); font-weight: 600; }
+.lab-out { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.lab .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 480px) { .lab .kpis { grid-template-columns: 1fr; } }
+.lab-chart { position: relative; }
+.lab-chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.lab-chart .grid { stroke: var(--line); stroke-width: 1; }
+.lab-chart .axis-t { fill: var(--muted); font-family: var(--mono); font-size: 11px; }
+.lab-chart .band { fill: var(--blue); opacity: 0.14; }
+.lab-chart .line { fill: none; stroke: var(--blue); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.lab-chart .ref { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.lab-chart .zero { stroke: var(--muted); stroke-width: 1; }
+.lab-chart .dot { fill: var(--blue); stroke: var(--surface); stroke-width: 2; }
+.lab-chart .hair { stroke: var(--muted); stroke-width: 1; }
+.lab-chart .hdot { fill: var(--surface); stroke: var(--blue); stroke-width: 2; }
+.lab-tip { position: absolute; top: 0; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 12.5px; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lab-tip b { font-family: var(--mono); }
+.lab-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); }
+.lab-legend i { display: inline-block; width: 18px; height: 10px; margin-right: 6px; vertical-align: middle; border-radius: 2px; }
+.lab-legend .sw-line { height: 2px; background: var(--blue); }
+.lab-legend .sw-band { background: color-mix(in srgb, var(--blue) 14%, transparent); }
+.lab-legend .sw-ref { height: 0; border-top: 1.5px dashed var(--muted); border-radius: 0; }
+
+/* Decision tables: each row becomes a card; long "why" text gets the full width */
+table.stack thead { display: none; }
+table.stack, table.stack tbody { display: block; }
+table.stack tr { display: grid; grid-template-columns: minmax(150px, 1.3fr) repeat(var(--vals, 2), minmax(0, 1fr)); gap: 6px 18px; padding: 14px 16px; border-bottom: 1px solid var(--line); align-items: start; }
+table.stack tr:last-child { border-bottom: 0; }
+table.stack td { display: block; padding: 0; border: 0; min-width: 0; text-align: left; }
+table.stack td.set { white-space: normal; }
+table.stack td.num { text-align: left; }
+table.stack td.lead { font-weight: 600; font-size: 15px; }
+table.stack td[data-label]:not(.lead)::before { content: attr(data-label); display: block; font-family: var(--mono); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 2px; }
+table.stack td.wide { grid-column: 1 / -1; order: 99; max-width: 78ch; line-height: 1.55; color: var(--ink); font-weight: 400; }
+table.stack td.wide::before { margin-bottom: 4px; }
+@media (max-width: 560px) {
+  table.stack tr { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px 14px; }
+  table.stack td.lead { grid-column: 1 / -1; }
+  table.stack td[style*="span"] { grid-column: 1 / -1 !important; }
+}
+
+/* Tabs: one area at a time, so each page stays short */
+.tabbar { position: sticky; top: 0; z-index: 20; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 8px 0; margin: -24px 0 -16px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.tabbar::-webkit-scrollbar { display: none; }
+.tab { flex: 0 0 auto; font: inherit; font-size: 14.5px; font-weight: 500; color: var(--muted); background: transparent; border: 0; border-radius: 8px; padding: 9px 14px; cursor: pointer; white-space: nowrap; }
+.tab:hover { color: var(--ink); background: var(--surface); }
+.tab[aria-selected="true"] { color: var(--blue); background: var(--blue-soft); font-weight: 600; }
+.tab:focus-visible, .pill:focus-visible, .goto:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.wrap [id] { scroll-margin-top: 72px; }
+.panel { display: flex; flex-direction: column; gap: 40px; }
+.panel[hidden], .subpanel[hidden] { display: none; }
+.subpanel { display: flex; flex-direction: column; gap: 40px; }
+.subnav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: -24px; }
+.pill { font: inherit; font-size: 13.5px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.pill:hover { border-color: var(--blue); }
+.pill[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+.goto-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.goto { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); text-decoration: none; }
+.goto:hover { border-color: var(--blue); }
+.goto b { color: var(--blue); }
+.goto span { font-size: 14px; color: var(--muted); }
+@media (max-width: 560px) { .goto-grid { grid-template-columns: 1fr; } .tab { padding: 8px 10px; font-size: 14px; } }
+</style>
+
+<div class="wrap">
+
+  <header class="head">
+    <div class="eyebrow">BANA 205 · HBSP Data Analytics Simulation</div>
+    <h1>Blue Simulation Playbook</h1>
+    <p class="lede">You are the brand manager for Blue detergent at Kelsey-White. The data covers Years 1–4. You decide Years 5–8. Your score comes from the <b>cumulative operating profit</b> of your best run. Use the tabs below to move between the final results, each run, the how-to guide and the case reference.</p>
+    <div class="facts">
+      <span class="chip"><b>15 pts</b> for how well your best run does</span>
+      <span class="chip"><b>5 pts</b> for answering Q1 (answer all 7)</span>
+      <span class="chip">Submit a Word or PDF file on Canvas</span>
+      <span class="chip warn">Late submissions get a 0 · don't attach notes or screenshots</span>
+    </div>
+  </header>
+
+  <nav class="tabbar" role="tablist" aria-label="Playbook sections">
+    <button type="button" role="tab" class="tab" data-tab="summary" id="tab-summary" aria-controls="panel-summary" aria-selected="false">Summary</button>
+    <button type="button" role="tab" class="tab" data-tab="run2" id="tab-run2" aria-controls="panel-run2" aria-selected="false">Run 2</button>
+    <button type="button" role="tab" class="tab" data-tab="run1" id="tab-run1" aria-controls="panel-run1" aria-selected="false">Run 1</button>
+    <button type="button" role="tab" class="tab" data-tab="guide" id="tab-guide" aria-controls="panel-guide" aria-selected="false">Guide</button>
+    <button type="button" role="tab" class="tab" data-tab="ref" id="tab-ref" aria-controls="panel-ref" aria-selected="false">Case</button>
+  </nav>
+
+  <div class="panel" role="tabpanel" id="panel-summary" aria-labelledby="tab-summary" data-panel="summary" hidden>
+    <section class="brief" id="summary">
+      <div class="sub-h">
+        <div class="eyebrow">Final results · both runs played</div>
+        <h2>Run 2 is your best run: $323.0M cumulative</h2>
+        <p class="lede">Same strategy in both runs: low-income families under 45 in the Southeast, Central and West, sold odor-eliminating pods through convenience and club stores. Run 2 earned $44.9M more by fixing three execution mistakes.</p>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><small>Run 2 cumulative</small><b>$323.0M</b><span>Years 1–8 · your score</span></div>
+        <div class="kpi"><small>Run 1 cumulative</small><b>$278.1M</b><span>Years 1–8</span></div>
+        <div class="kpi"><small>Difference</small><b>+$44.9M</b><span><span class="up">+16%</span> for Run 2</span></div>
+        <div class="kpi"><small>Best single year</small><b>$96.7M</b><span>Run 2, Year 5</span></div>
+      </div>
+
+      <h3>Operating profit, year by year</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Year</th><th class="num">Run 1</th><th class="num">Run 2</th><th class="num">Difference</th><th>What made the difference</th></tr></thead>
+          <tbody>
+            <tr><td>5</td><td class="num">$49.6M</td><td class="num">$96.7M</td><td class="num up">+$47.1M</td><td>Produced 55M instead of 38M, so no stockout</td></tr>
+            <tr><td>6</td><td class="num">$67.0M</td><td class="num">$43.2M</td><td class="num down">−$23.8M</td><td>Run 2 spent only 79% of its promotion budget</td></tr>
+            <tr><td>7</td><td class="num">$46.0M</td><td class="num">$52.1M</td><td class="num up">+$6.1M</td><td>Same demand, smaller budget spent in full</td></tr>
+            <tr><td>8</td><td class="num">$40.1M</td><td class="num">$55.7M</td><td class="num up">+$15.6M</td><td>Run 2 stayed at $6.25 and spent 100%</td></tr>
+            <tr><td><b>Years 5–8 only</b></td><td class="num">$202.7M</td><td class="num">$247.7M</td><td class="num up">+$45.0M</td><td>Our decisions</td></tr>
+            <tr><td><b>Cumulative, Years 1–8</b></td><td class="num"><b>$278.1M</b></td><td class="num"><b>$323.0M</b></td><td class="num up"><b>+$44.9M</b></td><td>Adds the $75.4M from Years 1–4, the same in both runs</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Three lessons</h3>
+      <ul class="facts-list">
+        <li><b>Never run out of stock.</b> Variable cost is charged only on units sold, so leftovers cost nothing, while every missed sale loses about $4.59. Fixing the Year 5 stockout was worth $47.1M.</li>
+        <li><b>Price against the cheapest rival.</b> Demand followed Blue's gap above Store more than Blue's own price. About $1.75 above Store worked. At $2.50 above (Run 1, Year 8) demand fell 22%.</li>
+        <li><b>Always spend 100% of the promotion budget.</b> The simulation scores promotion as a share of the budget it gives you. Spending 79% cost 12% of demand, and spending 100% of a smaller budget gave the same demand as 100% of a larger one.</li>
+      </ul>
+
+      <h3>Where to find things</h3>
+      <div class="goto-grid">
+        <a class="goto" href="#run2"><b>Run 2</b><span>The plan, the year-by-year tracker and what each year showed</span></a>
+        <a class="goto" href="#log"><b>Run 1</b><span>Decision log, plus a page for each year's results and plan</span></a>
+        <a class="goto" href="#panel-guide"><b>Guide</b><span>The five phases, the yearly loop and the Q1–Q7 checklist</span></a>
+        <a class="goto" href="#case"><b>Case</b><span>Case cheat sheet, exhibits, terms and the notes template</span></a>
+      </div>
+    </section>
+  </div>
+
+  <div class="panel" role="tabpanel" id="panel-run2" aria-labelledby="tab-run2" data-panel="run2" hidden>
+  <!-- Run 2 plan -->
+  <section class="brief" id="run2">
+    <div class="sub-h">
+      <div class="eyebrow">Run 2 · same strategy, played with hindsight</div>
+      <h2>Run 2: same strategy, two fixes worth about $59M</h2>
+      <p class="lede">Keep the segment, pods, odor elimination and the trade mix. With what Run 1 taught us, only two decisions really change: produce enough in Year 5, and price against Store from Year 7 on. These estimates assume competitors repeat their Run 1 moves and buyers react the way they did in Run 1.</p>
+    </div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Year</th><th class="num">Price</th><th class="num">Produce</th><th>Promotion</th><th class="num">Expected demand</th><th class="num">Est. profit</th><th class="num">Run 1</th></tr></thead>
+        <tbody>
+          <tr><td>5</td><td class="num">$7.00</td><td class="num"><b>≈ 55M</b></td><td>Full budget, media 17/21/22/40 from the start</td><td class="num">≈ 48M</td><td class="num up">≈ $96M</td><td class="num">$49.6M</td></tr>
+          <tr><td>6</td><td class="num">$7.00</td><td class="num">≈ 43M (6.7M in stock)</td><td>Full budget</td><td class="num">≈ 43M</td><td class="num">≈ $67M</td><td class="num">$67.0M</td></tr>
+          <tr><td>7</td><td class="num">$6.25</td><td class="num">≈ 48M</td><td>Full budget</td><td class="num">≈ 48M</td><td class="num">≈ $46M</td><td class="num">$46.0M</td></tr>
+          <tr><td>8</td><td class="num"><b>$6.25</b></td><td class="num">≈ 48M</td><td>≈ 90% of budget</td><td class="num">≈ 48M</td><td class="num up">≈ $52M</td><td class="num">$40.1M</td></tr>
+          <tr><td><b>Years 5–8 only</b></td><td></td><td></td><td></td><td></td><td class="num"><b>≈ $261M</b></td><td class="num">$202.7M</td></tr>
+          <tr><td><b>Cumulative, Years 1–8</b></td><td></td><td></td><td></td><td></td><td class="num"><b>≈ $336M</b></td><td class="num">$278.1M</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">Profit = demand × (price − $2.415) − $87M fixed − promotion. Year 5 assumes the 48.2M of demand Run 1 recorded is all sold at the $37.6M budget. Year 8 assumes demand holds near Year 7's 47.9M at $6.25 and $45M of promotion.</p>
+
+    <h3>The rules behind it</h3>
+    <ul class="facts-list">
+      <li><b>Never run out (worth about $47M).</b> Leftover units cost nothing in this simulation, because variable cost is charged only when a unit sells. Running out loses $4.59 on every missed unit. In Year 5, 10.2M units of demand went unmet. So aim about 10–15% above the expected forecast every year, including the last.</li>
+      <li><b>Price against Store, not against our own history (worth about $12M).</b> Demand tracked Blue's price gap above Store, the cheapest brand. At $1.00 above Store, demand was 48.2M (Year 5). At $1.75 above, it was 43–48M (Years 6 and 7). At $2.50 above, it was 37.4M (Year 8). So keep Blue about $1.75 above Store. That gives $7 while Store is at $5.25, and $6.25 once Store drops to $4.50 in Year 7.</li>
+      <li><b>The Year 7 cut was right.</b> Store dropped to $4.50 the same year, so holding $7 in Year 7 would likely have drawn about 38M and earned only ≈ $37M. The mistake was going back to $7 in Year 8.</li>
+      <li><b>Start with the digital-tilted media mix.</b> The Year 5 mix (27/27/15/31) came with a sentiment slump over commercials. After the Year 6 shift to 17/21/22/40, sentiment recovered. Use it from Year 5.</li>
+      <li><b>Trim promotion only in the final year.</b> Budgets depend on performance, and promotion's effect on demand is unclear. So spend the full budget in Years 5–7, and about 90% in Year 8, where the trim pays off unless demand falls more than about 2.5%.</li>
+    </ul>
+
+    <h3 id="run2log">Run 2 tracker</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Year</th><th>Decisions</th><th>Expected</th><th>Actual</th><th class="num">Cumulative</th></tr></thead>
+        <tbody>
+          <tr><td>5</td><td>55M at $7 · pods, odor elimination · trade 33/30/20/17 · media 17/21/22/40 · full $37.6M</td><td>≈ 48M demand · ≈ $96M</td><td><b>48.26M demand · $96.7M</b> · 6.7M left over · 16.4% market share</td><td class="num up">$172.1M <span style="color:var(--muted);font-weight:400">(Run 1: $125.0M)</span></td></tr>
+          <tr><td>6</td><td>$7 · 43M new (49.7M supply) · same product, segment, mix · spent $44.6M of $56.4M (79%)</td><td>≈ 43M demand · ≈ $67M</td><td class="down"><b>38.11M demand · $43.2M</b> · 11.6M left over · segment share 30.0%</td><td class="num">$215.3M <span style="color:var(--muted);font-weight:400">(Run 1: $192.0M)</span></td></tr>
+          <tr><td>7</td><td>$6.25 · 43M new (54.6M supply) · <b>100% of $44.5M</b> (trade $29.7M, media $14.8M) · budget cut from $56.4M after Year 6</td><td>≈ 45–48M demand · ≈ $41–52M</td><td class="up"><b>47.87M demand · $52.1M</b> · 6.8M left over · segment share 37.4% (#1)</td><td class="num">$267.4M <span style="color:var(--muted);font-weight:400">(Run 1: $238.0M)</span></td></tr>
+          <tr><td>8</td><td>$6.25 · 47M new (53.8M supply) · <b>100% of $50.0M</b> (trade $33.3M, media $16.7M), same splits · same product and segment</td><td>≈ 48M demand · ≈ $46–47M</td><td class="up"><b>50.24M demand · $55.7M</b> · 3.5M left over · no stockout</td><td class="num up"><b>$323.0M</b> <span style="color:var(--muted);font-weight:400">(Run 1: $278.1M)</span></td></tr>
+          <tr><td><b>Years 5–8 only</b></td><td>Our decisions, leaving out Years 1–4</td><td>≈ $261M (plan)</td><td><b>$247.7M</b> (Run 1: $202.7M)</td><td class="num up"><b>+$45.0M</b></td></tr>
+          <tr><td><b>Cumulative</b></td><td>Years 1–8, adding the $75.4M from Years 1–4</td><td>≈ $336M (plan)</td><td><b>$323.0M</b> (Run 1: $278.1M)</td><td class="num up"><b>+$44.9M</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">Year 5 checks: revenue $337.8M = 48.26M × $7, and variable cost $116.6M = 48.26M × $2.415. Demand matched Run 1 within 0.1%, even though the media mix changed. So buyers are following the same script, and the media mix barely moves demand. Fixing the stockout added $47.1M to Year 5 profit. Overall market share is Turbo 43.0%, Fresh 23.7%, Store 17.0%, Blue 16.4%. Confirm the replay in the Year 6 results: Store should be at $5.25, Turbo at $9 and Fresh at $8.50.</p>
+
+    <div class="callout"><b>Year 6 broke the replay, and promotion is the likely cause.</b> Competitors priced exactly as in Run 1 (Store $5.25, Turbo $9, Fresh $8.50), and Blue spent about the same dollars ($44.6M vs $44.4M). Total segment demand was also the same, about 55.5M. Yet Blue's demand fell to 38.1M from Run 1's 43.3M, because its segment share dropped to 30.0% from 33.6%. The other brands each gained about 0.5–0.7M units. What differed: Run 2 spent only 79% of a bigger budget, while Run 1 spent 100%. Run 1's Year 8 trim to 89% also came with a bigger drop than price alone explained. The simulation appears to judge promotion against the budget it gives you, so unspent budget costs demand. If so, full spend would have earned about $12M more ($23.8M of extra margin minus $11.8M of extra spend). A second possible cause is Run 1's Year 5 stockout carrying 5M units of unmet demand into Year 6. That would mean Run 1's 43.3M was inflated. Year 7 at full spend will tell these apart.</div>
+
+    <div class="callout"><b>Year 7 settled it: what counts is spending the full budget, not the dollar amount.</b> Run 2 spent 100% of a $44.5M budget, and Run 1 spent 100% of $50.6M. Demand was identical at 47.87M, and segment share was identical at 37.4%, so $6.1M fewer promotion dollars cost nothing. Year 6, at 79% of budget, lost 12% of demand, and Run 1's Year 8, at 89%, also fell short. So the simulation scores promotion as a share of the budget it gives you. Any unspent budget costs demand, and the extra profit comes from the budget itself being smaller. <b>Rule: always spend 100%.</b></div>
+
+    <div class="callout"><b>Final: Run 2 ends at $323.0M cumulative, $44.9M above Run 1.</b> Year 8 beat the plan. Demand was 50.24M against about 48M expected, likely helped by Turbo moving up to $9. Profit was $55.7M against $46–47M expected, and $15.6M more than Run 1's Year 8 at $7. Years 5–8 earned $247.7M against the $261M plan. The whole shortfall was Year 6's underspend, which cost about $24M compared with Run 1. Where the gains came from: no Year 5 stockout (+$47.1M), staying at $6.25 in Year 8 (+$15.6M), and smaller budgets spent in full (+$6.1M in Year 7). The Year 6 underspend gave back $23.8M.</div>
+
+    <div class="callout"><b>Check each year before you set the price.</b> The table only holds if Run 2 plays out like Run 1. Before each decision, check last year's competitor prices on the Dashboard. You can work them out from segment revenue ÷ segment units. If Store isn't where it was in Run 1, reset Blue to about $1.75 above Store's latest price. If Store hasn't cut yet by Year 7, hold $7.</div>
+  </section>
+
+  </div>
+
+  <div class="panel" role="tabpanel" id="panel-run1" aria-labelledby="tab-run1" data-panel="run1" hidden>
+    <div class="sub-h"><div class="eyebrow">Run 1 · $278.1M cumulative</div><h2>Run 1, page by page</h2><p class="lede">Pick a page. Each one covers what we decided, what happened and why.</p></div>
+    <nav class="subnav" aria-label="Run 1 pages">
+      <button type="button" class="pill" data-sub="log" aria-pressed="false">Decision log</button>
+      <button type="button" class="pill" data-sub="y5" aria-pressed="false">Year 5 brief</button>
+      <button type="button" class="pill" data-sub="y5r" aria-pressed="false">Year 5 results</button>
+      <button type="button" class="pill" data-sub="y6" aria-pressed="false">Year 6 plan</button>
+      <button type="button" class="pill" data-sub="y6r" aria-pressed="false">Year 6 results</button>
+      <button type="button" class="pill" data-sub="lab" aria-pressed="false">Year 7 price tests</button>
+      <button type="button" class="pill" data-sub="y7r" aria-pressed="false">Year 7 results</button>
+      <button type="button" class="pill" data-sub="y8r" aria-pressed="false">Year 8 review</button>
+    </nav>
+    <div class="subpanel" data-subpanel="log" hidden>
+  <!-- Decision log -->
+  <section class="brief" id="log">
+    <div class="sub-h">
+      <div class="eyebrow">Run 1 · decision log</div>
+      <h2>Every input and result, year by year</h2>
+      <p class="lede">Copied from your Make Decisions screens and results. Add a column after each year is submitted. This is the record to write Q1–Q7 from.</p>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Input</th><th>Year 4 (history)</th><th>Year 5</th><th>Year 6</th><th>Year 7</th><th>Year 8</th></tr></thead>
+        <tbody>
+          <tr><td>Units to produce</td><td class="num">32.2M</td><td class="num">38.0M</td><td class="num"><b>55.0M</b></td><td class="num"><b>52.0M</b></td><td class="num"><b>30.0M</b></td></tr>
+          <tr><td>Channel price</td><td class="num">$7.00</td><td class="num">$7.00</td><td class="num">$7.00</td><td class="num"><b>$6.25</b></td><td class="num"><b>$7.00</b></td></tr>
+          <tr><td>Formulation</td><td>—</td><td>Pods</td><td>Pods</td><td>Pods</td><td>Pods</td></tr>
+          <tr><td>Feature</td><td>—</td><td>Odor elimination</td><td>Odor elimination</td><td>Odor elimination</td><td>Odor elimination</td></tr>
+          <tr><td>Trade: Conv / Club / Grocery / Mass</td><td>—</td><td class="num">33 / 30 / 20 / 17</td><td class="num">33 / 30 / 20 / 17</td><td class="num">33 / 30 / 20 / 17</td><td class="num"><b>29 / 27 / 18 / 15</b> (89%)</td></tr>
+          <tr><td>Trade budget</td><td class="num">—</td><td class="num">$25.1M</td><td class="num">$29.6M</td><td class="num">$33.7M</td><td class="num">$33.3M (spend $29.6M)</td></tr>
+          <tr><td>Media: Print / TV / Radio / Digital</td><td>—</td><td class="num">27 / 27 / 15 / 31</td><td class="num"><b>17 / 21 / 22 / 40</b></td><td class="num">17 / 21 / 22 / 40</td><td class="num"><b>15 / 19 / 19 / 36</b> (89%)</td></tr>
+          <tr><td>Media budget</td><td class="num">—</td><td class="num">$12.5M</td><td class="num">$14.8M</td><td class="num">$16.9M</td><td class="num">$16.7M (spend $14.9M)</td></tr>
+          <tr><td>Total promo spend</td><td class="num">$32.9M</td><td class="num">$37.6M</td><td class="num">$44.4M</td><td class="num">$50.6M</td><td class="num"><b>$44.5M</b> of $50.0M</td></tr>
+          <tr><td>Segment</td><td>—</td><td colspan="2">Under $20K + $20–39K · Black, Hispanic, White · HH 2–5+ · SE, Central, West · Under 35 + 35–44</td><td>Unchanged</td><td>Unchanged</td></tr>
+          <tr><td>What changed / tested</td><td>—</td><td>New strategy: narrow focus, pods, odor elimination, convenience and club stores, digital tilt</td><td>Production up to close the gap; media shifted to digital (print lowest, TV below radio)</td><td>Price test: $7 → $6.25, everything else held. Stop rule: under ≈ 52M demand → back to $7; over ≈ 58M → try $6</td><td>Back to $7, production cut to 30M against 15.9M in stock, promotion trimmed about 10%</td></tr>
+          <tr><td colspan="6" style="background:var(--surface);font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)">Results</td></tr>
+          <tr><td>Demand</td><td class="num">32.2M</td><td class="num">48.2M</td><td class="num">43.3M</td><td class="num">47.9M</td><td class="num">37.4M</td></tr>
+          <tr><td>Units sold</td><td class="num">32.2M</td><td class="num">38.0M</td><td class="num">43.3M</td><td class="num">47.9M</td><td class="num">37.4M</td></tr>
+          <tr><td>Leftover inventory</td><td class="num">0</td><td class="num">0</td><td class="num"><b>11.7M</b></td><td class="num"><b>15.9M</b></td><td class="num">8.4M</td></tr>
+          <tr><td>Revenue</td><td class="num">$225.3M</td><td class="num">$266.0M</td><td class="num">$302.9M</td><td class="num">$299.2M</td><td class="num">$261.9M</td></tr>
+          <tr><td>Operating profit</td><td class="num">$37.8M</td><td class="num">$49.6M</td><td class="num"><b>$67.0M</b></td><td class="num"><b>$46.0M</b></td><td class="num"><b>$40.1M</b></td></tr>
+          <tr><td>Cumulative profit</td><td class="num">$75.4M</td><td class="num">$125.0M</td><td class="num">$192.0M</td><td class="num">$238.0M</td><td class="num"><b>$278.1M</b></td></tr>
+          <tr><td>Social sentiment (pos / neg)</td><td class="num">≈ 43% / 38%</td><td class="num">≈ 33% / 46%</td><td class="num">≈ 52% / 35%</td><td class="num">not captured</td><td class="num">not captured</td></tr>
+          <tr><td>Share of target segment</td><td class="num">≈ 25%</td><td class="num">≈ 30.5%</td><td class="num">33.6% (#1)</td><td class="num">37.4% (#1)</td><td class="num">28.3% (#2)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">The Year 6 projection of $120.8M assumed all 55M units would sell. Only 43.3M did. Variable cost turned out to be charged on units <b>sold</b>, not produced: $104.5M = 43.27M × $2.415. The 11.7M leftover units therefore cost nothing in Year 6 and carry into Year 7. Budgets rose about 18% after Year 5 (trade $25.1M → $29.6M, media $12.5M → $14.8M).</p>
+  </section>
+
+    </div>
+    <div class="subpanel" data-subpanel="y5" hidden>
+  <!-- Year 5 brief -->
+  <section class="brief" id="y5">
+    <div class="sub-h">
+      <div class="eyebrow">Year 5 decision brief · from your Data Explorer notes</div>
+      <h2>Who buys Blue and what they want</h2>
+      <p class="lede">Built from the seven charts on your Notion page. Exact numbers come from the hover labels in your screenshots. Numbers marked ≈ are read off the chart lines, so check them by hovering in Vision.</p>
+    </div>
+
+    <h3>Our core buyer</h3>
+    <div class="who">
+      <div><small>Income</small><b>Under $40K</b></div>
+      <div><small>Ethnicity</small><b>Black, Hispanic, White</b></div>
+      <div><small>Household</small><b>2+ people</b></div>
+      <div><small>Region</small><b>Southeast, Central, West</b></div>
+      <div><small>Age</small><b>Under 45</b></div>
+    </div>
+
+    <h3>What the data showed</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Chart (filters on)</th><th>Finding</th><th>Points to</th></tr></thead>
+        <tbody>
+          <tr><td>Operating Profit (income)</td><td>Households under $40K earned Blue ≈ $28M of its $37.8M operating profit in Year 4, about three-quarters. $40–59K added ≈ $5.5M and $60K+ ≈ $3.5M. Blue's profit in this group rose from ≈ $5M in Year 1 and passed the store brand in Year 4, the same year the store brand raised its price to $6.</td><td>Target segment, price</td></tr>
+          <tr><td>Operating Profit (+ region)</td><td>Dropping the Northeast only lowers Blue's profit from ≈ $28M to ≈ $25.5M, so the Northeast adds about $2.5M. In this low-income group outside the Northeast, <b>Fresh (≈ $101M) beats Turbo (≈ $92M)</b>, so Fresh is the brand to beat here.</td><td>Region, competitor</td></tr>
+          <tr><td>Operating Profit (+ age)</td><td>Under 35 plus 35–44 ≈ $18M. 45–54 ≈ $3M and 55+ ≈ $4M. About 72% of the core group's profit comes from buyers under 45.</td><td>Target segment, formulation</td></tr>
+          <tr><td>Formulation Demand</td><td>Pods ≈ 84M, liquid ≈ 77M, powder ≈ 66M units in Year 4. Pods lead powder by about 27% even among low-income buyers, which goes against what the case expects for this group.</td><td>Formulation</td></tr>
+          <tr><td>Brand Attribute Demand</td><td>Odor elimination <b>73.0M</b>, scent 56.3M, cold water 54.9M, softness 41.8M. Odor elimination leads the next feature by about 30%. These are Year 3 hover values, and the lines stay flat into Year 4.</td><td>Feature</td></tr>
+          <tr><td>Trade Channel Demand</td><td>Convenience <b>32.4M</b>, club <b>30.2M</b>, mass 22.4M, grocery 20.9M in Year 4. Convenience plus club is about 44% more than mass plus grocery.</td><td>Trade spend</td></tr>
+          <tr><td>Media Consumed</td><td>Print ≈ 33.5M, TV ≈ 32M, digital ≈ 31M, radio ≈ 28.5M. The four are close, with radio slightly behind.</td><td>Media spend</td></tr>
+          <tr><td>Price Point Demand</td><td>Year 4: $5 or less <b>167.8M</b> (74%), $5–7 <b>39.2M</b> (17%), $7–9 14.3M (6%), over $9 6.6M (3%). No brand prices at $5 or less, so that demand is unserved.</td><td>Price</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Suggested Year 5 settings</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Decision</th><th>Setting</th><th>Why</th><th>Confidence</th></tr></thead>
+        <tbody>
+          <tr><td>Target segment</td><td class="set">Under $20K + $20–39K · Black, Hispanic, White · HH 2, 3, 4, 5+ · SE, Central, West · Under 35 + 35–44</td><td>This group produces about 75% of Blue's profit, and most of that comes from buyers under 45. The Northeast adds little. The plan is to grow inside this group before reaching for a broader audience.</td><td><span class="pill strong">Strong data</span></td></tr>
+          <tr><td>Formulation</td><td class="set">Pods</td><td>About 27% more demand than powder. Pods cost 15% more to make, which only cuts profit per unit about 6.5% ($4.90 → $4.58 at $7).</td><td><span class="pill judge">Judgment call</span></td></tr>
+          <tr><td>Feature</td><td class="set">Odor elimination</td><td>The clear leader, and it sets Blue apart from Fresh, which sells on scent.</td><td><span class="pill strong">Strong data</span></td></tr>
+          <tr><td>Price</td><td class="set">$7 (hold)</td><td>See the price question below. $7 keeps the margin and stays cheaper than Fresh ($8) and Turbo ($10).</td><td><span class="pill check">Your call</span></td></tr>
+          <tr><td>Trade channel ($25.1M)</td><td class="set">Conv 33% · Club 30% · Mass 20% · Grocery 17%</td><td>Roughly matches channel demand, shifted toward convenience and club and away from grocery, where Fresh is strongest. In dollars: $8.28M / $7.53M / $5.02M / $4.27M.</td><td><span class="pill strong">Strong data</span></td></tr>
+          <tr><td>Media ($12.5M)</td><td class="set">Print 27% · TV 26% · Digital 25% · Radio 22%</td><td>Matches how much of each media your segment consumes. In dollars: $3.38M / $3.25M / $3.13M / $2.75M.</td><td><span class="pill judge">Judgment call</span></td></tr>
+          <tr><td>Units to produce</td><td class="set">≈ 37M, then adjust in the tool</td><td>Units grew 14.5% from Year 3 to Year 4 (28.1M → 32.2M). The same growth gives ≈ 36.9M. In Forecast Demand, give the Northeast a low estimate, then aim a bit above the expected value.</td><td><span class="pill check">Check in tool</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>The price question</h3>
+    <p class="lede">74% of your segment wants to pay $5 or less, but a lower price cuts profit on every unit. This table shows how many units you would need to sell to match Year 4's $37.8M profit while spending the full $37.6M promotion budget. Blue sold 32.2M units in Year 4.</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Price</th><th class="num">Profit per unit, powder</th><th class="num">Units needed</th><th class="num">Profit per unit, pods</th><th class="num">Units needed</th></tr></thead>
+        <tbody>
+          <tr><td>$7</td><td class="num">$4.90</td><td class="num">33.1M</td><td class="num">$4.59</td><td class="num">35.4M</td></tr>
+          <tr><td>$6</td><td class="num">$3.90</td><td class="num">41.6M</td><td class="num">$3.59</td><td class="num">45.3M</td></tr>
+          <tr><td>$5</td><td class="num">$2.90</td><td class="num">56.0M</td><td class="num">$2.59</td><td class="num">62.8M</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">Calculation: ($87M fixed + $37.6M promotion + $37.8M target profit) ÷ profit per unit. Profit per unit is price minus variable cost ($2.10 for powder, $2.42 for pods).</p>
+    <div class="callout"><b>Suggestion:</b> hold $7 in Year 5 of Run 1, because a price cut to $5 only pays off if volume grows by about 70–95%. If demand stalls, test $6 or $5 in a later year or in Run 2. Either way you get a real result to write about in Q4. $7 sits on the line between the $5–7 and $7–9 price bands. If Vision accepts cents, $6.99 might count in the larger band. That's untested, so try it in Run 2 if you're curious.</div>
+
+    <h3>Check before you submit Year 5</h3>
+    <ul class="facts-list">
+      <li><b>Household size:</b> confirm in a screenshot that 1-person households add little. Your note says 2+ drives profit, but that filter isn't on in the screenshot.</li>
+      <li><b>Social Media report:</b> look for complaints about smell or stains, which would back up odor elimination (<span class="qtag">Q6</span>).</li>
+      <li><b>Geographic Demand:</b> per-household demand for each region, for the Forecast Demand inputs.</li>
+      <li><b>Households chart:</b> how many households are in your segment, and whether that number is growing.</li>
+    </ul>
+
+    <h3>Draft Executive Summary for Year 5</h3>
+    <div class="summary-box">
+      <button class="copy" type="button" data-copy="execSum">Copy</button>
+      <p id="execSum">In Year 5 Blue will grow deeper within its core buyers before trying to reach a broader audience. Households earning under $40K, with two or more people, in the Southeast, Central and West produced about three-quarters of Blue's Year 4 operating profit, and most of that came from buyers under 45. This group prefers pods and ranks odor elimination as its top need, so Blue will sell odor-eliminating pods at $7, below Fresh and Turbo. Trade spend favors convenience and club stores, where this group shops most, and media leans toward digital to reach younger buyers. If share within this group grows, we will keep building on it before expanding to new segments.</p>
+    </div>
+  </section>
+
+    </div>
+    <div class="subpanel" data-subpanel="y5r" hidden>
+  <!-- Year 5 results -->
+  <section class="brief" id="y5r">
+    <div class="sub-h">
+      <div class="eyebrow">Run 1 · Year 5 results · from your Notion screenshots</div>
+      <h2>Year 5: Blue grew while every competitor shrank</h2>
+      <p class="lede">Decisions: 38M pods with odor elimination at $7, trade 33/30/20/17 (conv/club/grocery/mass), media 27/27/15/31, segment under $40K, under 45, households of 2+, Southeast/Central/West. Values are exact hover numbers unless marked ≈.</p>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><small>Operating profit</small><b>$49.6M</b><span><span class="up">+31%</span> vs $37.8M</span></div>
+      <div class="kpi"><small>Revenue</small><b>$266.0M</b><span><span class="up">+18%</span> vs $225.3M</span></div>
+      <div class="kpi"><small>Cumulative profit</small><b>$125.0M</b><span>after Year 5</span></div>
+      <div class="kpi alert"><small>Unmet demand</small><b>10.2M</b><span>units: demand 48.2M, made 38.0M</span></div>
+    </div>
+
+    <h3>Income statement</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>$M</th><th class="num">Year 4</th><th class="num">Year 5</th><th class="num">Change</th></tr></thead>
+        <tbody>
+          <tr><td>Revenue</td><td class="num">225.3</td><td class="num">266.0</td><td class="num up">+18.1%</td></tr>
+          <tr><td>Variable costs</td><td class="num">67.6</td><td class="num">91.8</td><td class="num">+35.8%</td></tr>
+          <tr><td>Fixed costs</td><td class="num">87.0</td><td class="num">87.0</td><td class="num">0</td></tr>
+          <tr><td>Other costs (trade + media)</td><td class="num">32.9</td><td class="num">37.6</td><td class="num">+14.3%</td></tr>
+          <tr><td><b>Operating profit</b></td><td class="num">37.8</td><td class="num"><b>49.6</b></td><td class="num up">+31.2%</td></tr>
+          <tr><td>Operating margin</td><td class="num">16.8%</td><td class="num">18.6%</td><td class="num up">+1.8 pts</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">Check: $91.8M ÷ 38.0M units = $2.42 per unit, exactly the pods cost we estimated ($2.10 + 15%). Revenue $266.0M ÷ $7 = 38.0M, so every unit made was sold.</p>
+
+    <h3>Competitors, Year 4 → Year 5</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Brand</th><th class="num">Op. profit Y4</th><th class="num">Op. profit Y5</th><th class="num">Change</th><th class="num">Revenue Y5</th><th class="num">Change</th></tr></thead>
+        <tbody>
+          <tr><td class="blue">Blue</td><td class="num">$37.8M</td><td class="num">$49.6M</td><td class="num up">+31%</td><td class="num">$266.0M</td><td class="num up">+18.1%</td></tr>
+          <tr><td>Turbo</td><td class="num">$232.0M</td><td class="num">$171.3M</td><td class="num down">−26%</td><td class="num">$1,265.8M</td><td class="num down">−1.8%</td></tr>
+          <tr><td>Fresh</td><td class="num">$158.2M</td><td class="num">$94.7M</td><td class="num down">−40%</td><td class="num">$559.4M</td><td class="num down">−8.9%</td></tr>
+          <tr><td>Store</td><td class="num">$25.7M</td><td class="num">−$5.3M</td><td class="num down">loss</td><td class="num">$299.5M</td><td class="num down">−8.1%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">Blue was the only brand to grow profit or revenue. Its share of the four brands' total revenue rose from 9.2% to 11.1%, and it is now $33.5M behind the store brand in revenue. Fresh, the competitor we targeted, fell the most.</p>
+
+    <h3>What happened</h3>
+    <ul class="facts-list">
+      <li><b>Demand far outran production.</b> Demand jumped 50%, from 32.2M to 48.2M, and 38M were made, so <b>10.2M units (21% of demand) went unsold</b>. At $4.59 profit per pod, that's about <b>$46.6M of operating profit Blue didn't earn</b>. Year 5 could have been about $96M instead of $49.6M. Inventory is zero going into Year 6.</li>
+      <li><b>The 38M recommendation was too low.</b> Year 5 demand of 48.2M equals the sum of every region's High in the forecast tool (4.3 + 15.2 + 11.7 + 17.0). The tool's default ranges didn't account for the strategy change. Your 40M instinct was closer and would have earned about $9M more. Keep this for Q3 and Q4: the forecast ranges are a starting point, not a ceiling.</li>
+      <li><b>The Southeast carries the brand:</b> 22.15M units of demand, 46% of the total and almost double any other region. The Northeast stayed small, as planned.</li>
+      <li><b>Sentiment got worse while sales grew.</b> Positive plus fairly positive fell from ≈ 43% to ≈ 33%, and negative plus fairly negative rose from ≈ 38% to ≈ 46%. Pure "Negative" grew from ≈ 24% to ≈ 35%. There are two likely causes: shoppers who couldn't find Blue (10M units short), or loyal older buyers unhappy with the switch to pods. Read the live feed posts to see which (<span class="qtag">Q6</span>).</li>
+    </ul>
+
+    <h3>Starting points for Year 6</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Decision</th><th>Lean</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>Units to produce</td><td class="set">≈ 52–55M</td><td>Year 5 demand was 48.2M, and running out cost far more than leftovers would have. Leftover units carry into Year 7, so overshooting costs little this year. In Forecast Demand, raise every region's High above the Year 5 actual before testing.</td></tr>
+          <tr><td>Strategy</td><td class="set">Keep it</td><td>Segment, pods, odor elimination and channel mix all grew profit 31% while competitors shrank. Change one thing at a time so you can tell what moved the result.</td></tr>
+          <tr><td>Price</td><td class="set">Hold $7, test later</td><td>Demand above supply suggests some room to raise the price, but 74% of the segment wants $5 or less. Fix the supply gap first. A price increase is a cleaner test for Year 7 or Run 2.</td></tr>
+          <tr><td>Budgets</td><td class="set">Check new totals</td><td>Budgets follow performance, so the Year 6 trade and media budgets should be higher. Record the new amounts.</td></tr>
+          <tr><td>Sentiment</td><td class="set">Read the posts</td><td>If posts complain that Blue is out of stock, more production fixes it. If they complain about pods, think about liquid.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+    </div>
+    <div class="subpanel" data-subpanel="y6" hidden>
+  <!-- Year 6 plan -->
+  <section class="brief" id="y6">
+    <div class="sub-h">
+      <div class="eyebrow">Run 1 · Year 6 plan</div>
+      <h2>Year 6: same focus, more supply, more digital</h2>
+      <p class="lede">Built from the Year 5 results, your note that digital ads are the top media for the target segment (with the other three about equal and growing at the same rate), and the 35 social posts from the live feed.</p>
+    </div>
+
+    <h3>What the social posts say</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Theme</th><th class="num">Posts</th><th>Examples</th><th>Can we act on it?</th></tr></thead>
+        <tbody>
+          <tr><td><b>Clothes ruined or discolored</b></td><td class="num">7 neg</td><td>White shirts turned pink, ruined comforter and pants, reacts with deodorant</td><td>No direct lever. Watch whether it grows in Year 6.</td></tr>
+          <tr><td><b>Smell changed for the worse</b></td><td class="num">4 neg · 2 pos</td><td>"new products smell so bad", "did you change the fragrance", "stop making the lavender one?"</td><td>Yes. This lines up with the Year 5 switch to odor-eliminating pods. Scent is the fallback feature (56.3M demand).</td></tr>
+          <tr><td><b>Price and value</b></td><td class="num">3 neg · 1 pos</td><td>"remember when it wasn't as expensive", "store brands are cheaper"; one buyer came back from store brand</td><td>Yes. A reason not to raise the price.</td></tr>
+          <tr><td><b>Ads and commercials</b></td><td class="num">2 neg</td><td>"Your ads are HORRIBLE", "your commercials are horrible"</td><td>Yes. "Commercials" points to TV, so move budget from TV to digital.</td></tr>
+          <tr><td><b>Packaging</b></td><td class="num">2 neg · 1 q</td><td>Busted cap, label in Chinese, "did you change your packaging?"</td><td>No lever in the simulation.</td></tr>
+          <tr><td><b>Cleans well</b></td><td class="num">5 pos</td><td>Uniform stains out, "100% stainfree", "new BFF", back from store brand</td><td>The core product works. Keep it.</td></tr>
+          <tr><td><b>Noise</b></td><td class="num">9</td><td>Song in the commercial, charities, art project, softener question, store deals</td><td>Nothing to act on. A good example of useless data for the assignment.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">Overall: 19 negative, 7 positive and 9 neutral out of 35. <b>No one complained that Blue was out of stock</b>, so the 10M-unit shortage didn't drive the sentiment drop. The complaints that mention something "new" or "changed" are about smell, which points to the product change. Of the 19 negatives, 13 have no lever in the simulation.</p>
+
+    <h3>Year 6 settings</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Decision</th><th>Year 5</th><th>Year 6</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>Units to produce</td><td class="num">38M</td><td class="set">55M</td><td>Year 5 demand was 48.2M with no inventory left over. In Forecast Demand, use each region's Year 5 actual from the Dashboard map: Low = 90%, Expected = 110%, High = 130%. That gives an average of about 53M. Aim a bit above it, since leftovers carry into Year 7.</td></tr>
+          <tr><td>Price</td><td class="num">$7.00</td><td class="set">$7.00</td><td>Price complaints are already showing up, and the segment is price-sensitive.</td></tr>
+          <tr><td>Formulation</td><td>Pods</td><td class="set">Pods</td><td>Demand rose 50% with pods. Change one thing at a time.</td></tr>
+          <tr><td>Feature</td><td>Odor elimination</td><td class="set">Odor elimination</td><td>Still the top attribute (73.0M). If smell complaints grow again in Year 6, switch to scent in Year 7.</td></tr>
+          <tr><td>Trade channel</td><td>33 / 30 / 20 / 17</td><td class="set">Same</td><td>Convenience · Club · Grocery · Mass. Year 5 ran with grocery 20 and mass 17, and profit grew 31%. Keeping it unchanged means media is the only variable being tested.</td></tr>
+          <tr><td>Media</td><td>27 / 27 / 15 / 31</td><td class="set">17 / 21 / 22 / 40</td><td>Print · TV · Radio · Digital. Digital leads for under-45 buyers, and print is now the lowest of the other three, so it gets the smallest share. TV stays below radio because the "horrible commercials" posts point at it. Turbo puts about 35% into digital; this goes slightly past it.</td></tr>
+          <tr><td>Segment</td><td colspan="2" class="set">Unchanged: under $40K · Black, Hispanic, White · HH 2+ · SE, Central, West · under 45</td><td>The focus grew profit 31% while competitors shrank.</td></tr>
+          <tr><td>Budgets</td><td>$25.1M + $12.5M</td><td class="set">Spend the full amount</td><td>Write down the new Year 6 totals. They should be higher after the Year 5 results.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Draft Executive Summary for Year 6</h3>
+    <div class="summary-box">
+      <button class="copy" type="button" data-copy="execSum6">Copy</button>
+      <p id="execSum6">Year 5 showed that focusing on our core buyers works: operating profit rose 31% to $49.6M while every competitor's profit fell, but demand of 48.2M units outran the 38M we produced. In Year 6 Blue keeps the same core buyers and the same product, odor-eliminating pods at $7, and raises production to 55M units to capture the demand we missed. The one strategy change we are testing is media: digital rises to 40% because it is the top media for buyers under 45, and print drops to the smallest share. TV stays modest after negative social posts about our commercials. We are also watching posts about our new fragrance and will revisit the product feature if those complaints grow.</p>
+    </div>
+  </section>
+
+    </div>
+    <div class="subpanel" data-subpanel="y6r" hidden>
+  <!-- Year 6 results + Year 7 price test -->
+  <section class="brief" id="y6r">
+    <div class="sub-h">
+      <div class="eyebrow">Run 1 · Year 6 results · from your Notion screenshots</div>
+      <h2>Year 6: record profit and #1 in the segment, but demand slipped</h2>
+      <p class="lede">Decisions: 55M pods with odor elimination at $7, trade 33/30/20/17, media 17/21/22/40, same segment. Segment share and segment profit come from the dashboard filtered to our target buyers. Values marked ≈ are read off the chart lines.</p>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><small>Operating profit</small><b>$67.0M</b><span><span class="up">+35%</span> vs $49.6M</span></div>
+      <div class="kpi"><small>Units sold</small><b>43.3M</b><span><span class="up">+14%</span> vs 38.0M</span></div>
+      <div class="kpi"><small>Cumulative profit</small><b>$192.0M</b><span>after Year 6</span></div>
+      <div class="kpi"><small>Segment share</small><b>33.6%</b><span>#1 · Turbo 22.5%</span></div>
+      <div class="kpi alert"><small>Demand</small><b>43.3M</b><span><span class="down">−10%</span> vs 48.2M</span></div>
+      <div class="kpi alert"><small>Leftover stock</small><b>11.7M</b><span>made 55.0M, sold 43.3M</span></div>
+    </div>
+
+    <h3>What worked and what didn't</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Worked</th><th>Didn't</th></tr></thead>
+        <tbody>
+          <tr><td><b>Profit +35% to $67.0M</b> on revenue of $302.9M (+14%). Operating margin rose from 18.6% to 22.1%.</td><td><b>Demand fell 10%</b>, from 48.2M to 43.3M, even though promotion spend rose 18% ($37.6M → $44.4M). Year 6 got less demand per promo dollar.</td></tr>
+          <tr><td><b>#1 in the target segment</b> at 33.6% (from ≈ 30.5%). Segment profit was $28.8M, vs Turbo $10.8M, Fresh $7.1M and Store $0.6M.</td><td><b>Over-forecast by 11.7M units.</b> 55M was sized on Year 5's 48.2M plus growth, and the growth didn't come. Unsold units didn't hurt profit (variable cost is charged at sale), so the miss is in the forecast, not the P&amp;L.</td></tr>
+          <tr><td><b>Sentiment recovered.</b> Positive plus fairly positive ≈ 52% (from ≈ 33%), negative plus fairly negative ≈ 35% (from ≈ 46%). Smell and commercial complaints faded after the TV cut.</td><td><b>Overall share is still small:</b> about 14% of the whole market vs Turbo's 46%. The #1 position only holds inside our segment.</td></tr>
+          <tr><td><b>Keeping the price at $7</b> while Fresh raised its price protected our margin, and we took share.</td><td><b>Turbo ($10 → $9) and Store ($6 → $5.25) cut prices</b>, which is the most likely reason our demand fell. The dashboard doesn't prove it, but nothing else about Blue changed except media.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>What competitors' price moves tell us</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Brand</th><th class="num">Price Y5 → Y6</th><th class="num">Segment share Y5 → Y6</th><th class="num">Segment profit Y5 → Y6</th></tr></thead>
+        <tbody>
+          <tr><td class="blue">Blue</td><td class="num">$7.00 → $7.00</td><td class="num up">≈ 30.5% → 33.6%</td><td class="num up">$20.4M → $28.8M</td></tr>
+          <tr><td>Turbo</td><td class="num down">$10.00 → $9.00</td><td class="num up">≈ 19.5% → 22.5%</td><td class="num down">$13.4M → $10.8M</td></tr>
+          <tr><td>Fresh</td><td class="num up">$8.00 → $8.50</td><td class="num down">≈ 33% → 22.4%</td><td class="num down">$23.0M → $7.1M</td></tr>
+          <tr><td>Store</td><td class="num down">$6.00 → $5.25</td><td class="num up">≈ 16% → 21.6%</td><td class="num up">−$0.9M → $0.6M</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">Two lessons. <b>The segment reacts strongly to price.</b> Fresh's 50¢ increase cost it about a third of its share and two-thirds of its segment profit. <b>But price cuts win share more easily than profit.</b> Turbo cut 10% and gained share, yet its profit fell. Store sells near $5 and barely breaks even. Price points: 68.1M of segment buyers want $5 or less, 15.9M want $5–7, 5.8M want $7–9 and 2.7M want more than $9.</p>
+
+    <p><a class="jump" href="#pricetest">Price tests for Year 7 ($5–$7) →</a></p>
+
+    <h3>Year 7 lean</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Decision</th><th>Year 6</th><th>Year 7 lean</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>Price</td><td class="num">$7.00</td><td class="set">$6.25 test</td><td>Near the top of both models in the price lab: a 68% chance of beating Year 6, better than staying at $7 in 80% of runs, and a bad year no worse than $7's. Stop rule: if Year 7 demand comes in under ≈ 52M, $6.25 earned less than $7 would have, so return to $7 for Year 8. If it clears ≈ 58M, buyers are Store-like or more sensitive, and $6 is worth trying in Year 8.</td></tr>
+          <tr><td>Units to produce</td><td class="num">55.0M</td><td class="set">52M (supply ≈ 64M)</td><td>11.7M units are already in stock. In the simulation, demand at $6.25 is 54.1M in a typical run and 61.2M in a good one, and the larger promotion budget may add more. Supply of about 64M covers more than 9 runs in 10. Unsold units aren't charged until sold, so err high, but check in Year 8 how the last year's leftovers are treated.</td></tr>
+          <tr><td>Product, trade, media, segment</td><td colspan="2" class="set">Keep all unchanged</td><td>Sentiment recovered and segment share is #1. Price is the only thing being tested.</td></tr>
+          <tr><td>Budgets</td><td class="num">$44.4M</td><td class="set">$50.6M, spend it all</td><td>Trade $33.7M + media $16.9M. The extra $6.2M is a direct cost, so with flat demand, $7 would earn only $60.8M. Matching $67.0M at $6.25 now takes 53.4M units (+23%). Spending less would change two things at once and blur the price test. Year 8 is the year to consider trimming.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Draft Executive Summary for Year 7 ($6.25 test)</h3>
+    <div class="summary-box">
+      <button class="copy" type="button" data-copy="execSum7">Copy</button>
+      <p id="execSum7">Year 6 delivered record operating profit of $67.0M (up 35%) and made Blue the #1 brand in our core segment with a 33.6% share, and social sentiment recovered. Demand slipped 10% to 43.3M, though, as Turbo and Store cut their prices, leaving 11.7M units in stock. In Year 7 we keep the same buyers, product, channels and media, and test one change: price drops from $7 to $6.25. Most of our segment prefers to pay $5 or less, and competitors' price moves last year show our buyers respond to price. Our price model found that cuts between $6 and $6.50 give the best odds, while deeper cuts toward $5 add risk without much more expected profit. With promotion budgets up to $50.6M, we need about 53M units of demand to beat Year 6 profit, roughly 23% more than this year. We are producing 52M units, which with the 11.7M already in stock gives us about 64M to sell, so we can meet a strong response without running out as we did in Year 5. If demand comes in under about 52M, the cut earned less than holding at $7 would have, and we return to $7 in Year 8.</p>
+    </div>
+  </section>
+
+    </div>
+    <div class="subpanel" data-subpanel="lab" hidden>
+  <section class="brief" id="pricetest">
+    <div class="sub-h">
+      <div class="eyebrow">Run 1 · Year 7 price tests · built after Year 6</div>
+      <h2>Could a lower price pay off in Year 7?</h2>
+      <p class="lede">Three tests of prices between $5 and $7 that led to the $6.25 Year 7 test. In hindsight, Blue's real elasticity was about 0.9 for a cut, lower than these tests assumed.</p>
+    </div>
+
+    <h3>Can a lower price pay off?</h3>
+    <p>Every $1 off the price comes straight out of the $4.59 Blue earns per pod. The table shows how many units Blue must sell to match Year 6's $67.0M, assuming the same $44.4M promo spend and the same pods cost of $2.415.</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Price</th><th class="num">Profit per unit</th><th class="num">Units to match $67.0M</th><th class="num">vs 43.3M sold</th><th class="num">Units to break even</th></tr></thead>
+        <tbody>
+          <tr><td>$7.00 (now)</td><td class="num">$4.59</td><td class="num">43.3M</td><td class="num">—</td><td class="num">28.7M</td></tr>
+          <tr><td>$6.50</td><td class="num">$4.09</td><td class="num">48.6M</td><td class="num">+12%</td><td class="num">32.2M</td></tr>
+          <tr><td><b>$6.00</b></td><td class="num">$3.59</td><td class="num"><b>55.3M</b></td><td class="num"><b>+28%</b></td><td class="num">36.7M</td></tr>
+          <tr><td>$5.50</td><td class="num">$3.09</td><td class="num">64.3M</td><td class="num">+49%</td><td class="num">42.6M</td></tr>
+          <tr><td>$5.00</td><td class="num">$2.59</td><td class="num">76.8M</td><td class="num down">+77%</td><td class="num down">50.8M</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4 style="margin:18px 0 6px">Operating profit ($M) if demand changes by…</h4>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Price</th><th class="num">−10%</th><th class="num">Flat</th><th class="num">+20%</th><th class="num">+40%</th><th class="num">+80%</th></tr></thead>
+        <tbody>
+          <tr><td>$7.00</td><td class="num">47.2</td><td class="num">67.0</td><td class="num">106.7</td><td class="num">146.4</td><td class="num">225.7</td></tr>
+          <tr><td>$6.50</td><td class="num">27.7</td><td class="num">45.4</td><td class="num">80.7</td><td class="num">116.1</td><td class="num">186.8</td></tr>
+          <tr><td>$6.00</td><td class="num">8.2</td><td class="num">23.7</td><td class="num">54.8</td><td class="num">85.8</td><td class="num">147.8</td></tr>
+          <tr><td>$5.00</td><td class="num down">−30.7</td><td class="num down">−19.5</td><td class="num">2.8</td><td class="num">25.2</td><td class="num">69.9</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">Rough response estimate from competitors' Year 6 moves: Turbo-like (+1.6% share per 1% price cut) or Store-like (+2.7%). At $6 (−14%), that is +23% to +38% demand, so profit lands at about $59M to $83M. At $6.50 (−7%), it is +11% to +19%, so about $65M to $79M. These are share changes in a moving market, so treat them as a sense of scale, not a forecast.</p>
+
+    <ul class="facts-list">
+      <li><b>$5 is not feasible with pods.</b> Blue would need 50.8M units just to break even, more than it has ever sold, and 76.8M to match Year 6. Even if demand doubled, profit would be about $92M, and Store's results show what life near $5 looks like. Switching to powder ($2.90 per unit at $5) still needs 68.4M, and it gives up the product that drove the Year 5 jump.</li>
+      <li><b>$6 is a real but even bet.</b> It needs +28% demand. That is within the range competitors' moves suggest, but not guaranteed. A cut this size is large enough to show a clear signal for Year 8.</li>
+      <li><b>$6.50 is the cautious option.</b> It needs only +12% (48.6M), about what Blue already drew at $7 in Year 5. The risk: Year 6 demand swung 10% with no price change, so a 7% cut may be too small to read.</li>
+      <li><b>Doing nothing has risk too.</b> If competitors keep cutting and Blue's demand falls another 10% at $7, profit drops to about $47M.</li>
+    </ul>
+
+    <div class="callout"><b>Forecast Demand can't test price.</b> It only simulates the low, expected and high numbers you type in, so it can't show how buyers would react to a new price. The tests below estimate that from the Year 6 evidence instead. The only real test is a submitted year, or a Run 2 if you play one (only your best run is graded).</div>
+
+    <h3 id="lab">Price test lab: $5.00 to $7.00</h3>
+    <p><b>Elasticity</b> measures how strongly buyers respond to price. An elasticity of 2 means a 10% price cut brings 20% more demand. Whether a cut pays off depends entirely on this one number. The tests below bracket it with what competitors' Year 6 price moves showed.</p>
+
+    <h4 style="margin:18px 0 6px">Test 1 · How price-sensitive must buyers be?</h4>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Price</th><th class="num">Cut</th><th class="num">Demand needed to match $67.0M</th><th class="num">Elasticity needed</th><th>vs the evidence</th></tr></thead>
+        <tbody>
+          <tr><td>$6.75</td><td class="num">−4%</td><td class="num">45.8M (+6%)</td><td class="num">1.6</td><td>Store-like clears it, Turbo-like doesn't</td></tr>
+          <tr><td>$6.50</td><td class="num">−7%</td><td class="num">48.6M (+12%)</td><td class="num">1.7</td><td>Store-like clears it</td></tr>
+          <tr><td>$6.25</td><td class="num">−11%</td><td class="num">51.7M (+20%)</td><td class="num">1.8</td><td>Store-like clears it</td></tr>
+          <tr><td>$6.00</td><td class="num">−14%</td><td class="num">55.3M (+28%)</td><td class="num">2.0</td><td>Store-like clears it, just</td></tr>
+          <tr><td>$5.50</td><td class="num">−21%</td><td class="num">64.3M (+49%)</td><td class="num">2.3</td><td>Above even Store-like</td></tr>
+          <tr><td>$5.00</td><td class="num">−29%</td><td class="num down">76.8M (+77%)</td><td class="num down">2.7</td><td>Well above anything seen</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">Evidence from Year 6 segment share: <b>Turbo</b> cut $10 → $9, elasticity ≈ 1.4. <b>Store</b> cut $6 → $5.25, elasticity ≈ 2.2. <b>Fresh</b> raised $8 → $8.50 and showed ≈ 6.3, but it lost ground on other fronts too, so it is left out as an outlier. "Elasticity needed" assumes demand rises in a straight line as price falls. The deeper the cut, the higher the bar, because each extra dollar off eats a bigger share of the $4.59 profit per unit.</p>
+
+    <h4 style="margin:18px 0 6px">Test 2 · 20,000 simulated Year 7s at each price</h4>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Price</th><th class="num">Avg demand</th><th class="num">Avg profit</th><th class="num">Bad year (1 in 10)</th><th class="num">Good year (1 in 10)</th><th class="num">Beats $67.0M</th><th class="num">Beats staying at $7</th><th class="num">Avg profit, cautious model</th></tr></thead>
+        <tbody>
+          <tr><td>$7.00</td><td class="num">43.2M</td><td class="num">$66.9M</td><td class="num">$46.6M</td><td class="num">$87.2M</td><td class="num">49%</td><td class="num">—</td><td class="num">$66.9M</td></tr>
+          <tr><td>$6.75</td><td class="num">46.7M</td><td class="num">$71.0M</td><td class="num">$49.9M</td><td class="num">$92.3M</td><td class="num">59%</td><td class="num">87%</td><td class="num">$70.6M</td></tr>
+          <tr><td>$6.50</td><td class="num">50.4M</td><td class="num">$74.4M</td><td class="num"><b>$51.7M</b></td><td class="num">$97.8M</td><td class="num">65%</td><td class="num">84%</td><td class="num">$72.6M</td></tr>
+          <tr><td><b>$6.25</b></td><td class="num">54.3M</td><td class="num">$77.0M</td><td class="num"><b>$51.7M</b></td><td class="num">$103.4M</td><td class="num"><b>68%</b></td><td class="num">80%</td><td class="num"><b>$73.0M</b></td></tr>
+          <tr><td>$6.00</td><td class="num">58.6M</td><td class="num">$78.8M</td><td class="num">$50.1M</td><td class="num">$109.8M</td><td class="num"><b>68%</b></td><td class="num">74%</td><td class="num">$71.7M</td></tr>
+          <tr><td>$5.75</td><td class="num">63.3M</td><td class="num">$79.7M</td><td class="num">$47.2M</td><td class="num">$116.8M</td><td class="num">65%</td><td class="num">68%</td><td class="num">$68.7M</td></tr>
+          <tr><td>$5.50</td><td class="num">68.4M</td><td class="num">$79.7M</td><td class="num">$42.8M</td><td class="num">$124.3M</td><td class="num">61%</td><td class="num">62%</td><td class="num">$64.0M</td></tr>
+          <tr><td>$5.25</td><td class="num">74.2M</td><td class="num">$78.8M</td><td class="num">$36.9M</td><td class="num">$133.2M</td><td class="num">55%</td><td class="num">55%</td><td class="num">$57.7M</td></tr>
+          <tr><td>$5.00</td><td class="num">80.6M</td><td class="num">$76.9M</td><td class="num down">$29.3M</td><td class="num">$142.6M</td><td class="num">49%</td><td class="num">49%</td><td class="num down">$49.7M</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">Each run draws an elasticity between 1.0 and 3.5 (most likely 2.0, between Turbo and Store). It also draws baseline demand around 43.3M with ±8% year-to-year noise (Year 6 moved 10% with no Blue change) and a demand-curve shape. Half the runs use a straight line and half a constant-percentage curve, which grows faster at deep cuts. The <b>cautious model</b> column uses only the straight line. Promotion stays at $44.4M, pods cost $2.415, and supply always covers demand.</p>
+
+    <ul class="facts-list">
+      <li><b>No price produces a dramatic gain.</b> Average profit tops out around $77–80M anywhere from $5.50 to $6.25, only $10–13M above staying at $7.</li>
+      <li><b>Deeper cuts mostly add risk.</b> From $6.25 down to $5, the average barely moves, but the bad-year outcome falls from $51.7M to $29.3M. The cautious model drops to $49.7M at $5.</li>
+      <li><b>$6.00–$6.50 is the sweet spot.</b> It has the best chance of beating Year 6 (65–68%), beats staying at $7 in 74–84% of runs, and its bad year is no worse than $7's ($46.6M). <b>$6.25</b> is the only price near the top of both models.</li>
+      <li><b>$5 only works if crossing the $5 line unlocks a jump.</b> Even with elasticity 2, Blue would need another 8.8M units on top, about 13% of the 68.1M segment buyers who want $5 or less. That's possible in the simulation, but nothing in the data shows it.</li>
+    </ul>
+
+    <h4 style="margin:18px 0 6px">Test 3 · Try your own numbers</h4>
+    <div class="lab">
+      <div class="lab-controls">
+        <label>Price <output id="labPOut">$6.25</output><input type="range" id="labP" min="5" max="7" step="0.05" value="6.25"></label>
+        <label>Elasticity <output id="labEOut">2.0</output><input type="range" id="labE" min="0.5" max="4" step="0.1" value="2"></label>
+        <label>Promotion spend ($M) <output id="labPromoOut">50.6</output><input type="range" id="labPromo" min="30" max="60" step="0.1" value="50.6"></label>
+        <label>Demand at $7 (M) <output id="labBaseOut">43.3</output><input type="range" id="labBase" min="35" max="50" step="0.1" value="43.3"></label>
+        <div class="lab-seg" role="group" aria-label="Curve shape"><button type="button" data-shape="lin" class="on">Straight line</button><button type="button" data-shape="ce">Constant %</button></div>
+      </div>
+      <div class="lab-out">
+        <div class="kpis">
+          <div class="kpi"><small>Demand</small><b id="labDem">—</b><span id="labDemSub">—</span></div>
+          <div class="kpi"><small>Operating profit</small><b id="labProf">—</b><span id="labProfSub">—</span></div>
+          <div class="kpi"><small>Needed to match $67.0M</small><b id="labNeed">—</b><span id="labNeedSub">—</span></div>
+        </div>
+        <div class="lab-chart" id="labChartWrap">
+          <svg id="labChart" viewBox="0 0 600 260" role="img" aria-label="Operating profit by price for the chosen elasticity, with the Turbo-to-Store evidence range and the Year 6 profit line"></svg>
+          <div class="lab-tip" id="labTip" hidden></div>
+        </div>
+        <div class="lab-legend"><span><i class="sw-line"></i>Your elasticity</span><span><i class="sw-band"></i>Evidence range (Turbo 1.4 to Store 2.2)</span><span><i class="sw-ref"></i>Year 6 profit, $67.0M</span></div>
+        <p class="src">Hover the chart to read any price, and click to set it. Supply is assumed to cover demand: 11.7M units are already in stock.</p>
+      </div>
+    </div>
+
+  </section>
+    </div>
+    <div class="subpanel" data-subpanel="y7r" hidden>
+  <!-- Year 7 results + Year 8 plan -->
+  <section class="brief" id="y7r">
+    <div class="sub-h">
+      <div class="eyebrow">Run 1 · Year 7 results · from your Notion screenshots</div>
+      <h2>Year 7: the price cut grew volume 11% but cost $21M of profit</h2>
+      <p class="lede">Decisions: 52M pods with odor elimination at $6.25, trade 33/30/20/17 ($33.7M), media 17/21/22/40 ($16.9M), same segment. Segment figures come from the dashboard filtered to our target buyers.</p>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi alert"><small>Operating profit</small><b>$46.0M</b><span><span class="down">−31%</span> vs $67.0M</span></div>
+      <div class="kpi"><small>Demand = units sold</small><b>47.9M</b><span><span class="up">+11%</span> vs 43.3M</span></div>
+      <div class="kpi"><small>Revenue</small><b>$299.2M</b><span><span class="down">−1%</span> vs $302.9M</span></div>
+      <div class="kpi"><small>Cumulative profit</small><b>$238.0M</b><span>after Year 7</span></div>
+      <div class="kpi"><small>Segment share</small><b>37.4%</b><span>#1 · Store 27.1%</span></div>
+      <div class="kpi alert"><small>Leftover stock</small><b>15.9M</b><span>11.7M in + 52.0M made − 47.9M sold</span></div>
+    </div>
+
+    <h3>Where the $21M went</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Step</th><th class="num">$M</th><th>How</th></tr></thead>
+        <tbody>
+          <tr><td>Year 6 operating profit</td><td class="num">67.0</td><td></td></tr>
+          <tr><td>Price cut</td><td class="num down">−35.9</td><td>$0.75 less on each of 47.9M units</td></tr>
+          <tr><td>Extra volume</td><td class="num up">+21.1</td><td>4.6M more units × $4.59 profit per unit at the old price</td></tr>
+          <tr><td>Bigger promotion budget</td><td class="num down">−6.2</td><td>$44.4M → $50.6M</td></tr>
+          <tr><td><b>Year 7 operating profit</b></td><td class="num"><b>46.0</b></td><td>Revenue $299.2M − variable $115.6M − fixed $87.0M − promo $50.6M</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">Check: $299.2M = 47.87M × $6.25 and $115.6M = 47.87M × $2.415. Variable cost is again charged only on units sold, so the 15.9M leftover units did not reduce Year 7 profit. They are a forecasting miss, not a cost.</p>
+
+    <h3>Why the cut didn't pay</h3>
+    <ul class="facts-list">
+      <li><b>Buyers responded half as much as needed.</b> Demand rose 10.6% for a 10.7% price cut, an elasticity of about <b>0.9</b>. Breaking even needed about 1.5, and the model's middle guess was 2.0. The larger promotion budget probably helped too, so the price effect alone was weaker still. The result landed near the model's 1-in-10 bad case.</li>
+      <li><b>Competitors moved at the same time.</b> Store cut to $4.50 and Turbo to $8.50, while Fresh raised to $9.00. The most price-driven buyers had a cheaper option than $6.25, and Store's segment share jumped from 21.6% to 27.1%.</li>
+      <li><b>The segment became a price war.</b> Segment profit fell for every brand: Blue $28.8M → $20.1M, Turbo $10.8M → $3.4M, Store $0.6M → −$1.1M, Fresh $7.1M → −$6.3M. Blue is still the only brand making real money there.</li>
+      <li><b>Why the evidence misled us.</b> The Turbo and Store figures were share changes in a market where everyone moved at once. Blue's own response is what matters, and Year 7 has now measured it. For Q2 and Q7, this is the clearest example of an analysis limit: the data was observational, not a controlled test.</li>
+    </ul>
+
+    <h3>What still worked</h3>
+    <ul class="facts-list">
+      <li><b>#1 in the segment by 10 points:</b> 37.4%, vs Store 27.1%, Turbo 21.5% and Fresh 14.0%. Overall market share is up to about 16% from about 14%.</li>
+      <li><b>Segment revenue held</b> at $130.8M, and total revenue only slipped 1%, so more buyers did come in.</li>
+      <li><b>Cumulative profit is $238.0M</b>, more than three times the $75.4M we started with after Year 4.</li>
+    </ul>
+
+    <h3>Year 8 price options</h3>
+    <p>Year 8 is the last year, so the only goal is Year 8 profit. Demand is projected from Year 7's 47.9M at $6.25, using the measured elasticity (0.9) and a more cautious 1.3. Promotion is assumed to stay at $50.6M.</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Price</th><th class="num">Demand (e 0.9)</th><th class="num">Profit</th><th class="num">Demand (e 1.3)</th><th class="num">Profit</th></tr></thead>
+        <tbody>
+          <tr><td>$6.25 (repeat)</td><td class="num">47.9M</td><td class="num">$46.0M</td><td class="num">47.9M</td><td class="num">$46.0M</td></tr>
+          <tr><td>$6.75</td><td class="num">44.4M</td><td class="num">$55.0M</td><td class="num">42.9M</td><td class="num">$48.3M</td></tr>
+          <tr><td><b>$7.00</b></td><td class="num">42.7M</td><td class="num"><b>$58.2M</b></td><td class="num">40.4M</td><td class="num">$47.6M</td></tr>
+          <tr><td>$7.50</td><td class="num">39.3M</td><td class="num">$62.0M</td><td class="num">35.4M</td><td class="num down">$42.5M</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">Real anchor: Year 6 at $7 drew 43.3M, which would earn $59.6M at Year 7's spend. Every $1M of promotion changes profit by $1M. If the Year 8 budget differs, break-even at $7 is (87 + promo) ÷ $4.59, about 30M units at $50.6M.</p>
+
+    <h3>Year 8 plan</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Decision</th><th>Year 7</th><th>Year 8</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>Price</td><td class="num">$6.25</td><td class="set">$7.00</td><td>The stop rule triggered: demand was 47.9M, under 52M. With elasticity around 0.9, each dollar of discount loses more in margin than it wins in volume. $7 is proven ground (record profit in Year 6). Going above $7 might pay if elasticity is really 0.9, but Fresh lost share with each of its increases, and there's no Year 9 to recover from a mistake.</td></tr>
+          <tr><td>Units to produce</td><td class="num">52.0M</td><td class="set">≈ 30M</td><td>15.9M are already in stock, so supply is about 46M. That covers Year 6's 43.3M at $7, with room to spare. This is the final year, so leftovers earn nothing. There is no reason to overbuild again.</td></tr>
+          <tr><td>Product, segment, trade, media</td><td colspan="2" class="set">Keep all unchanged</td><td>#1 segment share and recovered sentiment. Price is the only change, so Year 8 also cleanly shows what returning to $7 does.</td></tr>
+          <tr><td>Promotion budget</td><td class="num">$50.6M</td><td class="set">Spend ≈ 90% of the new budget</td><td>The rules allow spending less than the budget, never more, and unspent money stays as profit. "Other Costs" has always equaled actual spend. This is the final year, so there is no future budget to protect. A 10% trim saves about $5M and pays off unless demand falls more than 1.1M units (2.6%). Promotion has moved demand only a little so far: Year 6 spent 18% more and demand still fell 10%. Keep the same split and scale it down: trade 29.7 / 27 / 18 / 15.3 and media 15.3 / 18.9 / 19.8 / 36, each totaling 90%. A 20% trim saves about $10M but needs demand to hold within 5%.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Draft Executive Summary for Year 8</h3>
+    <div class="summary-box">
+      <button class="copy" type="button" data-copy="execSum8">Copy</button>
+      <p id="execSum8">In Year 7 we tested a lower price, cutting Blue from $7 to $6.25. Demand rose 11% to 47.9M units, but that was only half the response the cut needed. Store also cut its price to $4.50, and operating profit fell from $67.0M to $46.0M. The test still taught us something valuable: our buyers respond to price far less than we assumed, about 0.9% more demand for each 1% off, so a lower price gives away margin we cannot win back in volume. Blue also grew its share of the core segment to 37.4%, ten points ahead of the next brand. For Year 8 we return to $7, the price that delivered record profit in Year 6, and keep the same buyers, product, channels and media. We hold 15.9M units in inventory, so we will produce only about 30M new units, giving roughly 46M to sell against expected demand of 41–45M. Because this is the final year, we will also spend $44.5M of our $50.0M promotion budget (89%), keeping the same channel and media mix, to turn more of our sales into profit.</p>
+    </div>
+  </section>
+
+    </div>
+    <div class="subpanel" data-subpanel="y8r" hidden>
+  <!-- Year 8 results + run review -->
+  <section class="brief" id="y8r">
+    <div class="sub-h">
+      <div class="eyebrow">Run 1 · Year 8 results · from your Notion screenshots</div>
+      <h2>Year 8: back at $7, demand fell 22% and profit slipped to $40.1M</h2>
+      <p class="lede">Decisions: 30M pods with odor elimination at $7, trade 29/27/18/15 ($29.6M of $33.3M), media 15/19/19/36 ($14.9M of $16.7M), same segment. Competitor prices are worked out from the segment charts as segment revenue ÷ segment units. Year 7 segment units marked ≈ are read off the chart.</p>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi alert"><small>Operating profit</small><b>$40.1M</b><span><span class="down">−13%</span> vs $46.0M</span></div>
+      <div class="kpi alert"><small>Demand = units sold</small><b>37.4M</b><span><span class="down">−22%</span> vs 47.9M</span></div>
+      <div class="kpi"><small>Revenue</small><b>$261.9M</b><span><span class="down">−12%</span> vs $299.2M</span></div>
+      <div class="kpi"><small>Cumulative profit</small><b>$278.1M</b><span>final, after Year 8</span></div>
+      <div class="kpi alert"><small>Segment share</small><b>28.3%</b><span>#2 · Store 32.9%</span></div>
+      <div class="kpi"><small>Leftover stock</small><b>8.4M</b><span>15.9M in + 30.0M made − 37.4M sold</span></div>
+    </div>
+
+    <h3>Expected vs actual, Years 5–8</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Year</th><th>What we did</th><th class="num">Expected demand</th><th class="num">Actual demand</th><th class="num">Expected profit</th><th class="num">Actual profit</th></tr></thead>
+        <tbody>
+          <tr><td>5</td><td>New focus strategy, 38M at $7</td><td class="num">≈ 37M</td><td class="num up">48.2M</td><td class="num">—</td><td class="num">$49.6M</td></tr>
+          <tr><td>6</td><td>55M at $7, media shifted to digital</td><td class="num">≈ 53M</td><td class="num down">43.3M</td><td class="num">$120.8M*</td><td class="num"><b>$67.0M</b></td></tr>
+          <tr><td>7</td><td>Price test at $6.25, 52M</td><td class="num">≈ 54M</td><td class="num down">47.9M</td><td class="num">≈ $77M</td><td class="num down">$46.0M</td></tr>
+          <tr><td>8</td><td>Back to $7, 30M, 89% of promotion</td><td class="num">41–45M</td><td class="num down">37.4M</td><td class="num">≈ $54–64M</td><td class="num down">$40.1M</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">*The Year 6 figure assumed all 55M units would sell. Year 7's ≈ $77M is the average of the price-lab simulations. Year 8's range is the price-options table plus the $6.1M promotion saving. After Year 5's under-forecast, demand came in below the forecast three years in a row, by 18%, 11% and 12%. This is the data for Q3.</p>
+
+    <h3>Where the $5.9M went</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Step</th><th class="num">$M</th><th>How</th></tr></thead>
+        <tbody>
+          <tr><td>Year 7 operating profit</td><td class="num">46.0</td><td></td></tr>
+          <tr><td>Price back to $7</td><td class="num up">+35.9</td><td>$0.75 more on each of Year 7's 47.9M units</td></tr>
+          <tr><td>Lost volume</td><td class="num down">−47.9</td><td>10.5M fewer units × $4.59 profit per unit at $7</td></tr>
+          <tr><td>Promotion trim</td><td class="num up">+6.1</td><td>$50.6M → $44.5M</td></tr>
+          <tr><td><b>Year 8 operating profit</b></td><td class="num"><b>40.1</b></td><td>Revenue $261.9M − variable $90.4M − fixed $87.0M − promo $44.5M</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">Check: $261.9M = 37.42M × $7 and $90.4M = 37.42M × $2.415. The 8.4M leftover units again cost nothing.</p>
+
+    <h3>Why $7 didn't bring Year 6 back</h3>
+    <ul class="facts-list">
+      <li><b>Buyers reacted more than twice as strongly to the increase as to the cut.</b> Demand fell 22% for a 12% price rise, an elasticity of about <b>2.2</b>. The cut in Year 7 measured only 0.9. Price response wasn't symmetric: buyers who are slow to come in at a lower price leave quickly once a cheaper option looks better.</li>
+      <li><b>Store kept its $4.50 price.</b> In Year 6, $7 was $1.75 above Store's $5.25. In Year 8 it was $2.50 above. With the same $7 price and almost the same promotion ($44.4M vs $44.5M), demand was 14% lower than in Year 6 (43.3M → 37.4M). Store's segment share has risen every year: ≈ 16% → 21.6% → 27.1% → 32.9%. It has now passed Blue.</li>
+      <li><b>Where the buyers went.</b> Total segment demand was flat at about 56M. Blue lost about 4.9M units (≈ 20.9M → 16.0M). Store gained about 3.4M (≈ 15.1M → 18.5M), Fresh about 1.9M (≈ 7.8M → 9.7M), and Turbo about 0.3M. Turbo raised to $9.00, and Fresh stayed at $9.00.</li>
+      <li><b>The promotion trim wasn't the main cause.</b> Its effect can't be separated from the price change. But Year 6 drew 43.3M at the same spend, so the trim explains little of the drop, and it saved $6.1M.</li>
+      <li><b>Where our analysis went wrong.</b> The plan treated Year 6 at $7 as proven and used Year 7's 0.9 elasticity in both directions. It didn't adjust for Store's lower price staying in place. Both assumptions pushed the forecast too high, so it missed by 4–8M units. For Q7, this is the second example of observational data limits: one price change per year, with competitors moving at the same time.</li>
+    </ul>
+
+    <h3>What went right</h3>
+    <ul class="facts-list">
+      <li><b>Production fit:</b> 30M new units plus 15.9M in stock covered all demand with no stockout. The 8.4M left over didn't reduce profit.</li>
+      <li><b>Blue still earned the most in the segment:</b> segment profit was $17.1M, vs Turbo $8.8M, Store $4.5M and Fresh −$0.1M. The price war eased, and every other brand's segment profit improved.</li>
+      <li><b>All four of our years beat Year 4's $37.8M.</b> Years 5–8 earned $202.7M, which is $51.5M more than four years at Year 4's rate. Cumulative profit ended at $278.1M, up from $75.4M.</li>
+    </ul>
+
+    <div class="callout"><b>Hindsight check.</b> If Year 7's 47.9M demand had held, staying at $6.25 with the 89% promotion would have earned about $52M, roughly $12M more than $7 did. That's a guess, since Turbo's move to $9 might have changed things too. Still, the Year 8 data says the cheaper price had become the better one once Store settled at $4.50.</div>
+
+    <h3>Lessons to carry into Q1–Q7</h3>
+    <ul class="facts-list">
+      <li><b>Price response depends on rivals' prices, not only on ours.</b> The gap to the cheapest competitor mattered more than Blue's own price. Track that gap before changing price.</li>
+      <li><b>Raising and cutting prices aren't mirror images.</b> One year's measured elasticity shouldn't be applied in the other direction.</li>
+      <li><b>Every yearly result mixes several changes.</b> Price, promotion and three competitors all moved each year, so no single cause can be isolated. This is the core limit of the data.</li>
+      <li><b>Base forecasts on the latest year and widen the range for competitor moves.</b> Our forecasts were too high three years running.</li>
+      <li><b>Running out cost more than overproducing.</b> Variable cost is charged only on units sold, so leftovers cost nothing. The Year 5 stockout gave away about 10M units of demand.</li>
+    </ul>
+  </section>
+
+    </div>
+  </div>
+
+  <div class="panel" role="tabpanel" id="panel-guide" aria-labelledby="tab-guide" data-panel="guide" hidden>
+  <!-- Overview -->
+  <div class="sub-h">
+    <div class="eyebrow">The whole plan</div>
+    <h2>Five phases, in this order</h2>
+  </div>
+  <nav class="overview" aria-label="Phases">
+    <a class="phase-tile" href="#p1" data-phase="p1"><span class="num">Phase 1</span><span class="name">Read the materials</span><span class="sub">Assignment, case, guide</span><span class="bar"><i></i></span></a>
+    <a class="phase-tile" href="#p2" data-phase="p2"><span class="num">Phase 2</span><span class="name">Study the data</span><span class="sub">Years 1–4 in Vision, no decisions yet</span><span class="bar"><i></i></span></a>
+    <a class="phase-tile" href="#p3" data-phase="p3"><span class="num">Phase 3</span><span class="name">Play Run 1</span><span class="sub">The same loop for Years 5, 6, 7 and 8</span><span class="bar"><i></i></span></a>
+    <a class="phase-tile optional" href="#p4" data-phase="p4"><span class="num">Phase 4</span><span class="name">Play Run 2</span><span class="sub">Use what Run 1 taught you</span><span class="bar"><i></i></span></a>
+    <a class="phase-tile" href="#p5" data-phase="p5"><span class="num">Phase 5</span><span class="name">Write and submit</span><span class="sub">Answer Q1–Q7 from your notes</span><span class="bar"><i></i></span></a>
+  </nav>
+  <div class="progress-line">
+    <span id="progressText">0 of 0 steps done</span>
+    <span>Ticks are saved in this browser only. <button class="reset" id="resetBtn" type="button">Clear all ticks</button></span>
+  </div>
+
+  <!-- Phase 1 -->
+  <section class="phase" id="p1">
+    <div class="phase-head">
+      <div class="eyebrow">Phase 1</div>
+      <h2>Read the materials</h2>
+      <p class="meta">About 20 minutes. Already summarized below under “Key numbers.”</p>
+    </div>
+    <ol class="steps" data-phase="p1">
+      <li class="step"><input type="checkbox" id="p1-1"><label for="p1-1"><span class="title"><span class="n">1.1</span>Read the assignment sheet</span>
+        <dl><dt>Means</dt><dd>Know what's graded: your best run's profit plus the written answers.</dd></dl></label></li>
+      <li class="step"><input type="checkbox" id="p1-2"><label for="p1-2"><span class="title"><span class="n">1.2</span>Read the case (4 pages)</span>
+        <dl><dt>Means</dt><dd>Background on Blue, Turbo, Fresh and the store brand, plus the cost of each formulation.</dd>
+        <dt>Take away</dt><dd>Blue is old, cheap and losing share. Pods and liquid appeal to younger, wealthier buyers but cost more to make.</dd></dl></label></li>
+      <li class="step"><input type="checkbox" id="p1-3"><label for="p1-3"><span class="title"><span class="n">1.3</span>Read the How-To-Play guide (19 slides)</span>
+        <dl><dt>Means</dt><dd>What each screen in Vision does and what each decision input means.</dd></dl></label></li>
+    </ol>
+  </section>
+
+  <!-- Phase 2 -->
+  <section class="phase" id="p2">
+    <div class="phase-head">
+      <div class="eyebrow">Phase 2</div>
+      <h2>Study the data before your first decision</h2>
+      <p class="meta">About 30–45 minutes. Look and take notes only. This is <b>descriptive</b> analytics: what already happened.</p>
+    </div>
+    <ol class="steps" data-phase="p2">
+      <li class="step"><input type="checkbox" id="p2-1"><label for="p2-1"><span class="title"><span class="n">2.1</span>Dashboard</span>
+        <dl><dt>Look for</dt><dd>Market share pie, profit by brand, and which US regions buy the most Blue.</dd>
+        <dt>Feeds</dt><dd><span class="qtag">Q1</span> descriptive example</dd></dl></label></li>
+      <li class="step"><input type="checkbox" id="p2-2"><label for="p2-2"><span class="title"><span class="n">2.2</span>Reports → Income Statement</span>
+        <dl><dt>Look for</dt><dd>Fixed costs never change ($87M). Variable costs are about 30% of revenue. “Other costs” is your trade spend plus media spend.</dd>
+        <dt>Feeds</dt><dd><span class="qtag">Q4</span> <span class="qtag">Q7</span></dd></dl></label></li>
+      <li class="step"><input type="checkbox" id="p2-3"><label for="p2-3"><span class="title"><span class="n">2.3</span>Reports → Production vs. Demand</span>
+        <dl><dt>Look for</dt><dd>Demand grew from about 25M to about 32M units by Year 4. This is your starting point for Year 5 demand.</dd>
+        <dt>Feeds</dt><dd><span class="qtag">Q3</span></dd></dl></label></li>
+      <li class="step"><input type="checkbox" id="p2-4"><label for="p2-4"><span class="title"><span class="n">2.4</span>Reports → Pricing</span>
+        <dl><dt>Look for</dt><dd>Blue at $7 is the second cheapest. Turbo $10, Fresh $8, Store $6.</dd>
+        <dt>Feeds</dt><dd><span class="qtag">Q4</span></dd></dl></label></li>
+      <li class="step"><input type="checkbox" id="p2-5"><label for="p2-5"><span class="title"><span class="n">2.5</span>Reports → Social Media</span>
+        <dl><dt>Look for</dt><dd>Is sentiment about Blue getting better or worse? What do the posts praise or complain about (smell, stains, “old” brand)?</dd>
+        <dt>Feeds</dt><dd><span class="qtag">Q6</span></dd></dl></label></li>
+      <li class="step"><input type="checkbox" id="p2-6"><label for="p2-6"><span class="title"><span class="n">2.6</span>Data Explorer: all 11 charts, with and without filters</span>
+        <dl><dt>Means</dt><dd>The most important screen. Filters split each chart by income, ethnicity, household size, region and age.</dd>
+        <dt>Look for</dt><dd>Which segment is large and growing, and what that segment wants: formulation, feature, store type, media and price. The “Data to decision” table below shows which chart answers which decision.</dd>
+        <dt>Feeds</dt><dd><span class="qtag">Q2</span> <span class="qtag">Q5</span> write down every filter you try</dd></dl></label></li>
+      <li class="step"><input type="checkbox" id="p2-7"><label for="p2-7"><span class="title"><span class="n">2.7</span>Geographic Demand</span>
+        <dl><dt>Look for</dt><dd>Demand per household by state. Use it to set the regional numbers in the Forecast Demand tool.</dd>
+        <dt>Feeds</dt><dd><span class="qtag">Q3</span></dd></dl></label></li>
+      <li class="step"><input type="checkbox" id="p2-8"><label for="p2-8"><span class="title"><span class="n">2.8</span>Write a one-paragraph strategy</span>
+        <dl><dt>Means</dt><dd>Who you will target, with which product, at what price, and through which stores and media. You'll paste a version of it into the Executive Summary box each year.</dd>
+        <dt>Feeds</dt><dd><span class="qtag">Q5</span> <span class="qtag">Q7</span></dd></dl></label></li>
+    </ol>
+  </section>
+
+  <!-- Phase 3 -->
+  <section class="phase" id="p3">
+    <div class="phase-head">
+      <div class="eyebrow">Phase 3</div>
+      <h2>Play Run 1: the yearly loop</h2>
+      <p class="meta">Repeat the same 8 steps for each year. Pick a year to track its ticks separately.</p>
+    </div>
+    <div class="years" role="group" aria-label="Year">
+      <span style="color:var(--muted)">Tracking:</span>
+      <button class="yr" type="button" data-year="5" aria-pressed="true">Year 5</button>
+      <button class="yr" type="button" data-year="6" aria-pressed="false">Year 6</button>
+      <button class="yr" type="button" data-year="7" aria-pressed="false">Year 7</button>
+      <button class="yr" type="button" data-year="8" aria-pressed="false">Year 8</button>
+    </div>
+    <ol class="steps" data-phase="p3" id="loop">
+      <li class="step"><input type="checkbox" data-loop="1" id="lp-1"><label for="lp-1"><span class="title"><span class="n">A</span>Review last year's results</span>
+        <dl><dt>Means</dt><dd>Dashboard, Income Statement and Production vs. Demand. Did you run out of product (you lost sales) or have units left over (inventory)? In Year 5, “last year” is the Year 4 history.</dd></dl></label></li>
+      <li class="step"><input type="checkbox" data-loop="2" id="lp-2"><label for="lp-2"><span class="title"><span class="n">B</span>Check social sentiment</span>
+        <dl><dt>Means</dt><dd>Did last year's changes move how people feel about Blue? Note one example post.</dd><dt>Feeds</dt><dd><span class="qtag">Q6</span></dd></dl></label></li>
+      <li class="step"><input type="checkbox" data-loop="3" id="lp-3"><label for="lp-3"><span class="title"><span class="n">C</span>Pick the target segment, formulation and feature</span>
+        <dl><dt>Means</dt><dd>Use Data Explorer filtered to your segment: Formulation Demand for powder, liquid or pods, and Brand Attribute Demand for odor elimination, cold water, scent or softness. Liquid adds 7% to variable cost and pods add 15%.</dd><dt>Feeds</dt><dd><span class="qtag">Q2</span> <span class="qtag">Q5</span></dd></dl></label></li>
+      <li class="step"><input type="checkbox" data-loop="4" id="lp-4"><label for="lp-4"><span class="title"><span class="n">D</span>Set the channel price</span>
+        <dl><dt>Means</dt><dd>The price per 100 loads. Check Price Point Demand for your segment. Price changes demand, so set it <b>before</b> you forecast.</dd><dt>Feeds</dt><dd><span class="qtag">Q4</span></dd></dl></label></li>
+      <li class="step"><input type="checkbox" data-loop="5" id="lp-5"><label for="lp-5"><span class="title"><span class="n">E</span>Split the trade channel and media budgets</span>
+        <dl><dt>Means</dt><dd>Trade channel: convenience, club, grocery or mass, from Trade Channel Demand. Media: print, TV, radio or digital, from Media Consumed. You may spend less than the budget, and every dollar you don't spend is profit, but demand may drop.</dd><dt>Feeds</dt><dd><span class="qtag">Q5</span> <span class="qtag">Q7</span></dd></dl></label></li>
+      <li class="step"><input type="checkbox" data-loop="6" id="lp-6"><label for="lp-6"><span class="title"><span class="n">F</span>Forecast demand, then type in units to produce</span>
+        <dl><dt>Means</dt><dd>In Forecast Demand, enter low, expected and high demand for each region (Northeast, Southeast, Central, West). The tool simulates the outcomes. Try production numbers until the average operating profit is highest. <b>Subtract any leftover inventory.</b> The tool doesn't fill in the number for you.</dd><dt>Feeds</dt><dd><span class="qtag">Q1</span> predictive + prescriptive <span class="qtag">Q3</span> <span class="qtag">Q4</span></dd></dl></label></li>
+      <li class="step"><input type="checkbox" data-loop="7" id="lp-7"><label for="lp-7"><span class="title"><span class="n">G</span>Write the Executive Summary and submit</span>
+        <dl><dt>Means</dt><dd>Select the target segment filters and write 3–4 sentences in the Strategic Plan Executive Summary box: who you target, why, and what the data showed.</dd></dl></label></li>
+      <li class="step"><input type="checkbox" data-loop="8" id="lp-8"><label for="lp-8"><span class="title"><span class="n">H</span>Screenshot the results and fill in the notes template</span>
+        <dl><dt>Means</dt><dd>Your answers come from these notes. Write them now while you remember why you made each choice.</dd><dt>Feeds</dt><dd>every question</dd></dl></label></li>
+    </ol>
+    <div class="callout"><b>Production rule of thumb.</b> One extra unit costs about $2.10 to make, and leftovers carry over to next year. One missing unit loses about $4.90 of margin at a $7 price. Running out costs more than overproducing, so aim at or a bit above the expected forecast, around the 70th percentile of the distribution. Aim lower in Year 8, since leftovers after the last year are wasted.</div>
+  </section>
+
+  <!-- Phase 4 -->
+  <section class="phase" id="p4">
+    <div class="phase-head">
+      <div class="eyebrow">Phase 4 · optional</div>
+      <h2>Play Run 2</h2>
+      <p class="meta">Only your best run is graded, so a second run can only help your score.</p>
+    </div>
+    <ol class="steps" data-phase="p4">
+      <li class="step"><input type="checkbox" id="p4-1"><label for="p4-1"><span class="title"><span class="n">4.1</span>List what worked and what didn't in Run 1</span>
+        <dl><dt>Means</dt><dd>Compare years: which change raised profit and which one hurt it?</dd><dt>Feeds</dt><dd><span class="qtag">Q7</span> how could you improve</dd></dl></label></li>
+      <li class="step"><input type="checkbox" id="p4-2"><label for="p4-2"><span class="title"><span class="n">4.2</span>Replay Years 5–8 with the same loop (A–H)</span>
+        <dl><dt>Means</dt><dd>Keep a separate set of notes labeled Run 2.</dd></dl></label></li>
+      <li class="step"><input type="checkbox" id="p4-3"><label for="p4-3"><span class="title"><span class="n">4.3</span>Write down the cumulative profit from both runs</span>
+        <dl><dt>Means</dt><dd>Report the higher one in Q6.</dd><dt>Feeds</dt><dd><span class="qtag">Q6</span></dd></dl></label></li>
+    </ol>
+  </section>
+
+  <!-- Phase 5 -->
+  <section class="phase" id="p5">
+    <div class="phase-head">
+      <div class="eyebrow">Phase 5</div>
+      <h2>Write and submit</h2>
+      <p class="meta">Answer each question from your notes. Q1 is required. Answering all seven is safer.</p>
+    </div>
+    <ol class="steps" data-phase="p5">
+      <li class="step"><input type="checkbox" id="p5-1"><label for="p5-1"><span class="title"><span class="n">5.1</span>Draft Q1 first</span>
+        <dl><dt>Means</dt><dd>One example each of descriptive, predictive and prescriptive analytics. Then say which type helped most and how it set a parameter.</dd></dl></label></li>
+      <li class="step"><input type="checkbox" id="p5-2"><label for="p5-2"><span class="title"><span class="n">5.2</span>Draft Q2–Q7</span>
+        <dl><dt>Means</dt><dd>See “What each question needs” below.</dd></dl></label></li>
+      <li class="step"><input type="checkbox" id="p5-3"><label for="p5-3"><span class="title"><span class="n">5.3</span>Save as Word or PDF and upload to Canvas before the deadline</span>
+        <dl><dt>Means</dt><dd>Upload only the answers, without notes or screenshots.</dd></dl></label></li>
+    </ol>
+  </section>
+
+  </div>
+
+  <div class="panel" role="tabpanel" id="panel-ref" aria-labelledby="tab-ref" data-panel="ref" hidden>
+  <!-- Case cheat sheet -->
+  <div class="sub-h anchor" id="case">
+    <div class="eyebrow">Reference · Case cheat sheet</div>
+    <h2>The case on one screen</h2>
+    <p class="lede">The details and numbers from the 4-page case worth citing in your answers. Rows marked “calculated” are math on the case's own numbers, not figures printed in the case.</p>
+  </div>
+
+  <h3>The situation</h3>
+  <ul class="facts-list">
+    <li><b>Company:</b> Kelsey-White (K-W), a US multinational that makes consumer packaged goods and sells mostly through brick-and-mortar retailers.</li>
+    <li><b>Brand:</b> Blue, K-W's main US laundry detergent. It comes as powder, liquid and pods.</li>
+    <li><b>Blue's problems:</b> its customers are getting older, its market share has drifted down for several years, and pod sales are slow. Some loyal customers think even liquid is “too modern.”</li>
+    <li><b>The good news:</b> Blue is still profitable, and the detergent market as a whole has grown steadily.</li>
+    <li><b>Image:</b> solid but unexciting. Some call it the “Ivory Soap of detergents.” Senior managers think Blue can be revitalized and are open to ideas from the brand team.</li>
+    <li><b>CEO Sheila James</b> joined four years ago. She believes in data-based decisions, started K-W Vision, and told Wall Street that K-W's detergent business depends on Blue.</li>
+    <li><b>K-W Vision:</b> combines retailer data, syndicated industry data, internal K-W data and competitor data from annual reports. It also runs Monte Carlo simulations to show how likely each forecast is. That is the Forecast Demand tool.</li>
+    <li><b>Rules of the game:</b> resources follow results. Brands that grow share and profit get more money for marketing and production, and brands that don't are “starved” of resources. In the simulation, your next year's budget depends on how you did.</li>
+    <li><b>What James expects from managers:</b> explain decisions simply and back them with data. Your yearly Executive Summary is where you do this.</li>
+  </ul>
+
+  <h3>The competitors</h3>
+  <div class="brands">
+    <div class="brand">
+      <h3>Turbo <small>44.1% · $10</small></h3>
+      <ul>
+        <li>The leader, with almost half the US market. Its message is more cleaning power.</li>
+        <li>Spends heavily on every channel, almost <b>35% on digital ads</b>, possibly the highest share in the industry.</li>
+        <li>K-W thinks Turbo focuses on <b>millennials</b>.</li>
+        <li>Biggest sales are at <b>large retailers</b> like Walmart and Target (mass). It's also the brand most often found in <b>small urban stores</b> (convenience).</li>
+        <li>Charges the highest price to the channel. It was first to sell liquid and pods and persuaded customers to pay more for them.</li>
+      </ul>
+    </div>
+    <div class="brand">
+      <h3>Fresh <small>26.3% · $8</small></h3>
+      <ul>
+        <li>Made by a European company. Its brand is about a fresh, clean <b>smell</b>.</li>
+        <li>Says it wants younger consumers, but its marketing doesn't look youth-oriented.</li>
+        <li>Heavy on <b>TV</b>, with a lot of daytime TV.</li>
+        <li>Strongest in <b>mid-sized grocery chains</b>.</li>
+        <li>Its price is below Turbo's and above Blue's. Most of its sales are <b>powder</b>.</li>
+      </ul>
+    </div>
+    <div class="brand">
+      <h3>Store brands <small>18.6% · $6</small></h3>
+      <ul>
+        <li>Generic store brands that compete mainly on <b>price</b>.</li>
+        <li>No promotion. Sold in all stores. Seen as affordable.</li>
+        <li>K-W makes some store-brand detergent but doesn't advertise that or help stores build those brands.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Price moves, Years 1–4</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Price per 100 loads</th><th class="num">Year 1</th><th class="num">Year 2</th><th class="num">Year 3</th><th class="num">Year 4</th></tr></thead>
+      <tbody>
+        <tr><td>Turbo</td><td class="num">$9</td><td class="num">$9</td><td class="num">$10</td><td class="num">$10</td></tr>
+        <tr><td>Fresh</td><td class="num">$8</td><td class="num">$8</td><td class="num">$8</td><td class="num">$8</td></tr>
+        <tr><td class="blue">Blue</td><td class="num">$7</td><td class="num">$7</td><td class="num">$7</td><td class="num">$7</td></tr>
+        <tr><td>Store</td><td class="num">$5</td><td class="num">$5</td><td class="num">$5</td><td class="num">$6</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="src">Year 4 prices are from the case's Exhibit 3. The earlier years are read off the Pricing chart in the How-To-Play guide, so check them in Reports → Pricing. The store brand raised its price to $6 in Year 4, so Blue is now only $1 above it.</p>
+
+  <h3>Numbers calculated from Exhibit 2</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Metric</th><th class="num">Value</th><th>How it's calculated</th></tr></thead>
+      <tbody>
+        <tr><td>Units sold in Year 4</td><td class="num">≈ 32.2M</td><td>$225.3M revenue ÷ $7</td></tr>
+        <tr><td>Variable cost per unit (powder)</td><td class="num">≈ $2.10</td><td>$67.6M ÷ 32.2M units</td></tr>
+        <tr><td>… with liquid (+7%)</td><td class="num">≈ $2.25</td><td>$2.10 × 1.07</td></tr>
+        <tr><td>… with pods (+15%)</td><td class="num">≈ $2.42</td><td>$2.10 × 1.15</td></tr>
+        <tr><td>Profit on each unit before fixed and promo costs, at $7</td><td class="num">≈ $4.90</td><td>$7 − $2.10 (liquid ≈ $4.75, pods ≈ $4.58)</td></tr>
+        <tr><td>Variable cost as % of revenue</td><td class="num">30.0%</td><td>The same in every year, Years 1–4</td></tr>
+        <tr><td>Operating margin, Year 4</td><td class="num">16.8%</td><td>$37.8M ÷ $225.3M</td></tr>
+        <tr><td>Revenue growth, Year 3 → Year 4</td><td class="num">+14.5%</td><td>$225.3M ÷ $196.7M</td></tr>
+        <tr><td>Revenue growth, Year 1 → Year 4</td><td class="num">+26.4%</td><td>$225.3M ÷ $178.2M</td></tr>
+        <tr><td>Operating profit, Year 1 → Year 4</td><td class="num">4.8×</td><td>$7.8M → $37.8M</td></tr>
+        <tr><td>Break-even volume at $7</td><td class="num">≈ 24.5M units</td><td>($87M fixed + $32.9M promo) ÷ $4.90</td></tr>
+        <tr><td>Promo budget, Year 5 vs. Year 4 spend</td><td class="num">+$4.7M</td><td>$25.1M trade + $12.5M media = $37.6M vs. $32.9M</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Gaps the case points to</h3>
+  <ul class="facts-list">
+    <li><b>Price room:</b> every brand except the store brand charges more than Blue.</li>
+    <li><b>Grocery and TV</b> belong to Fresh, and <b>mass, convenience and digital</b> belong to Turbo. Look in Trade Channel Demand and Media Consumed for a channel neither one dominates.</li>
+    <li><b>Younger customers:</b> Turbo targets them, and Fresh says it wants them but doesn't market to them. If Blue goes after younger buyers, liquid and pods fit that group, but they cost more and Blue's loyal customers may resist.</li>
+    <li><b>Older and lower-income customers</b> buy powder, Blue's cheapest formulation to make.</li>
+  </ul>
+  <p class="src">These are ideas to test against Data Explorer, not answers the case gives.</p>
+
+  <!-- Reference -->
+  <div class="sub-h">
+    <div class="eyebrow">Reference</div>
+    <h2>Exhibits from the case</h2>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Year 4</th><th>Blue</th><th>Turbo</th><th>Fresh</th><th>Store</th></tr></thead>
+      <tbody>
+        <tr><td>Market share</td><td class="blue">11.0%</td><td>44.1%</td><td>26.3%</td><td>18.6%</td></tr>
+        <tr><td>Price per 100 loads</td><td class="blue">$7</td><td>$10</td><td>$8</td><td>$6</td></tr>
+        <tr><td>Promotion</td><td>Average, all channels</td><td>Heavy, about 35% digital</td><td>Heavy, mostly TV</td><td>None</td></tr>
+        <tr><td>Strongest stores</td><td>All stores</td><td>Mass, convenience</td><td>Grocery</td><td>All stores</td></tr>
+        <tr><td>Image</td><td>Traditional</td><td>Innovative</td><td>Old-fashioned</td><td>Affordable</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Blue income statement ($M)</th><th class="num">Year 1</th><th class="num">Year 2</th><th class="num">Year 3</th><th class="num">Year 4</th></tr></thead>
+      <tbody>
+        <tr><td>Revenue</td><td class="num">178.2</td><td class="num">179.7</td><td class="num">196.7</td><td class="num">225.3</td></tr>
+        <tr><td>Variable costs</td><td class="num">53.5</td><td class="num">53.9</td><td class="num">59.0</td><td class="num">67.6</td></tr>
+        <tr><td>Fixed costs</td><td class="num">87.0</td><td class="num">87.0</td><td class="num">87.0</td><td class="num">87.0</td></tr>
+        <tr><td>Other costs (trade + media)</td><td class="num">30.0</td><td class="num">29.7</td><td class="num">30.0</td><td class="num">32.9</td></tr>
+        <tr><td><b>Operating profit</b></td><td class="num">7.8</td><td class="num">9.1</td><td class="num">20.7</td><td class="num"><b>37.8</b></td></tr>
+        <tr><td>Cumulative profit</td><td class="num">7.8</td><td class="num">16.9</td><td class="num">37.6</td><td class="num">75.4</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Formulation</th><th>Variable cost</th><th>Customers see it as</th><th>Main buyers</th></tr></thead>
+      <tbody>
+        <tr><td>Powder</td><td>No change</td><td>Classic, dependable, affordable</td><td>Lower income, older</td></tr>
+        <tr><td>Liquid</td><td>+7%</td><td>Standard, easy, used by everyone</td><td>Low to average income, middle-aged</td></tr>
+        <tr><td>Pods</td><td>+15%</td><td>Modern, convenient, premium</td><td>Wealthier, younger</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sub-h">
+    <h2>Data to decision</h2>
+    <p class="lede">Which Vision screen answers each decision on the Make Decisions page.</p>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Decision</th><th>Where to look</th><th>Year 5 starting point</th></tr></thead>
+      <tbody>
+        <tr><td>Units to produce</td><td>Production vs. Demand, Forecast Demand tool, Geographic Demand</td><td>About 32M units in Year 4, trending up</td></tr>
+        <tr><td>Channel price</td><td>Pricing report, Price Point Demand</td><td>$7</td></tr>
+        <tr><td>Formulation</td><td>Formulation Demand, filtered by age and income</td><td>Powder, liquid or pods</td></tr>
+        <tr><td>Product feature</td><td>Brand Attribute Demand</td><td>Odor elimination, cold water, scent or softness</td></tr>
+        <tr><td>Trade channel spend</td><td>Trade Channel Demand</td><td>$25.1M budget</td></tr>
+        <tr><td>Media spend</td><td>Media Consumed, filtered by your segment</td><td>$12.5M budget</td></tr>
+        <tr><td>Target segment</td><td>Households, Brand Demand, each filter</td><td>Income, ethnicity, household size, region, age</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sub-h">
+    <h2>What the terms mean</h2>
+  </div>
+  <div class="glossary">
+    <div class="term"><b>Units to produce</b><span>How much Blue you make this year, in millions of units.</span></div>
+    <div class="term"><b>Channel price</b><span>What retailers pay per unit (100 loads). Not the shelf price.</span></div>
+    <div class="term"><b>Sales</b><span>The smaller of demand and (production + inventory). You can't sell what you didn't make.</span></div>
+    <div class="term"><b>Inventory</b><span>Units made but not sold. They carry over and get sold next year.</span></div>
+    <div class="term"><b>Trade channel spend</b><span>Promotion money paid to store types: convenience, club, grocery, mass.</span></div>
+    <div class="term"><b>Media spend</b><span>Advertising money: print, TV, radio, digital ads.</span></div>
+    <div class="term"><b>Target segment</b><span>The customer group you aim at. You state it to your manager each year.</span></div>
+    <div class="term"><b>Cumulative profit</b><span>The total of operating profit across all years. This is your score.</span></div>
+    <div class="term"><b>Descriptive analytics</b><span>What happened. Example: the Years 1–4 income statement.</span></div>
+    <div class="term"><b>Predictive analytics</b><span>What will likely happen. Example: the Forecast Demand ranges and distribution.</span></div>
+    <div class="term"><b>Prescriptive analytics</b><span>What you should do. Example: picking the production number that gives the highest average profit.</span></div>
+    <div class="term"><b>Data filter</b><span>Narrowing a chart to one group, such as age under 35 or income $60K and over.</span></div>
+  </div>
+
+  <div class="sub-h">
+    <h2>Notes template for each year</h2>
+    <p class="lede">Copy it once per year, per run.</p>
+  </div>
+  <div class="template">
+    <button class="copy" id="copyBtn" type="button">Copy</button>
+<pre id="tpl">Run __ · Year __
+Decisions
+  Units to produce: ____    Price: $____
+  Formulation: ____         Feature: ____
+  Trade:  Conv __ / Club __ / Grocery __ / Mass __   (total $__ of $__)
+  Media:  Print __ / TV __ / Radio __ / Digital __   (total $__ of $__)
+  Segment: income __ / ethnicity __ / household __ / region __ / age __
+Why (data + filters I used):
+  -
+Forecast: low __ / expected __ / high __
+Results
+  Demand __ | Sales __ | Leftover inventory __
+  Revenue __ | Profit __ | Cumulative __ | Share __%
+Social sentiment:
+  -
+Next year I will change:
+  -</pre>
+  </div>
+
+  <div class="sub-h">
+    <h2>What each question needs</h2>
+    <p class="lede">Collect these as you play, and Phase 5 becomes copying from your notes.</p>
+  </div>
+  <ul class="qlist">
+    <li><span class="qn">Q1</span><div>Descriptive, predictive and prescriptive analytics: one example each, which one helped most, and how it set a parameter.<span class="req">required</span><div class="need">Needs: step 2.2 (descriptive), loop step F (predictive + prescriptive)</div></div></li>
+    <li><span class="qn">Q2</span><div>Which data filters did you use, and did they change your approach?<div class="need">Needs: the filters you noted in steps 2.6 and C</div></div></li>
+    <li><span class="qn">Q3</span><div>How did you determine demand? Was working with a range hard? Would a single number help or hurt?<div class="need">Needs: forecast low/expected/high compared with actual demand each year</div></div></li>
+    <li><span class="qn">Q4</span><div>Your best method for setting units and price.<div class="need">Needs: loop steps D and F, plus leftover inventory and stockouts each year</div></div></li>
+    <li><span class="qn">Q5</span><div>What data drove formulation, features, trade spend, media spend and segment.<div class="need">Needs: loop steps C and E and the Data Explorer charts you used</div></div></li>
+    <li><span class="qn">Q6</span><div>How social sentiment affected your decisions, how companies like P&amp;G should use social data, and your best cumulative profit.<div class="need">Needs: loop step B each year and the best cumulative profit (step 4.3)</div></div></li>
+    <li><span class="qn">Q7</span><div>Strategies that raised profit, and how you would improve.<div class="need">Needs: the “next year I will change” lines and the Run 1 vs. Run 2 comparison</div></div></li>
+  </ul>
+
+  </div>
+
+</div>
+
+<script>
+(function () {
+  var KEY = "blue-playbook-tab";
+  var tabs = document.querySelectorAll(".tab"), pills = document.querySelectorAll(".pill");
+  function store(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
+  function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function showSub(k) {
+    pills.forEach(function (p) { p.setAttribute("aria-pressed", String(p.dataset.sub === k)); });
+    document.querySelectorAll(".subpanel").forEach(function (sp) { sp.hidden = sp.dataset.subpanel !== k; });
+  }
+  function showTab(k) {
+    tabs.forEach(function (t) { t.setAttribute("aria-selected", String(t.dataset.tab === k)); t.tabIndex = t.dataset.tab === k ? 0 : -1; });
+    document.querySelectorAll(".panel").forEach(function (p) { p.hidden = p.dataset.panel !== k; });
+    if (k === "run1" && !document.querySelector('.pill[aria-pressed="true"]')) showSub("log");
+  }
+  function reveal(id, scroll) {
+    var el = id && document.getElementById(id);
+    if (!el) return false;
+    var panel = el.closest(".panel"), sub = el.closest(".subpanel");
+    if (!panel) return false;
+    showTab(panel.dataset.panel);
+    if (sub) showSub(sub.dataset.subpanel);
+    if (scroll) {
+      var atTop = el === panel || el === panel.querySelector("section") || (sub && el === sub.querySelector("section"));
+      if (atTop) window.scrollTo(0, 0); else el.scrollIntoView({ block: "start" });
+    }
+    store(id);
+    return true;
+  }
+  tabs.forEach(function (t) {
+    t.addEventListener("click", function () { var id = "panel-" + t.dataset.tab; history.replaceState(null, "", "#" + id); reveal(id, true); });
+    t.addEventListener("keydown", function (e) {
+      var list = Array.prototype.slice.call(tabs), i = list.indexOf(t);
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        var n = list[(i + (e.key === "ArrowRight" ? 1 : list.length - 1)) % list.length];
+        n.focus(); n.click(); e.preventDefault();
+      }
+    });
+  });
+  pills.forEach(function (p) {
+    p.addEventListener("click", function () {
+      var sec = document.querySelector('.subpanel[data-subpanel="' + p.dataset.sub + '"] section, .subpanel[data-subpanel="' + p.dataset.sub + '"] [id]');
+      var id = sec && sec.id ? sec.id : "panel-run1";
+      history.replaceState(null, "", "#" + id); showSub(p.dataset.sub); store(id); window.scrollTo(0, 0);
+    });
+  });
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    var id = a.getAttribute("href").slice(1);
+    if (reveal(id, true)) { e.preventDefault(); history.replaceState(null, "", "#" + id); }
+  });
+  window.addEventListener("hashchange", function () { reveal(location.hash.slice(1), true); });
+  if (!reveal(location.hash.slice(1), true) && !reveal(stored(), false)) showTab("summary");
+})();
+</script>
+<script>
+(function () {
+  var KEY = "blue-playbook-v1";
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { state = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  var year = "5";
+  var yearBtns = document.querySelectorAll(".yr");
+  var loopBoxes = document.querySelectorAll("#loop input[data-loop]");
+  var staticBoxes = document.querySelectorAll(".steps input:not([data-loop])");
+
+  function loopKey(y, i) { return "y" + y + "-" + i; }
+
+  function paintStep(box) { box.closest(".step").classList.toggle("checked", box.checked); }
+
+  function loadLoop() {
+    loopBoxes.forEach(function (b) { b.checked = !!state[loopKey(year, b.dataset.loop)]; paintStep(b); });
+    yearBtns.forEach(function (btn) {
+      btn.setAttribute("aria-pressed", btn.dataset.year === year ? "true" : "false");
+      var all = true;
+      for (var i = 1; i <= 8; i++) if (!state[loopKey(btn.dataset.year, i)]) all = false;
+      btn.classList.toggle("yr-done", all);
+    });
+  }
+
+  function update() {
+    var total = 0, done = 0;
+    document.querySelectorAll(".phase-tile").forEach(function (tile) {
+      var p = tile.dataset.phase, t = 0, d = 0;
+      if (p === "p3") {
+        ["5","6","7","8"].forEach(function (y) { for (var i = 1; i <= 8; i++) { t++; if (state[loopKey(y, i)]) d++; } });
+      } else {
+        document.querySelectorAll('.steps[data-phase="' + p + '"] input').forEach(function (b) { t++; if (b.checked) d++; });
+      }
+      if (p !== "p4") { total += t; done += d; }
+      tile.querySelector(".bar i").style.width = (t ? (d / t * 100) : 0) + "%";
+      tile.classList.toggle("complete", t > 0 && d === t);
+    });
+    document.getElementById("progressText").textContent = done + " of " + total + " required steps done (Run 1 counts each year's loop)";
+  }
+
+  staticBoxes.forEach(function (b) {
+    b.checked = !!state[b.id]; paintStep(b);
+    b.addEventListener("change", function () { state[b.id] = b.checked; save(); paintStep(b); update(); });
+  });
+  loopBoxes.forEach(function (b) {
+    b.addEventListener("change", function () { state[loopKey(year, b.dataset.loop)] = b.checked; save(); paintStep(b); loadLoop(); update(); });
+  });
+  yearBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () { year = btn.dataset.year; loadLoop(); });
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", function () {
+    var btn = this;
+    if (btn.dataset.armed) {
+      state = {}; save(); delete btn.dataset.armed; btn.textContent = "Clear all ticks";
+      staticBoxes.forEach(function (b) { b.checked = false; paintStep(b); });
+      loadLoop(); update();
+    } else {
+      btn.dataset.armed = "1"; btn.textContent = "Click again to clear";
+      setTimeout(function () { delete btn.dataset.armed; btn.textContent = "Clear all ticks"; }, 3000);
+    }
+  });
+
+  document.getElementById("copyBtn").addEventListener("click", function () {
+    var btn = this, text = document.getElementById("tpl").textContent;
+    function done(msg) { btn.textContent = msg; setTimeout(function () { btn.textContent = "Copy"; }, 1600); }
+    function fallback() {
+      var r = document.createRange(); r.selectNodeContents(document.getElementById("tpl"));
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); done("Selected, press Ctrl/Cmd+C");
+    }
+    try { navigator.clipboard.writeText(text).then(function () { done("Copied"); }, fallback); } catch (e) { fallback(); }
+  });
+
+  document.querySelectorAll("[data-copy]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var el = document.getElementById(btn.dataset.copy), text = el.textContent;
+      function done(msg) { btn.textContent = msg; setTimeout(function () { btn.textContent = "Copy"; }, 1600); }
+      function fallback() {
+        var r = document.createRange(); r.selectNodeContents(el);
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); done("Selected");
+      }
+      try { navigator.clipboard.writeText(text).then(function () { done("Copied"); }, fallback); } catch (e) { fallback(); }
+    });
+  });
+
+  loadLoop(); update();
+})();
+</script>
+<script>
+(function () {
+  var C = 2.415, FIX = 87, TGT = 67.0, LO = 1.4, HI = 2.2;
+  var g = function (id) { return document.getElementById(id); };
+  var P = g("labP"), E = g("labE"), PR = g("labPromo"), B = g("labBase"), svg = g("labChart"), tip = g("labTip"), wrap = g("labChartWrap");
+  if (!P || !svg) return;
+  var shape = "lin";
+  var W = 600, H = 260, ml = 52, mr = 14, mt = 12, mb = 30, pw = W - ml - mr, ph = H - mt - mb;
+  function dem(p, e, base) { return shape === "lin" ? base * Math.max(0, 1 + e * (7 - p) / 7) : base * Math.pow(p / 7, -e); }
+  function prof(p, e, base, promo) { return dem(p, e, base) * (p - C) - FIX - promo; }
+  function m(v) { return (v < 0 ? "−$" : "$") + Math.abs(v).toFixed(1) + "M"; }
+  function st() { return { p: +P.value, e: +E.value, promo: +PR.value, base: +B.value }; }
+  var NS = "http://www.w3.org/2000/svg";
+  function el(n, a) { var x = document.createElementNS(NS, n); for (var k in a) x.setAttribute(k, a[k]); return x; }
+  var xs = function (p) { return ml + (p - 5) / 2 * pw; };
+  var yMin, yMax, ys;
+  function draw() {
+    var s = st(), pts = [];
+    for (var p = 5; p <= 7.0001; p += 0.05) pts.push(+p.toFixed(2));
+    var cur = pts.map(function (p) { return prof(p, s.e, s.base, s.promo); });
+    var lo = pts.map(function (p) { return prof(p, LO, s.base, s.promo); });
+    var hi = pts.map(function (p) { return prof(p, HI, s.base, s.promo); });
+    var all = cur.concat(lo, hi, [TGT, 0]);
+    yMin = Math.floor(Math.min.apply(null, all) / 20) * 20; yMax = Math.ceil(Math.max.apply(null, all) / 20) * 20;
+    var step = (yMax - yMin) > 160 ? 40 : 20;
+    ys = function (v) { return mt + (yMax - v) / (yMax - yMin) * ph; };
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    for (var v = yMin; v <= yMax; v += step) {
+      svg.appendChild(el("line", { x1: ml, x2: W - mr, y1: ys(v), y2: ys(v), class: v === 0 ? "zero" : "grid" }));
+      var t = el("text", { x: ml - 8, y: ys(v) + 4, "text-anchor": "end", class: "axis-t" }); t.textContent = (v < 0 ? "−$" : "$") + Math.abs(v) + "M"; svg.appendChild(t);
+    }
+    [5, 5.5, 6, 6.5, 7].forEach(function (p) { var t = el("text", { x: xs(p), y: H - 8, "text-anchor": "middle", class: "axis-t" }); t.textContent = "$" + p.toFixed(2); svg.appendChild(t); });
+    var band = pts.map(function (p, i) { return xs(p) + "," + ys(Math.max(lo[i], hi[i])); }).concat(pts.slice().reverse().map(function (p, j) { var i = pts.length - 1 - j; return xs(p) + "," + ys(Math.min(lo[i], hi[i])); }));
+    svg.appendChild(el("polygon", { points: band.join(" "), class: "band" }));
+    svg.appendChild(el("line", { x1: ml, x2: W - mr, y1: ys(TGT), y2: ys(TGT), class: "ref" }));
+    svg.appendChild(el("polyline", { points: pts.map(function (p, i) { return xs(p) + "," + ys(cur[i]); }).join(" "), class: "line" }));
+    svg.appendChild(el("circle", { cx: xs(s.p), cy: ys(prof(s.p, s.e, s.base, s.promo)), r: 5, class: "dot" }));
+    hair = el("line", { y1: mt, y2: mt + ph, class: "hair", visibility: "hidden" }); svg.appendChild(hair);
+    hdot = el("circle", { r: 4.5, class: "hdot", visibility: "hidden" }); svg.appendChild(hdot);
+    var hit = el("rect", { x: ml, y: mt, width: pw, height: ph, fill: "transparent", style: "cursor:crosshair" }); svg.appendChild(hit);
+    hit.addEventListener("mousemove", hover); hit.addEventListener("mouseleave", unhover); hit.addEventListener("click", pick);
+  }
+  var hair, hdot;
+  function priceAt(evt) { var r = svg.getBoundingClientRect(); var x = (evt.clientX - r.left) / r.width * W; return Math.min(7, Math.max(5, Math.round(((x - ml) / pw * 2 + 5) * 20) / 20)); }
+  function hover(evt) {
+    var s = st(), p = priceAt(evt), q = dem(p, s.e, s.base), pr = prof(p, s.e, s.base, s.promo);
+    hair.setAttribute("x1", xs(p)); hair.setAttribute("x2", xs(p)); hair.setAttribute("visibility", "visible");
+    hdot.setAttribute("cx", xs(p)); hdot.setAttribute("cy", ys(pr)); hdot.setAttribute("visibility", "visible");
+    tip.innerHTML = "<b>$" + p.toFixed(2) + "</b> · demand " + q.toFixed(1) + "M · profit <b>" + m(pr) + "</b>";
+    tip.hidden = false;
+    var r = svg.getBoundingClientRect(), px = xs(p) / W * r.width, tw = tip.offsetWidth;
+    tip.style.left = Math.min(Math.max(0, px - tw / 2), r.width - tw) + "px";
+  }
+  function unhover() { hair.setAttribute("visibility", "hidden"); hdot.setAttribute("visibility", "hidden"); tip.hidden = true; }
+  function pick(evt) { P.value = priceAt(evt); update(); }
+  function update() {
+    var s = st(), q = dem(s.p, s.e, s.base), pr = prof(s.p, s.e, s.base, s.promo), need = (FIX + s.promo + TGT) / (s.p - C);
+    g("labPOut").textContent = "$" + s.p.toFixed(2); g("labEOut").textContent = s.e.toFixed(1);
+    g("labPromoOut").textContent = s.promo.toFixed(1); g("labBaseOut").textContent = s.base.toFixed(1);
+    g("labDem").textContent = q.toFixed(1) + "M";
+    g("labDemSub").textContent = ((q / s.base - 1) * 100 >= 0 ? "+" : "") + ((q / s.base - 1) * 100).toFixed(0) + "% vs at $7";
+    g("labProf").textContent = m(pr);
+    var d = pr - TGT; g("labProfSub").innerHTML = '<span class="' + (d >= 0 ? "up" : "down") + '">' + (d >= 0 ? "+" : "−") + "$" + Math.abs(d).toFixed(1) + "M</span> vs Year 6";
+    g("labNeed").textContent = need.toFixed(1) + "M";
+    g("labNeedSub").textContent = "$" + (s.p - C).toFixed(2) + " profit per unit";
+    draw();
+  }
+  [P, E, PR, B].forEach(function (x) { x.addEventListener("input", update); });
+  document.querySelectorAll(".lab-seg button").forEach(function (b) {
+    b.addEventListener("click", function () { shape = b.dataset.shape; document.querySelectorAll(".lab-seg button").forEach(function (o) { o.classList.toggle("on", o === b); }); update(); });
+  });
+  update();
+})();
+</script>
+<script>
+(function () {
+  var WIDE = ["why", "examples", "can we act on it?"];
+  document.querySelectorAll("table").forEach(function (t) {
+    var heads = Array.prototype.map.call(t.querySelectorAll("thead th"), function (th) { return th.textContent.trim(); });
+    var wideIdx = heads.map(function (h) { return WIDE.indexOf(h.toLowerCase()) >= 0; });
+    if (!wideIdx.some(Boolean) || heads.length < 3) return;
+    var vals = heads.length - 1 - wideIdx.filter(Boolean).length;
+    t.classList.add("stack"); t.style.setProperty("--vals", Math.max(1, vals));
+    t.querySelectorAll("tbody tr").forEach(function (tr) {
+      var col = 0;
+      Array.prototype.forEach.call(tr.children, function (td, i) {
+        var span = +td.getAttribute("colspan") || 1;
+        if (i === 0) td.classList.add("lead");
+        if (wideIdx[col]) td.classList.add("wide");
+        else if (span > 1) td.style.gridColumn = "span " + span;
+        td.setAttribute("data-label", heads.slice(col, col + span).join(" / "));
+        col += span;
+      });
+    });
+  });
+})();
+</script>
+
+</body></html>

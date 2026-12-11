@@ -1,0 +1,436 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!-- site-bar:start -->
+<style>
+#site-bar{all:initial;display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline;box-sizing:border-box;width:100%;position:relative;z-index:60;
+ font:450 13px/1.4 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#5b6776;background:#fff;border-bottom:1px solid #e5e7eb;
+ padding:7px max(16px,env(safe-area-inset-right,0px)) 7px max(16px,env(safe-area-inset-left,0px))}
+#site-bar a{all:unset;cursor:pointer;color:#5b6776}
+#site-bar a:hover{color:#0068c9;text-decoration:underline}
+#site-bar a:focus-visible{outline:2px solid #0068c9;outline-offset:2px;border-radius:2px}
+#site-bar b{all:unset;color:#111;font-weight:600}
+#site-bar i{all:unset;color:#b0b7c3}
+@media (prefers-color-scheme:dark){#site-bar{color:#9aa5b4;background:#111;border-bottom-color:#2a2f36}#site-bar a{color:#9aa5b4}#site-bar a:hover{color:#6cb6ff}#site-bar b{color:#f3f4f6}#site-bar i{color:#4b5563}}
+</style>
+<nav id="site-bar" aria-label="Site"><a href="/">Mikhail Orlov</a> <i>/</i> <a href="/projects#course-tools">Projects</a> <i>/</i> <span>BANA 273</span> <i>/</i> <b>Hotel Cancellations Project Quiz</b></nav>
+<!-- site-bar:end -->
+
+
+
+
+<title>Hotel Cancellations Project Quiz · BANA 273 – Mikhail Orlov</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one centered practice column — section chips, a single question card, a running score strip. */
+:root{
+  --bg:#f6f8f8; --surface:#ffffff; --fg:#14201f; --muted:#5b6b69; --line:#dbe3e2;
+  --teal:#0f7c74; --teal-soft:#e2f3f1; --red:#c23b32; --red-soft:#fbe9e7; --amber:#9a6a00; --amber-soft:#fbf1da;
+  --chip:#eef2f2;
+  --f-display:"Sora","Segoe UI",system-ui,sans-serif;
+  --f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1514; --surface:#171f1e; --fg:#e6eeed; --muted:#93a4a2; --line:#2a3634;
+  --teal:#3fc1b5; --teal-soft:#123230; --red:#ef7469; --red-soft:#3a1b18; --amber:#e0b04a; --amber-soft:#342812;
+  --chip:#1e2827; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1514; --surface:#171f1e; --fg:#e6eeed; --muted:#93a4a2; --line:#2a3634;
+  --teal:#3fc1b5; --teal-soft:#123230; --red:#ef7469; --red-soft:#3a1b18; --amber:#e0b04a; --amber-soft:#342812;
+  --chip:#1e2827; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 48px}
+.wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+header h1{font-family:var(--f-display);font-weight:700;font-size:clamp(1.6rem,4.5vw,2.1rem);line-height:1.15;margin:0 0 6px;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:62ch}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.82rem;color:var(--muted);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 .85rem var(--f-body);border:1px solid var(--line);background:var(--chip);color:var(--fg);padding:6px 12px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.chip .n{font-family:var(--f-mono);font-size:.75rem;opacity:.7;margin-left:4px}
+.strip{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:.9rem;color:var(--muted)}
+.bar{flex:1 1 180px;height:6px;background:var(--line);border-radius:3px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.bar .ok{background:var(--teal)} .bar .no{background:var(--red)}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;color:var(--fg)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:18px}
+.meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.type{font-family:var(--f-mono);letter-spacing:.02em}
+.q{font-family:var(--f-display);font-weight:600;font-size:1.25rem;line-height:1.35;margin:0;text-wrap:balance}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{text-align:left;font:inherit;color:var(--fg);background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;display:flex;gap:12px;align-items:flex-start}
+.opt:hover:not(:disabled){border-color:var(--muted)}
+.opt .k{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);padding-top:2px;min-width:1.2em}
+.opt.right{border-color:var(--teal);background:var(--teal-soft)}
+.opt.wrong{border-color:var(--red);background:var(--red-soft)}
+.opt:disabled{cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input[type=text],select{font:500 1rem var(--f-mono);color:var(--fg);background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px}
+input[type=text]{width:14ch}
+select{font-family:var(--f-body);max-width:100%}
+.unit{color:var(--muted)}
+.match{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px 14px;align-items:center}
+.match label{font-weight:600}
+.match .res{grid-column:1/-1;font-size:.85rem;margin-top:-6px}
+@media (max-width:520px){.match{grid-template-columns:1fr}.match .res{margin-top:-4px}}
+.btn{font:600 .95rem var(--f-body);border-radius:10px;padding:10px 18px;cursor:pointer;border:1.5px solid var(--fg);background:var(--fg);color:var(--bg)}
+.btn.ghost{background:transparent;color:var(--fg);border-color:var(--line)}
+.btn.good{background:var(--teal);border-color:var(--teal);color:var(--bg)}
+.btn.bad{background:transparent;border-color:var(--red);color:var(--red)}
+.btn:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.fb{border-radius:10px;padding:14px 16px;font-size:.95rem}
+.fb.ok{background:var(--teal-soft)} .fb.no{background:var(--red-soft)} .fb.oral{background:var(--amber-soft)}
+.fb strong{display:block;margin-bottom:4px}
+.fb ul{margin:6px 0 0;padding-left:1.2em}
+.fb .note{display:block;margin-top:8px;font-size:.82rem;color:var(--muted)}
+textarea{width:100%;min-height:90px;font:inherit;color:var(--fg);background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;resize:vertical}
+.nav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.done h2{font-family:var(--f-display);margin:0;font-size:1.5rem}
+.big{font-family:var(--f-mono);font-size:2.6rem;font-weight:500;line-height:1}
+.missed{margin:0;padding-left:1.2em;color:var(--muted)}
+.missed li{margin-bottom:4px}
+.foot{font-size:.82rem;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.card{animation:in .18s ease-out}@keyframes in{from{transform:translateY(4px)}to{transform:none}}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Hotel Cancellations Project Quiz</h1>
+    <p>BANA 273 term project. Drill the numbers, the leakage story, the model trade-off, the €379k case and your Q&amp;A answers. Pick a section or run them all.</p>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--teal)"></i>Correct</span>
+      <span><i class="dot" style="background:var(--red)"></i>Missed</span>
+      <span><i class="dot" style="background:var(--amber)"></i>Say-it-aloud (you grade yourself)</span>
+    </div>
+  </header>
+
+  <div class="chips" id="chips" role="group" aria-label="Sections"></div>
+
+  <div class="strip">
+    <span>Question <span class="num" id="pos">1</span> of <span class="num" id="tot">0</span></span>
+    <div class="bar" aria-hidden="true"><i class="ok" id="barOk"></i><i class="no" id="barNo"></i></div>
+    <span>Score <span class="num" id="score">0/0</span></span>
+  </div>
+
+  <main id="stage"></main>
+
+  <div class="row">
+    <button class="btn ghost" id="shuffle" type="button">Shuffle order</button>
+    <button class="btn ghost" id="restart" type="button">Start over</button>
+  </div>
+  <p class="foot">Tip: press 1–4 to choose an option and Enter to go on. Your place is saved in this browser only.</p>
+</div>
+
+<script>
+const SECTIONS = {
+  numbers:  "Key numbers",
+  data:     "Data & leakage",
+  models:   "Models & metrics",
+  business: "Business case",
+  qa:       "Q&A out loud",
+  logistics:"Presentation day"
+};
+
+const Q = [
+ // ---------- Key numbers ----------
+ {id:"n1",sec:"numbers",type:"num",q:"Final random forest accuracy on the test months?",answer:75.7,tol:0.15,unit:"%",explain:"75.7%, about 10 points above always guessing “not canceled” (65.4%)."},
+ {id:"n2",sec:"numbers",type:"num",q:"Final logistic regression accuracy?",answer:71.9,tol:0.15,unit:"%",explain:"71.9%. Lower than the forest, but it catches far more cancellations."},
+ {id:"n3",sec:"numbers",type:"num",q:"What share of cancellations does the final logistic regression catch?",answer:77.2,tol:0.25,unit:"%",explain:"77.2% (the slide rounds it to 77%): 5,819 of 7,540 cancellations."},
+ {id:"n4",sec:"numbers",type:"num",q:"What share of cancellations does the final random forest catch?",answer:54.5,tol:0.5,unit:"%",explain:"54.5% (55% on the slide): 4,111 of 7,540."},
+ {id:"n5",sec:"numbers",type:"num",q:"Benchmark (ii): what accuracy do you get by always guessing “not canceled” on the test months?",answer:65.4,tol:0.15,unit:"%",explain:"65.4%, because 34.6% of test bookings canceled."},
+ {id:"n6",sec:"numbers",type:"num",q:"How many bookings are left after cleaning?",answer:86632,tol:0,unit:"bookings",explain:"86,632, down from 119,390 raw rows (27% were duplicates, plus a few bad rows)."},
+ {id:"n7",sec:"numbers",type:"num",q:"How many rows were in the raw CSV?",answer:119390,tol:0,unit:"rows",explain:"119,390 rows, 32 columns."},
+ {id:"n8",sec:"numbers",type:"num",q:"How many features do the final models use?",answer:24,tol:0,unit:"features",explain:"24 features (8 text, 16 numeric), all known at booking time."},
+ {id:"n9",sec:"numbers",type:"num",q:"How many bookings are in the test months (Apr–Aug 2017)?",answer:21809,tol:0,unit:"bookings",explain:"21,809 test bookings, 7,540 of them canceled. Training: 64,823."},
+ {id:"n10",sec:"numbers",type:"num",q:"Net value of acting on the riskiest 10% with logistic regression, in thousands of euros?",answer:379,tol:0.5,unit:"k€",explain:"€379k over the five test months, about €76k a month."},
+ {id:"n11",sec:"numbers",type:"num",q:"Of the bookings in logistic regression's riskiest 10%, what share really cancel?",answer:73,tol:0.5,unit:"%",explain:"73% (73.3%) of flagged bookings cancel."},
+ {id:"n12",sec:"numbers",type:"match",q:"Match each final model to its results.",
+   pairs:[["Random forest","75.7% accuracy · catches 54.5%"],["Logistic regression","71.9% accuracy · catches 77.2%"],["Gradient boosting (side experiment)","75.6% accuracy · catches 66.8%"]],
+   explain:"The forest wins on accuracy, logistic regression on catching cancellations; gradient boosting lands in between."},
+ {id:"n13",sec:"numbers",type:"match",q:"Match each step on slide 6 to the random forest's accuracy.",
+   pairs:[["Raw data, nothing removed","100%"],["Remove the outcome columns","78.5%"],["Remove duplicates","75.5%"],["Drop the check-in leaks","74.5%"]],
+   explain:"Every honest step costs a little accuracy. The final model with class weights ends at 75.7%."},
+
+ // ---------- Data & leakage ----------
+ {id:"d1",sec:"data",type:"mc",q:"Why were both first models 100% accurate?",
+   options:["The models were overfitted to the training months","reservation_status records Canceled or Check-Out: the answer under another name","The test set was too small","Duplicates were only in the test set"],answer:1,
+   explain:"reservation_status maps perfectly onto the target. A perfect score is a warning sign, not a win."},
+ {id:"d2",sec:"data",type:"mc",q:"Bookings that asked for parking show 0.0% cancellations across 7,305 bookings. Why drop that column?",
+   options:["Too few bookings asked for parking","Parking is recorded at check-in, and a canceled booking never checks in","It correlates with lead time","It is a text column"],answer:1,
+   explain:"It reflects when the data was recorded, not guest behaviour. That makes it a leak."},
+ {id:"d3",sec:"data",type:"tf",q:"Bookings that changed rooms cancel only 4.7% (vs. 31.5%), so we kept assigned_room_type as a strong predictor.",answer:false,
+   explain:"False. Rooms are reassigned at the front desk, after the fact, so it's a check-in leak and was dropped."},
+ {id:"d4",sec:"data",type:"num",q:"What share of the raw rows were exact duplicates?",answer:27,tol:0.5,unit:"%",explain:"27%. That included 93% of the non-refundable bookings, which flattered the scores."},
+ {id:"d5",sec:"data",type:"mc",q:"Why test on the most recent months instead of a random split?",
+   options:["Random splits are not allowed in scikit-learn","Cancellations doubled from 2015 to 2017, and a hotel always predicts the future from the past","The recent months had fewer missing values","It gave higher accuracy"],answer:1,
+   explain:"The rate went from 14.6% (Nov 2015) to 36.7% (Aug 2017). Training on Jul 2015–Mar 2017 and testing on Apr–Aug 2017 mimics real use."},
+ {id:"d6",sec:"data",type:"tf",q:"The random split's 83.2% accuracy shows the random forest is better than we reported.",answer:false,
+   explain:"False. Guessing scores 72.3% on that easier test set, so most of the jump comes from the test set, not the model. The time split is the honest number."},
+ {id:"d7",sec:"data",type:"mc",q:"How does the cancellation rate change with lead time?",
+   options:["Flat at about 27%","From 8% (under a week) to 40% (6+ months)","Highest for last-minute bookings","From 20% to 25%"],answer:1,
+   explain:"8% under a week, 40% at 6+ months. Bookings made a month or more ahead are about 60% of bookings and 76% of cancellations."},
+ {id:"d8",sec:"data",type:"mc",q:"Online travel agencies are 59% of bookings. What share of cancellations do they account for?",
+   options:["About a third","About half","About three quarters","Almost all"],answer:2,
+   explain:"About ¾. They cancel 35% vs. 15% for offline agencies. Free cancellation on those sites is our guess, not something we measured."},
+ {id:"d9",sec:"data",type:"num",q:"Guests who canceled before: how often do they cancel again?",answer:68,tol:0.5,unit:"%",explain:"68%, vs. 27% for everyone else."},
+ {id:"d10",sec:"data",type:"mc",q:"Why was booking_changes left out of the main model?",
+   options:["It had too many missing values","Some changes are logged at check-in, and adding it back gained only 0.3–0.5 points","It made the model slower","It was identical to lead time"],answer:1,
+   explain:"A grey area: not a pure leak like parking, but we can't separate check-in changes. Tested as Step 8 and kept out."},
+ {id:"d11",sec:"data",type:"mc",q:"Portugal cancels 35.7% vs. 23.8% for other countries. What did we do with country?",
+   options:["Dropped it as a leak","Kept it, with a caveat that country is often confirmed only at check-in","Kept only Portugal","Merged all countries into one"],answer:1,
+   explain:"The gap is moderate, unlike parking (0.0%), so we kept it and flag it as a caveat (backup slide 17)."},
+
+ // ---------- Models & metrics ----------
+ {id:"m1",sec:"models",type:"mc",q:"In the deck, “catch rate” is the plain-language name for which metric?",
+   options:["Precision","Recall","Accuracy","ROC AUC"],answer:1,
+   explain:"Recall: of the bookings that really canceled, the share the model flagged."},
+ {id:"m2",sec:"models",type:"tf",q:"Gradient boosting beat the random forest on accuracy.",answer:false,
+   explain:"False. 75.6% vs. 75.7%. It had higher recall (66.8%) and the best AUC (0.825), but it doesn't change the conclusion."},
+ {id:"m3",sec:"models",type:"tf",q:"Logistic regression misses fewer than 1 in 4 cancellations.",answer:true,
+   explain:"True. It catches 77.2%, so it misses 22.8% (1,721 of 7,540)."},
+ {id:"m4",sec:"models",type:"match",q:"Match each model to its counts on the test months (7,540 cancellations).",
+   pairs:[["Logistic regression","caught 5,819 · 4,405 false alarms"],["Random forest","caught 4,111 · 1,874 false alarms"],["Gradient boosting","caught 5,036 · 2,820 false alarms"]],
+   explain:"Logistic regression catches the most but raises the most false alarms. That's the trade-off."},
+ {id:"m5",sec:"models",type:"mc",q:"What do class weights do?",
+   options:["Remove rare categories","Make the model pay more attention to cancellations, the rarer outcome","Scale numeric features","Weight recent months more"],answer:1,
+   explain:"They move the decision point: more cancellations caught, more false alarms. Forest 74.7% → 75.7%; logistic regression 73.2% → 71.9%."},
+ {id:"m6",sec:"models",type:"tf",q:"Class weights improved the models' ROC AUC.",answer:false,
+   explain:"False. AUC stayed about 0.80–0.81 (LR 0.805, RF 0.811). Weights shift the cutoff; they don't improve how bookings are ranked."},
+ {id:"m7",sec:"models",type:"mc",q:"What's the honest caveat about choosing class weights?",
+   options:["They were picked on the training months only","We chose them after seeing the Step 9 test results, so final scores may be slightly optimistic","They only work for random forests","They were never tested"],answer:1,
+   explain:"A mild form of test-set influence. The report says so."},
+ {id:"m8",sec:"models",type:"mc",q:"Which three features make up about 40% of the random forest's importance?",
+   options:["Lead time, country, daily rate","Parking, room type, deposit","Hotel, meal, season","Previous cancellations, agent, children"],answer:0,
+   explain:"Lead time 16.1%, country 13.5%, daily rate 10.5%. This measure favours features with many values, like daily rate and day of month."},
+ {id:"m9",sec:"models",type:"mc",q:"Past cancellers cancel 68% of the time. Why does previous_cancellations rank so low (2.0%) in importance?",
+   options:["It's a leak","Few guests have canceled before, so it rarely helps split the data","It was scaled","It's text"],answer:1,
+   explain:"It's a strong signal but rare (1,681 bookings)."},
+ {id:"m10",sec:"models",type:"mc",q:"In logistic regression, what is the non-refundable deposit's odds multiplier, and how do you treat it?",
+   options:["×0.5, a reason to drop deposits","×20, a dataset quirk covering about 1% of bookings, so no advice is built on it","×2, the main driver","×1, no effect"],answer:1,
+   explain:"×20.2, but 93% of non-refund rows were duplicates and only about 1% remain."},
+ {id:"m11",sec:"models",type:"mc",q:"Why does the business case use logistic regression rather than the forest?",
+   options:["It is more accurate","Its riskiest 10% holds 25% of canceled value (forest: 18%), and it is easier to explain","It trains faster","The forest can't output probabilities"],answer:1,
+   explain:"Pick the model for the decision it supports: 25% vs. 18% of canceled value in the top 10%."},
+ {id:"m12",sec:"models",type:"mc",q:"Why did scaling numeric features matter for logistic regression?",
+   options:["Accuracy jumped 5 points","It now converges (44 iterations instead of hitting the 1,000 limit); accuracy was unchanged","It removed the leak","It was required for the forest"],answer:1,
+   explain:"Step 7: accuracy stayed at 73.2%, but the model now converges. The 0/1 flags are left unscaled so their coefficients read as yes vs. no."},
+
+ // ---------- Business case ----------
+ {id:"b1",sec:"business",type:"mc",q:"Slide 2's headline: what share of booked value was canceled?",
+   options:["About one in ten euros","About one in three euros","About half","About two thirds"],answer:1,
+   explain:"€11.48M of €34.45M, 33%. City Hotel 35%, Resort 31%. An upper bound, since some rooms are resold."},
+ {id:"b2",sec:"business",type:"mc",q:"What two assumptions sit behind the €379k?",
+   options:["Resell all of each caught cancellation; false alarms are free","Resell half the value of each caught cancellation; lose half a booking's value per false alarm","Charge a deposit on every booking","Overbook every booking by 10%"],answer:1,
+   explain:"Resell 50%, false alarm costs 50% of a booking's value. A simple, cautious simulation, not a forecast."},
+ {id:"b3",sec:"business",type:"tf",q:"The €379k covers a full year.",answer:false,explain:"False. Five months (Apr–Aug 2017): about €76k a month, 8% of the €4.55M canceled."},
+ {id:"b4",sec:"business",type:"mc",q:"In how many of the 9 assumption mixes does the top-10% plan stay positive?",
+   options:["5 of 9","7 of 9","8 of 9","9 of 9"],answer:2,
+   explain:"8 of 9 (resell 30–70%, false-alarm cost 25–100%). It loses money only when resales are rare and false alarms are expensive."},
+ {id:"b5",sec:"business",type:"mc",q:"Net value peaks around a third of bookings. Why start at 10%?",
+   options:["The model can only score 10%","It's the safe start: positive in almost every assumption mix; pilot, measure, then widen toward 20–35%","Regulations","Larger shares lose money"],answer:1,
+   explain:"Start small, measure the resell share and the false-alarm cost, then widen."},
+ {id:"b6",sec:"business",type:"mc",q:"What are the pilot's break-even points?",
+   options:["At least 50% resold, or under €400 per relocation","At least 13% of freed rooms resold, or under about €1,930 per relocated guest","At least 73% resold","Under €5 per flag"],answer:1,
+   explain:"From the notebook calculator: ≥13% resold or <€1,930 per relocation. 76% of the break-even map pays off."},
+ {id:"b7",sec:"business",type:"num",q:"The six-question simulator at its default answers: net euros per month?",answer:20400,tol:100,unit:"€ / month",explain:"About €20,400 a month (€245k a year), roughly 10% of the €208k at risk each month."},
+ {id:"b8",sec:"business",type:"mc",q:"Why test deposits only as a separate pilot?",
+   options:["Deposits are illegal","98.7% of bookings had no deposit, so this data can't judge a deposit policy","Deposits always reduce bookings","The model doesn't use deposit data"],answer:1,
+   explain:"Too few deposits to learn from, and the non-refund group is a duplicate-driven quirk."},
+ {id:"b9",sec:"business",type:"mc",q:"Why retrain regularly?",
+   options:["Models expire after a year","Cancellations doubled from 2015 to 2017, so an old model underestimates risk","To use more features","To raise accuracy above 80%"],answer:1,
+   explain:"The base rate moved from 25.4% in training to 34.6% in the test months."},
+
+ // ---------- Q&A out loud ----------
+ {id:"o1",sec:"qa",type:"oral",q:"“Why didn't you just go with the most accurate model?”",
+   points:["The forest is most accurate (75.7%) but catches only 55% of cancellations.","Logistic regression is 71.9% accurate but catches 77%.","Its riskiest 10% holds 25% of canceled value vs. 18% for the forest, and it's easier to explain.","Choose the model by the decision it supports."]},
+ {id:"o2",sec:"qa",type:"oral",q:"“Where does the €379k come from?”",
+   points:["Flag the riskiest 10% with logistic regression and overbook against them.","Each caught cancellation: resell the room, win back half its value.","Each false alarm: lose half a booking's value. 73% of flags really cancel.","Over Apr–Aug 2017: €379k net, about €76k a month, 8% of the €4.55M canceled.","Caveats: upper bound, euros assumed, a simple simulation, not a forecast."]},
+ {id:"o3",sec:"qa",type:"oral",q:"“Your first model was 100% accurate. What happened?”",
+   points:["reservation_status recorded the outcome: the answer under another name.","Check-in leaks: parking 0.0% canceled across 7,305 bookings; changed rooms 4.7% vs. 31.5%.","27% duplicate rows, including 93% of non-refundable bookings.","Lesson: a perfect score is a warning sign."]},
+ {id:"o4",sec:"qa",type:"oral",q:"“Why not use a random split? You'd get a higher score.”",
+   points:["A random split gives the forest 83.2%, but guessing scores 72.3% on that test set.","Cancellations doubled from 2015 to 2017; a hotel always predicts the future from the past.","Train Jul 2015–Mar 2017, test Apr–Aug 2017: about 73–76% vs. a 65.4% baseline is the honest result."]},
+ {id:"o5",sec:"qa",type:"oral",q:"“Why class weights?” (backup slide 11)",
+   points:["They make the model pay more attention to cancellations, the rarer outcome.","Forest: caught 3,398 → 4,111; false alarms 1,382 → 1,874; accuracy 74.7% → 75.7%.","Logistic regression: caught 3,126 → 5,819; false alarms 1,425 → 4,405; accuracy 73.2% → 71.9%.","Caveat: chosen after seeing the Step 9 test results, so scores may be slightly optimistic."]},
+ {id:"o6",sec:"qa",type:"oral",q:"“What if your cost numbers are wrong?” (backup slide 15)",
+   points:["The break-even map varies the two hardest-to-know inputs: resell rate and relocation cost.","At the placeholder (resell 60%, €400 per relocation): about €20,500 net per 1,000 bookings.","Pays off unless relocation costs over about €1,930 or under 13% of freed rooms are resold. 76% of the map pays off."]},
+ {id:"o7",sec:"qa",type:"oral",q:"“Why is Portugal so high?” (backup slide 17)",
+   points:["Portugal 35.7% canceled vs. 23.8% for all other countries.","The dataset's authors note country is often confirmed only at check-in, so part of it may be a recording effect.","The gap is moderate, unlike parking's 0.0%, so we kept country and flag it as a caveat."]},
+ {id:"o8",sec:"qa",type:"oral",q:"“Did you try anything more advanced?”",
+   points:["Gradient boosting, tuned on a validation window inside the training months, scored once on test.","75.6% accuracy, same as the forest; recall 66.8%, best AUC 0.825.","A side experiment: it doesn't change the conclusion, and logistic regression still covers the most canceled value in the top 10%."]},
+ {id:"o9",sec:"qa",type:"oral",q:"“Should the hotel just require non-refundable deposits?”",
+   points:["98.7% of bookings had no deposit, so this data can't judge a deposit policy.","Non-refund looks like ×20 odds, but it's a quirk: 93% of those rows were duplicates, about 1% remain.","Recommend it only as a separate pilot with a comparison group."]},
+ {id:"o10",sec:"qa",type:"oral",q:"“What are the main limitations?”",
+   points:["Two hotels in Portugal, 2015–2017; behaviour has shifted since (the rate doubled in two years).","Value is an upper bound (some rooms are resold), and euros are assumed.","The €379k comes from a simple, cautious simulation, not a forecast.","Class weights were chosen after seeing test results.","Possible recording effects: country, booking_changes."]},
+ {id:"o11",sec:"qa",type:"oral",q:"Practice the close: the three things you learned.",
+   points:["A perfect score is a warning sign.","Test on the future, not a random slice.","Choose the model by the decision it supports.","“The model won't stop cancellations, but it tells the hotel where to look. Thank you. We're happy to take questions.”"]},
+
+ // ---------- Presentation day ----------
+ {id:"l1",sec:"logistics",type:"num",q:"How many main slides come before the backup section?",answer:9,tol:0,unit:"slides",explain:"Slides 1–9 are the talk. Slide 10 is the backup divider; backups run 11–17."},
+ {id:"l2",sec:"logistics",type:"mc",q:"Which slide has the only click in the talk?",
+   options:["Slide 2","Slide 5","Slide 7","Slide 9"],answer:1,explain:"Slide 5, the leakage slide: the click strikes through 100% (“It's fake”) and the four reasons appear by themselves."},
+ {id:"l3",sec:"logistics",type:"mc",q:"What's the planned total running time?",
+   options:["About 7 minutes","About 9 minutes 15 seconds","About 10 minutes 30 seconds","About 12 minutes"],answer:1,explain:"9:15 on the speaker clock, inside the 10-minute slot."},
+ {id:"l4",sec:"logistics",type:"match",q:"Match each speaker letter to the slides they present.",
+   pairs:[["Speaker A","Slides 1–3: title, the € problem, data & time split"],["Speaker B","Slides 4–5: warning signs and the leakage hook"],["Speaker C","Slides 6–7: the honest-steps bars and the results"],["Speaker D","Slides 8–9: €379k and the recommendation"]],
+   explain:"A ends at 1:45, B at 4:15, C at 6:30, D at 9:15."},
+ {id:"l5",sec:"logistics",type:"mc",q:"Who takes a question about class weights or feature importance (backups 11–14)?",
+   options:["Speaker A","Speaker B","Speaker C","Speaker D"],answer:2,explain:"Speaker C. D takes the break-even map and simulator (15–16); B takes Portugal (17)."},
+ {id:"l6",sec:"logistics",type:"mc",q:"What is Speaker A's hand-off line to B?",
+   options:["“Accuracy is a score. Hotels care about money.”","“So what makes a booking likely to cancel?”","“So we took the answer out, one step at a time.”","“We got a perfect one.”"],answer:1,
+   explain:"A→B: “So what makes a booking likely to cancel?” B→C: “So we took the answer out, one step at a time.” C→D: “Accuracy is a score. Hotels care about money.”"},
+ {id:"l7",sec:"logistics",type:"mc",q:"Short on time on slide 6. What do you keep?",
+   options:["Only the middle bars","The top bar, the bottom bar and the dashed line","Nothing, skip the slide","Read every number"],answer:1,
+   explain:"Top: 100%, the leak. Bottom: 75.7% final. Dashed: 65.4% guessing."},
+ {id:"l8",sec:"logistics",type:"tf",q:"On slide 5, pause about two seconds after “Our first models were 100% accurate. Both of them.”",answer:true,
+   explain:"True. It's the hook, so slow down."},
+ {id:"l9",sec:"logistics",type:"tf",q:"The deck has already been checked in PowerPoint itself.",answer:false,
+   explain:"False. It was only checked in LibreOffice. Open it once in PowerPoint to check fonts, the slide 5 click and the presenter notes."}
+];
+
+const KEY="cxl-quiz-v2";
+let state=load()||fresh("all");
+function fresh(sec){
+  const ids=Q.filter(q=>sec==="all"||q.sec===sec).map(q=>q.id);
+  return {sec,order:ids,i:0,res:{}};
+}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.order)&&s.order.every(id=>Q.some(q=>q.id===id)))return s}catch(e){}return null}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+const byId=id=>Q.find(q=>q.id===id);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const TYPE_LABEL={mc:"Multiple choice",tf:"True or false",num:"Recall the number",match:"Matching",oral:"Say it aloud"};
+
+function chips(){
+  const c=$("#chips");const counts={all:Q.length};
+  Q.forEach(q=>counts[q.sec]=(counts[q.sec]||0)+1);
+  c.innerHTML=[["all","All questions"],...Object.entries(SECTIONS)].map(([k,v])=>
+    `<button class="chip" type="button" data-sec="${k}" aria-pressed="${state.sec===k}">${v}<span class="n">${counts[k]}</span></button>`).join("");
+  c.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{state=fresh(b.dataset.sec);save();render()});
+}
+
+function strip(){
+  const n=state.order.length;const vals=state.order.map(id=>state.res[id]).filter(r=>r!==undefined);
+  const ok=vals.filter(Boolean).length,no=vals.length-ok;
+  $("#pos").textContent=Math.min(state.i+1,n);$("#tot").textContent=n;
+  $("#score").textContent=`${ok}/${vals.length}`;
+  $("#barOk").style.width=(ok/n*100)+"%";$("#barNo").style.width=(no/n*100)+"%";
+}
+
+function render(){
+  chips();strip();
+  const st=$("#stage");
+  if(state.i>=state.order.length){return renderDone(st)}
+  const q=byId(state.order[state.i]);const answered=state.res[q.id]!==undefined;
+  let body="";
+  if(q.type==="mc"||q.type==="tf"){
+    const opts=q.type==="tf"?["True","False"]:q.options;
+    body=`<div class="opts" role="group" aria-label="Answers">${opts.map((o,k)=>
+      `<button class="opt" type="button" data-k="${k}"><span class="k">${k+1}</span><span>${esc(o)}</span></button>`).join("")}</div>`;
+  }else if(q.type==="num"){
+    body=`<form class="row" id="numForm"><input type="text" inputmode="decimal" id="numIn" autocomplete="off" aria-label="Your answer"><span class="unit">${esc(q.unit)}</span><button class="btn" type="submit">Check</button></form>`;
+  }else if(q.type==="match"){
+    const rights=shuffle(q.pairs.map(p=>p[1]));
+    body=`<form id="matchForm" class="opts"><div class="match">${q.pairs.map((p,k)=>
+      `<label for="m${k}">${esc(p[0])}</label><select id="m${k}"><option value="">Choose…</option>${rights.map(r=>`<option>${esc(r)}</option>`).join("")}</select><span class="res" id="r${k}" hidden></span>`).join("")}</div>
+      <div><button class="btn" type="submit">Check</button></div></form>`;
+  }else if(q.type==="oral"){
+    body=`<label for="draft" class="foot">Say your answer out loud, or jot it down, then reveal the key points.</label>
+      <textarea id="draft" placeholder="Optional notes"></textarea>
+      <div><button class="btn" type="button" id="reveal">Reveal key points</button></div>`;
+  }
+  st.innerHTML=`<section class="card" aria-live="polite">
+    <div class="meta"><span>${SECTIONS[q.sec]}</span><span class="type">${TYPE_LABEL[q.type]}</span></div>
+    <h2 class="q">${esc(q.q)}</h2>${body}<div id="fb"></div>
+    <div class="nav"><button class="btn ghost" type="button" id="prev" ${state.i===0?"disabled":""}>Back</button>
+    <button class="btn" type="button" id="next" ${answered?"":"hidden"}>${state.i===state.order.length-1?"See results":"Next question"}</button></div></section>`;
+  $("#prev").onclick=()=>{state.i--;save();render()};
+  $("#next").onclick=next;
+  wire(q);
+  if(answered) showStored(q);
+  else {const f=st.querySelector("#numIn,.opt,select,#reveal");if(f&&q.type!=="oral")f.focus({preventScroll:true})}
+}
+
+function wire(q){
+  if(q.type==="mc"||q.type==="tf"){
+    document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>gradeChoice(q,+b.dataset.k));
+  }else if(q.type==="num"){
+    $("#numForm").onsubmit=e=>{e.preventDefault();const raw=$("#numIn").value.replace(/[,\s](?=\d{3}(\D|$))/g,"").replace(",",".").replace(/[^\d.\-]/g,"");
+      if(raw==="")return;const v=parseFloat(raw);mark(q,Math.abs(v-q.answer)<=q.tol+1e-9,{v});};
+  }else if(q.type==="match"){
+    $("#matchForm").onsubmit=e=>{e.preventDefault();const picks=q.pairs.map((_,k)=>$("#m"+k).value);
+      if(picks.some(p=>!p))return;mark(q,picks.every((p,k)=>p===q.pairs[k][1]),{picks});};
+  }else if(q.type==="oral"){
+    $("#reveal").onclick=()=>showOral(q,false);
+  }
+}
+
+function correctIndex(q){return q.type==="tf"?(q.answer?0:1):q.answer}
+function gradeChoice(q,k){mark(q,k===correctIndex(q),{k})}
+
+function mark(q,ok,detail){state.res[q.id]=ok;state.detail=state.detail||{};state.detail[q.id]=detail;save();strip();showStored(q)}
+
+function showStored(q){
+  const d=(state.detail||{})[q.id]||{};const ok=state.res[q.id];
+  if(q.type==="oral"){return showOral(q,true)}
+  if(q.type==="mc"||q.type==="tf"){
+    const ci=correctIndex(q);
+    document.querySelectorAll(".opt").forEach(b=>{const k=+b.dataset.k;b.disabled=true;
+      if(k===ci)b.classList.add("right");else if(k===d.k)b.classList.add("wrong")});
+  }
+  if(q.type==="num"){const i=$("#numIn");if(d.v!==undefined)i.value=d.v;i.disabled=true;$("#numForm button").disabled=true}
+  if(q.type==="match"){q.pairs.forEach((p,k)=>{const s=$("#m"+k);if(d.picks)s.value=d.picks[k];s.disabled=true;
+      const r=$("#r"+k);r.hidden=false;const good=d.picks&&d.picks[k]===p[1];
+      r.style.color=good?"var(--teal)":"var(--red)";r.textContent=good?"Correct":"Answer: "+p[1]});
+    $("#matchForm button").disabled=true}
+  const ans=q.type==="num"?`<br>Answer: <span class="num">${q.answer}</span> ${esc(q.unit)}`:"";
+  $("#fb").innerHTML=`<div class="fb ${ok?"ok":"no"}"><strong>${ok?"Correct":"Not quite"}</strong>${esc(q.explain)}${ok?"":ans}</div>`;
+  $("#next").hidden=false;$("#next").focus({preventScroll:true});
+}
+
+function showOral(q,graded){
+  const r=$("#reveal");if(r)r.hidden=true;
+  const g=state.res[q.id];
+  $("#fb").innerHTML=`<div class="fb oral"><strong>Points to hit</strong><ul>${q.points.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>
+    ${q.note?`<span class="note">${esc(q.note)}</span>`:""}</div>
+    <div class="row" style="margin-top:12px"><span class="foot">How did you do?</span>
+    <button class="btn good" type="button" id="gotIt" ${graded&&g===true?"aria-pressed=true":""}>I covered these</button>
+    <button class="btn bad" type="button" id="again" ${graded&&g===false?"aria-pressed=true":""}>Needs practice</button></div>`;
+  $("#gotIt").onclick=()=>{state.res[q.id]=true;save();strip();next()};
+  $("#again").onclick=()=>{state.res[q.id]=false;save();strip();next()};
+  if(graded)$("#next").hidden=false;
+}
+
+function next(){state.i++;save();render();window.scrollTo({top:0,behavior:"smooth"})}
+
+function renderDone(st){
+  const ids=state.order;const ok=ids.filter(id=>state.res[id]===true).length;
+  const missed=ids.filter(id=>state.res[id]!==true);
+  st.innerHTML=`<section class="card done" aria-live="polite">
+    <div class="meta"><span>${state.sec==="all"?"All questions":SECTIONS[state.sec]}</span><span class="type">Results</span></div>
+    <div class="row" style="gap:18px;align-items:flex-end"><span class="big">${ok}/${ids.length}</span><h2>${ok===ids.length?"Clean sweep. You're ready.":ok/ids.length>=.8?"Nearly there.":"Worth another round."}</h2></div>
+    ${missed.length?`<div><strong>Go over these again</strong><ol class="missed">${missed.map(id=>`<li>${esc(byId(id).q)}</li>`).join("")}</ol></div>`:""}
+    <div class="row">${missed.length?`<button class="btn" type="button" id="retry">Retry the ${missed.length} I missed</button>`:""}
+    <button class="btn ghost" type="button" id="again2">Run this section again</button></div></section>`;
+  const rt=$("#retry");if(rt)rt.onclick=()=>{state={sec:state.sec,order:shuffle(missed),i:0,res:{}};save();render()};
+  $("#again2").onclick=()=>{state=fresh(state.sec);save();render()};
+}
+
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+$("#shuffle").onclick=()=>{state={...state,order:shuffle(state.order),i:0,res:{}};save();render()};
+$("#restart").onclick=()=>{state=fresh(state.sec);save();render()};
+document.addEventListener("keydown",e=>{
+  if(e.target.matches("input,textarea,select"))return;
+  const n=parseInt(e.key,10);const opts=[...document.querySelectorAll(".opt:not(:disabled)")];
+  if(n>=1&&n<=opts.length){opts[n-1].click();return}
+  if(e.key==="Enter"){const nx=$("#next");if(nx&&!nx.hidden&&document.activeElement!==nx){e.preventDefault();nx.click()}}
+});
+render();
+</script>
+
+</body></html>
