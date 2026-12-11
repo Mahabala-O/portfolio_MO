@@ -1,5 +1,6 @@
-"""Add the top bar (Name / Learning tools / course / tool) and set the tab title on every
-course tool page listed under "courses" in lib/data/projects.json.
+"""Add the top bar (Name / Learning tools / course / tool), set the tab title, the page
+language and the meta description on every course tool page listed under "courses" in
+lib/data/projects.json.
 
     python3 scripts/tools/add-bars.py
 
@@ -26,6 +27,7 @@ BAR_CSS = """<style>
 #site-bar a:focus-visible{outline:2px solid #0068c9;outline-offset:2px;border-radius:2px}
 #site-bar b{all:unset;color:#111;font-weight:600}
 #site-bar i{all:unset;color:#b0b7c3}
+@media (pointer:coarse){#site-bar{padding-block:0}#site-bar a{display:inline-block;padding-block:12px}}
 @media (prefers-color-scheme:dark){#site-bar{color:#9aa5b4;background:#111;border-bottom-color:#2a2f36}#site-bar a{color:#9aa5b4}#site-bar a:hover{color:#6cb6ff}#site-bar b{color:#f3f4f6}#site-bar i{color:#4b5563}}
 </style>"""
 
@@ -46,6 +48,11 @@ def add_bar(course, item):
     page, n = re.subn(r"<title>.*?</title>", lambda m: f"<title>{E(title)}</title>", page, count=1, flags=re.S)
     if not n:
         raise SystemExit(f"{path}: no <title> tag")
+    page = re.sub(r"<html(?![^>]*\blang=)", '<html lang="en"', page, count=1, flags=re.I)
+    desc = f'<meta name="description" content="{E(item["desc"])}">'
+    page = re.sub(r'\n?<meta name="description"[^>]*>', "", page)
+    # in <head>, where crawlers read it (some tool pages keep their <title> in the body)
+    page = page.replace("</head>", desc + "</head>", 1) if "</head>" in page else page.replace("</title>", "</title>\n" + desc, 1)
     page, n = re.subn(r"(<body[^>]*>)", lambda m: m.group(1) + "\n" + bar(course, item) + "\n", page, count=1, flags=re.I)
     if not n:
         raise SystemExit(f"{path}: no <body> tag")

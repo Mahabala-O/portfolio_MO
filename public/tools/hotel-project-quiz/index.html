@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><meta name="description" content="A practice quiz on the hotel booking cancellation prediction project."></head><body>
 <!-- site-bar:start -->
 <style>
 #site-bar{all:initial;display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline;box-sizing:border-box;width:100%;position:relative;z-index:60;
@@ -9,6 +9,7 @@
 #site-bar a:focus-visible{outline:2px solid #0068c9;outline-offset:2px;border-radius:2px}
 #site-bar b{all:unset;color:#111;font-weight:600}
 #site-bar i{all:unset;color:#b0b7c3}
+@media (pointer:coarse){#site-bar{padding-block:0}#site-bar a{display:inline-block;padding-block:12px}}
 @media (prefers-color-scheme:dark){#site-bar{color:#9aa5b4;background:#111;border-bottom-color:#2a2f36}#site-bar a{color:#9aa5b4}#site-bar a:hover{color:#6cb6ff}#site-bar b{color:#f3f4f6}#site-bar i{color:#4b5563}}
 </style>
 <nav id="site-bar" aria-label="Site"><a href="/">Mikhail Orlov</a> <i>/</i> <a href="/projects/learning">Learning tools</a> <i>/</i> <span>BANA 273</span> <i>/</i> <b>Hotel Cancellations Project Quiz</b></nav>
@@ -59,7 +60,8 @@ header p{margin:0;color:var(--muted);max-width:62ch}
 .bar .ok{background:var(--teal)} .bar .no{background:var(--red)}
 .num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;color:var(--fg)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:18px}
-.meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.meta{display:flex;gap:6px 14px;flex-wrap:wrap;margin:-8px 0 0;font-size:.85rem;color:var(--muted)}
+.meta .type::before{content:"·";margin-right:14px}
 .type{font-family:var(--f-mono);letter-spacing:.02em}
 .q{font-family:var(--f-display);font-weight:600;font-size:1.25rem;line-height:1.35;margin:0;text-wrap:balance}
 .opts{display:flex;flex-direction:column;gap:10px}
@@ -97,6 +99,9 @@ textarea{width:100%;min-height:90px;font:inherit;color:var(--fg);background:var(
 .missed li{margin-bottom:4px}
 .foot{font-size:.82rem;color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.card{animation:in .18s ease-out}@keyframes in{from{transform:translateY(4px)}to{transform:none}}}
+/* Polish pass */
+p,li{text-wrap:pretty}::selection{background:color-mix(in srgb,var(--teal) 26%,transparent)}
+@media (pointer:coarse){.chip,.btn,.opt,select,input[type=text]{min-height:44px}}
 </style>
 
 <div class="wrap">
@@ -344,9 +349,9 @@ function render(){
       <textarea id="draft" placeholder="Optional notes"></textarea>
       <div><button class="btn" type="button" id="reveal">Reveal key points</button></div>`;
   }
-  st.innerHTML=`<section class="card" aria-live="polite">
-    <div class="meta"><span>${SECTIONS[q.sec]}</span><span class="type">${TYPE_LABEL[q.type]}</span></div>
-    <h2 class="q">${esc(q.q)}</h2>${body}<div id="fb"></div>
+  st.innerHTML=`<section class="card">
+    <h2 class="q">${esc(q.q)}</h2>
+    <p class="meta"><span>${SECTIONS[q.sec]}</span><span class="type">${TYPE_LABEL[q.type]}</span></p>${body}<div id="fb" aria-live="polite"></div>
     <div class="nav"><button class="btn ghost" type="button" id="prev" ${state.i===0?"disabled":""}>Back</button>
     <button class="btn" type="button" id="next" ${answered?"":"hidden"}>${state.i===state.order.length-1?"See results":"Next question"}</button></div></section>`;
   $("#prev").onclick=()=>{state.i--;save();render()};
@@ -411,7 +416,7 @@ function next(){state.i++;save();render();window.scrollTo({top:0,behavior:"smoot
 function renderDone(st){
   const ids=state.order;const ok=ids.filter(id=>state.res[id]===true).length;
   const missed=ids.filter(id=>state.res[id]!==true);
-  st.innerHTML=`<section class="card done" aria-live="polite">
+  st.innerHTML=`<section class="card done">
     <div class="meta"><span>${state.sec==="all"?"All questions":SECTIONS[state.sec]}</span><span class="type">Results</span></div>
     <div class="row" style="gap:18px;align-items:flex-end"><span class="big">${ok}/${ids.length}</span><h2>${ok===ids.length?"Clean sweep. You're ready.":ok/ids.length>=.8?"Nearly there.":"Worth another round."}</h2></div>
     ${missed.length?`<div><strong>Go over these again</strong><ol class="missed">${missed.map(id=>`<li>${esc(byId(id).q)}</li>`).join("")}</ol></div>`:""}

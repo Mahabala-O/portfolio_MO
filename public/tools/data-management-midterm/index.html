@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><meta name="description" content="Entities, keys, ERDs, normalization and data warehouses, with practice that adapts as you go."></head><body>
 <!-- site-bar:start -->
 <style>
 #site-bar{all:initial;display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline;box-sizing:border-box;width:100%;position:relative;z-index:60;
@@ -9,6 +9,7 @@
 #site-bar a:focus-visible{outline:2px solid #0068c9;outline-offset:2px;border-radius:2px}
 #site-bar b{all:unset;color:#111;font-weight:600}
 #site-bar i{all:unset;color:#b0b7c3}
+@media (pointer:coarse){#site-bar{padding-block:0}#site-bar a{display:inline-block;padding-block:12px}}
 @media (prefers-color-scheme:dark){#site-bar{color:#9aa5b4;background:#111;border-bottom-color:#2a2f36}#site-bar a{color:#9aa5b4}#site-bar a:hover{color:#6cb6ff}#site-bar b{color:#f3f4f6}#site-bar i{color:#4b5563}}
 </style>
 <nav id="site-bar" aria-label="Site"><a href="/">Mikhail Orlov</a> <i>/</i> <a href="/projects/learning">Learning tools</a> <i>/</i> <span>BANA 279</span> <i>/</i> <b>Data Management Midterm Practice</b></nav>
@@ -395,6 +396,16 @@ svg.dia.mono { --d-pk: var(--ink); --d-fk: var(--ink); --d-full: var(--ink); --d
 .fixdias{display:grid;grid-template-columns:1fr;gap:14px;margin:12px 0}
 .fixdias figure{margin:0}
 @media (max-width:640px){.fixrow{flex-direction:column}.fixact{align-items:flex-start}}
+/* Polish pass: readable small labels, no side-stripe banners, shorter lines, touch sizes */
+p, li { text-wrap: pretty; }
+::selection { background: color-mix(in srgb, var(--pk) 26%, transparent); }
+.eyebrow, .chip, .lvl { font-size: 0.78rem; }
+/* tiles inside the banner: a tinted panel, not a second bordered card */
+.ftile { border-color: transparent; background: color-mix(in srgb, var(--pk) 6%, var(--card)); }
+.banner { border: 1px solid color-mix(in srgb, var(--pk) 35%, var(--line)); }
+.banner.fix { border: 1px solid color-mix(in srgb, var(--bad) 40%, var(--line)); }
+.banner > p, .fixrow p, .wstep p, header .sub { max-width: 62ch; }
+@media (pointer: coarse) { .btn, .btn.small, .opt, .pcheck, select { min-height: 44px; } }
 </style>
 
 <div class="wrap" id="app">
@@ -3026,11 +3037,26 @@ const ACT = {
 };
 const SCROLL_TOP = new Set(["home", "practice", "plan", "examIntro", "exam", "quit", "decode", "worked", "wopen", "ref"]);
 
+const srLive = document.createElement("div");
+srLive.setAttribute("aria-live", "polite");
+srLive.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap";
+document.body.append(srLive);
+let lastVerdict = "";
 function render() {
   const v = document.getElementById("view");
+  const hadFocus = v.contains(document.activeElement);
   v.innerHTML = VIEWS[view.name]();
   if (hitByKey && lastHit) v.querySelector(`[data-key="${CSS.escape(lastHit)}"]`)?.focus();
   hitByKey = false;
+  /* the clicked button was replaced: keep keyboard focus in the card */
+  if (hadFocus && (document.activeElement === document.body || !document.activeElement)) {
+    const t = v.querySelector("#next, .feedback [data-act], .opt:not(:disabled), [data-act]");
+    if (t) t.focus({ preventScroll: true });
+  }
+  /* read a new verdict out loud */
+  const vd = v.querySelector(".verdict"), txt = vd ? vd.textContent : "";
+  if (txt && txt !== lastVerdict) { srLive.textContent = ""; setTimeout(() => { srLive.textContent = txt; }, 60); }
+  lastVerdict = txt;
 }
 document.getElementById("view").addEventListener("click", e => {
   const hit = e.target.closest(".hit[data-key]");
@@ -3113,7 +3139,7 @@ function formatBanner() {
     <span class="eyebrow">Today's midterm · 7 questions, worked on paper</span>
     <p>Q1–2 draw an ERD (like HW1) · Q3–4 convert an ERD to relations with PKs and FKs · Q5–6 normalization · Q7 data warehousing. The practice below matches that format: you draw on paper, then check against a model answer and tick what you got.</p>
     <div class="fmt-grid">${tiles}</div>
-    <h3>Section practice <span class="small muted">· weakest first, by your diagnostic</span></h3>
+    <h2>Section practice <span class="small muted">· weakest first, by your diagnostic</span></h2>
     <ol class="tonight">${steps}
       <li><div class="row between"><strong>${order.length + 1}. Full mock: 7 questions in exam order</strong><span class="small muted">about 70 min</span></div>
         <p class="small">New scenarios, timed, checked at the end.${mocks.length ? ` Last mock: <span class="chip ${scoreCls(mocks[0].score)}">${pct(mocks[0].score)}</span>` : ""}</p>

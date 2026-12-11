@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><meta name="description" content="Turn business rules into ERDs, ERDs into tables, and tables into third normal form."></head><body>
 <!-- site-bar:start -->
 <style>
 #site-bar{all:initial;display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline;box-sizing:border-box;width:100%;position:relative;z-index:60;
@@ -9,6 +9,7 @@
 #site-bar a:focus-visible{outline:2px solid #0068c9;outline-offset:2px;border-radius:2px}
 #site-bar b{all:unset;color:#111;font-weight:600}
 #site-bar i{all:unset;color:#b0b7c3}
+@media (pointer:coarse){#site-bar{padding-block:0}#site-bar a{display:inline-block;padding-block:12px}}
 @media (prefers-color-scheme:dark){#site-bar{color:#9aa5b4;background:#111;border-bottom-color:#2a2f36}#site-bar a{color:#9aa5b4}#site-bar a:hover{color:#6cb6ff}#site-bar b{color:#f3f4f6}#site-bar i{color:#4b5563}}
 </style>
 <nav id="site-bar" aria-label="Site"><a href="/">Mikhail Orlov</a> <i>/</i> <a href="/projects/learning">Learning tools</a> <i>/</i> <span>BANA 279</span> <i>/</i> <b>ERD &amp; Normalization Practice</b></nav>
@@ -89,10 +90,10 @@ nav.tabs button[aria-selected="true"] .n { color: var(--accent); }
 main { max-width: 960px; margin: 0 auto; padding-block: 24px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
 main > * { min-width: 0; }
 .lead { display: grid; gap: 8px; }
-.lead p { color: var(--muted); max-width: 68ch; }
+.lead p { color: var(--muted); max-width: 62ch; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; display: grid; gap: 12px; min-width: 0; }
 .card > * { min-width: 0; }
-.method { border-left: 4px solid var(--accent); }
+.method { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
 .method ol { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
 .method li::marker { font-family: var(--f-mono); color: var(--accent); font-weight: 600; }
 ul.tight { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
@@ -212,6 +213,10 @@ details.rw[open] summary { margin-bottom: 8px; }
   h2 { font-size: 1.45rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+/* Polish pass */
+p, li { text-wrap: pretty; }
+::selection { background: color-mix(in srgb, var(--accent) 26%, transparent); }
+@media (pointer: coarse) { nav.tabs button, .btn, button[data-mcq], button[data-reveal], button[data-retry] { min-height: 44px; } }
 </style>
 
 <header class="top">
@@ -915,7 +920,7 @@ try { const v = localStorage.getItem(LKEY + "-view"); if (v && TOPICS.some(t => 
 if (location.hash && TOPICS.some(t => t.id === location.hash.slice(1))) view = location.hash.slice(1);
 
 function renderTabs() {
-  document.getElementById("tabs").innerHTML = TOPICS.map(t => `<button role="tab" aria-selected="${t.id === view}" data-v="${t.id}">${t.n ? `<span class="n">${t.n}</span>` : ""}${t.label}</button>`).join("");
+  document.getElementById("tabs").innerHTML = TOPICS.map(t => `<button role="tab" aria-selected="${t.id === view}" tabindex="${t.id === view ? 0 : -1}" data-v="${t.id}">${t.n ? `<span class="n">${t.n}</span>` : ""}${t.label}</button>`).join("");
 }
 function probHTML(p, opts = {}) {
   const shown = !!P.revealed[p.id] || p.worked;
@@ -1050,9 +1055,12 @@ function render() {
   el.innerHTML = view === "plan" ? renderPlan() : view === "erd" ? renderERD() : view === "schema" ? renderSchema() : view === "norm" ? renderNorm() : view === "dw" ? renderDW() : renderMock();
 }
 function go(v, anchor) {
+  const fromTab = !!(document.activeElement && document.activeElement.closest("#tabs"));
   view = v; try { localStorage.setItem(LKEY + "-view", v); } catch {}
   if (location.hash.slice(1) !== v) history.replaceState(null, "", "#" + v);
   render();
+  /* the tab bar is redrawn, so put focus back on the selected tab */
+  if (fromTab) document.querySelector('#tabs [aria-selected="true"]')?.focus();
   if (anchor) { const a = document.getElementById("p-" + anchor); if (a) a.scrollIntoView(); } else window.scrollTo(0, 0);
 }
 
@@ -1063,7 +1071,7 @@ document.addEventListener("click", e => {
   if (t.dataset.go) return go(t.dataset.go);
   if (t.dataset.jump) { e.preventDefault(); const id = t.dataset.jump; const tp = id.startsWith("erd") ? "erd" : id.startsWith("sch") ? "schema" : id.startsWith("norm") ? "norm" : id.startsWith("dw") ? "dw" : "mock"; if (tp === "mock" && !M.finished) { M.finished = true; M.started = M.started || Date.now(); } return go(tp, id); }
   if (t.dataset.reveal) { P.revealed[t.dataset.reveal] = true; persist(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
-  if (t.dataset.mcq) { const q = [...NORM_MCQ, ...DW_MCQ].find(x => x.id === t.dataset.mcq), i = +t.dataset.i; P.mcq[q.id] = { pick: i, ok: i === q.a, t: Date.now() }; persist(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (t.dataset.mcq) { const q = [...NORM_MCQ, ...DW_MCQ].find(x => x.id === t.dataset.mcq), i = +t.dataset.i; P.mcq[q.id] = { pick: i, ok: i === q.a, t: Date.now() }; persist(); announce(i === q.a ? "Correct" : "Not quite"); setTimeout(() => document.querySelector(`[data-retry="${q.id}"]`)?.focus({ preventScroll: true })); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.dataset.retry) { delete P.mcq[t.dataset.retry]; persist(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (t.id === "mStart") { M.started = Date.now(); M.finished = false; startTick(); render(); return; }
   if (t.id === "mFinish") { M.finished = true; M.secs = (Date.now() - M.started) / 1000; MOCK.forEach(p => P.revealed[p.id] = true); persist(); stopTick(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
@@ -1083,6 +1091,16 @@ document.addEventListener("input", e => {
 });
 function startTick() { stopTick(); M.tick = setInterval(() => { const el = document.getElementById("timer"); if (el && M.started && !M.finished) el.textContent = fmtT((Date.now() - M.started) / 1000); }, 1000); }
 function stopTick() { if (M.tick) clearInterval(M.tick); M.tick = null; }
+const srLive = document.createElement("div");
+srLive.setAttribute("aria-live", "polite");
+srLive.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap";
+document.body.append(srLive);
+function announce(t) { srLive.textContent = ""; setTimeout(() => { srLive.textContent = t; }, 60); }
+document.getElementById("tabs").addEventListener("keydown", e => {
+  const tabs = [...document.querySelectorAll("#tabs [role=tab]")], i = tabs.indexOf(document.activeElement); if (i < 0) return;
+  const j = e.key === "ArrowRight" ? (i + 1) % tabs.length : e.key === "ArrowLeft" ? (i - 1 + tabs.length) % tabs.length : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
+  if (j < 0) return; e.preventDefault(); go(tabs[j].dataset.v);
+});
 window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if (TOPICS.some(t => t.id === v) && v !== view) go(v); });
 
 render();
