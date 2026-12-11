@@ -807,6 +807,494 @@ ORDER BY days_since IS NULL DESC, days_since DESC, p.patient_id;`,
   explain: 'Churn lists are anti-joins with a threshold: LEFT JOIN each person to their latest qualifying activity, then keep the NULLs (never active) and the stale ones. Filtering activity inside the CTE (completed, before the cutoff) keeps no-shows and future visits from resetting the clock.'
 }
   ]
+},
+{
+  id: 'nulls-antijoins',
+  title: 'NULLs and anti-joins',
+  blurb: 'The NULL mistakes interviewers look for: not-equal and NOT IN dropping rows, filters in ON vs WHERE, and what COUNT, SUM and AVG skip. Business questions at a clinic, an online store, a SaaS app and a hospital.',
+  lesson: {
+    intro: `<p>NULL means "no value": unknown, missing, or not applicable. Most wrong answers in interviews come from four rules about it. Learn them once and check each one every time a column can be NULL.</p>
+<ol>
+  <li><b>Comparisons with NULL are unknown, and WHERE keeps only true.</b> <code>NULL = 1</code>, <code>NULL &lt;&gt; 'cancelled'</code> and <code>NULL IN (…)</code> are all unknown, so the row is dropped. Test for it with <code>IS NULL</code> / <code>IS NOT NULL</code>, never <code>= NULL</code>.</li>
+  <li><b>Outer joins create NULLs.</b> A <code>LEFT JOIN</code> keeps unmatched rows by filling the right side with NULLs. A condition on the right table belongs in <code>ON</code>. In <code>WHERE</code> it removes exactly the rows the LEFT JOIN kept.</li>
+  <li><b>Aggregates skip NULLs.</b> <code>COUNT(col)</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code> and <code>MAX</code> ignore them. Only <code>COUNT(*)</code> counts rows. Over no values at all, <code>SUM</code> and <code>AVG</code> return NULL, not 0.</li>
+  <li><b>Decide what NULL means, then say it in SQL.</b> "Unknown" usually means skip it. "None" usually means 0, so write <code>COALESCE(x, 0)</code>. Where you put COALESCE (inside or outside the aggregate) changes the answer.</li>
+</ol>
+<p>For "rows in A with no match in B", use <code>NOT EXISTS</code> or <code>LEFT JOIN … WHERE b.key IS NULL</code>. Avoid <code>NOT IN (subquery)</code>: one NULL in the subquery makes it return nothing.</p>`,
+    setup: `
+CREATE TABLE customers (customer_id INTEGER PRIMARY KEY, name TEXT);
+CREATE TABLE orders (order_id INTEGER PRIMARY KEY, customer_id INTEGER, status TEXT, amount INTEGER);
+INSERT INTO customers VALUES (1,'Ana'),(2,'Ben'),(3,'Cai');
+INSERT INTO orders VALUES (1,1,'delivered',40),(2,1,'delivered',25),(3,2,'cancelled',60),(4,NULL,'delivered',30),(5,1,NULL,15);`,
+    question: 'For every customer, how many delivered orders did they place, and how much did they spend? Customers with none show 0.',
+    sql: `WITH joined AS (
+  SELECT c.customer_id, c.name, o.order_id, o.amount
+  FROM customers c
+  LEFT JOIN orders o ON o.customer_id = c.customer_id
+                    AND o.status = 'delivered'
+),
+totals AS (
+  SELECT customer_id, name,
+         COUNT(*) AS rows_after_join,
+         COUNT(order_id) AS delivered_orders,
+         SUM(amount) AS raw_sum
+  FROM joined
+  GROUP BY customer_id, name
+)
+SELECT customer_id, name, delivered_orders,
+       COALESCE(raw_sum, 0) AS spend
+FROM totals
+ORDER BY spend DESC, customer_id;`,
+    stepNotes: {
+      joined: 'Step 1, join: the status test is in ON, so Ben (whose only order was cancelled) and Cai (no orders) stay, with NULLs. Order 4 has customer_id NULL and matches nobody, because NULL = 1 is unknown. Order 5\'s status is NULL, which isn\'t \'delivered\', so it isn\'t joined either.',
+      totals: 'Step 2, aggregate: COUNT(*) gives Ben and Cai 1, because the kept row counts. COUNT(order_id) skips the NULL and gives 0. SUM over only NULLs is NULL, not 0.',
+      '': 'Step 3, fix the meaning: no orders means 0 spend, so COALESCE after the SUM.'
+    },
+    outro: `<h3>Traps to check every time</h3>
+<ul>
+  <li><b>NOT IN with a subquery.</b> If the subquery can return NULL, <code>NOT IN</code> returns no rows at all. Use <code>NOT EXISTS</code>.</li>
+  <li><b>Anti-join with a condition.</b> "No sale in Q4" puts the Q4 and status tests inside <code>NOT EXISTS</code>, never in the outer <code>WHERE</code>. Chaining two LEFT JOINs with the tests in the second <code>ON</code> keeps any product that has one line outside Q4.</li>
+  <li><b>LEFT JOIN, then WHERE on the right table.</b> This turns it back into an inner join. Move the condition into <code>ON</code>. Adding <code>OR b.id IS NULL</code> isn't a fix: it still drops rows whose matches all failed the condition.</li>
+  <li><b>MIN and MAX ignore NULLs.</b> A "last completion date" exists even while some tasks are still open. To check that every row has a value, compare <code>COUNT(col)</code> with <code>COUNT(*)</code>.</li>
+  <li><b>NULL in a CASE falls to ELSE.</b> <code>CASE WHEN days &gt; 30 THEN 0 ELSE 1 END</code> gives 1 when days is NULL. Write the condition you want to be true, or give NULL its own branch.</li>
+  <li><b>"Changed" needs NULL-safe comparison.</b> <code>a &lt;&gt; b</code> misses NULL→value and value→NULL. Use MySQL's <code>NOT (a &lt;=&gt; b)</code>, or test the NULL cases explicitly.</li>
+</ul>`
+  },
+  checks: [
+    { id: 'nl-c1', q: 'Orders have status `\'delivered\'`, `\'cancelled\'`, `NULL`, `\'shipped\'`. How many rows does `WHERE status <> \'cancelled\'` return?',
+      choices: ['3', '2', '4', '1'], answer: 1,
+      why: '`NULL <> \'cancelled\'` is unknown, not true, so the NULL row is dropped along with the cancelled one. If unknown-status orders should count, write `WHERE status <> \'cancelled\' OR status IS NULL`.' },
+    { id: 'nl-c2', q: 'Order 99 has no refunds. What does `SELECT SUM(amount) FROM refunds WHERE order_id = 99` return?',
+      choices: ['One row: 0', 'One row: NULL', 'No rows', 'An error'], answer: 1,
+      why: 'An aggregate with no GROUP BY always returns one row. Over zero values, SUM (and AVG, MIN, MAX) give NULL. Only COUNT gives 0. Use COALESCE(SUM(amount), 0) when \'none\' should read as 0.' },
+    { id: 'nl-c3', q: '`CASE coupon_code WHEN NULL THEN \'none\' ELSE \'used\' END`: what does it give for an order whose coupon_code is NULL?',
+      choices: ["'none'", "'used'", 'NULL', 'An error'], answer: 1,
+      why: 'A simple CASE compares with `=`, so it tests coupon_code = NULL, which is unknown. No branch matches and the row falls to ELSE. Write `CASE WHEN coupon_code IS NULL THEN \'none\' ELSE \'used\' END`.' },
+    { id: 'nl-c4', q: 'Each patient\'s primary care provider in September and December, as (old, new): (10, 10), (10, 30), (NULL, 20), (20, NULL), (NULL, NULL). How many rows does `WHERE old_provider <> new_provider` return?',
+      choices: ['3', '1', '4', '2'], answer: 1,
+      why: 'Only 10 → 30. NULL → 20 and 20 → NULL are real changes, but comparing with NULL is unknown, so they\'re dropped. Add `OR (old_provider IS NULL AND new_provider IS NOT NULL) OR (old_provider IS NOT NULL AND new_provider IS NULL)`. NULL → NULL is not a change, so `OR old_provider IS NULL` would be too broad. MySQL\'s `NOT (a <=> b)` does the same thing.' }
+  ],
+  followups: [
+    { n: 584, title: 'Find Customer Referee', slug: 'find-customer-referee' },
+    { n: 1581, title: 'Customer Who Visited but Did Not Make Any Transactions', slug: 'customer-who-visited-but-did-not-make-any-transactions' },
+    { n: 1158, title: 'Market Analysis I', slug: 'market-analysis-i' },
+    { n: 1934, title: 'Confirmation Rate', slug: 'confirmation-rate' }
+  ],
+  problems: [
+{
+  id: 'not-medicaid', title: 'Patients not on Medicaid', level: 'Easy', type: 'Filtering with NULLs', scenario: 'Healthcare operations · ClinicFlow',
+  prompt: `<p>ClinicFlow is mailing a price estimate to every patient who isn't on Medicaid (<code>insurance_plan = 'Medicaid'</code>). Patients with no insurance plan on file (<code>insurance_plan</code> is NULL) are self-pay and get the mailing too.</p><p>Return <code>patient_id</code>, <code>name</code> and <code>coverage</code>: the patient's plan, or <code>'Self-pay'</code> when no plan is on file.</p><p>Order by <code>coverage</code>, then <code>patient_id</code>.</p>`,
+  setup: `
+CREATE TABLE patients (patient_id INTEGER PRIMARY KEY, name TEXT, clinic TEXT, insurance_plan TEXT);
+INSERT INTO patients VALUES (1,'Ana','Irvine','Medicaid'),(2,'Ben','Irvine',NULL),(3,'Cai','Tustin','Blue Shield'),(4,'Dee','Tustin','Aetna'),
+ (5,'Eli','Orange',NULL),(6,'Fay','Orange','Medicaid'),(7,'Gus','Irvine','Aetna'),(8,'Hal','Tustin','Medicare');`,
+  ref: `SELECT patient_id,
+       name,
+       COALESCE(insurance_plan, 'Self-pay') AS coverage
+FROM patients
+WHERE insurance_plan <> 'Medicaid' OR insurance_plan IS NULL
+ORDER BY coverage, patient_id;`,
+  ordered: true,
+  hidden: [
+    { name: 'Kim (patient 9) and Lia (patient 10) are on Medicaid; Max (patient 11) has no plan on file', sql: `INSERT INTO patients VALUES (9,'Kim','Irvine','Medicaid'),(10,'Lia','Orange','Medicaid'),(11,'Max','Tustin',NULL);` },
+    { name: 'Ivy (patient 12) is on Medicare and Jon (patient 9) has no plan on file', sql: `INSERT INTO patients VALUES (12,'Ivy','Orange','Medicare'),(9,'Jon','Irvine',NULL);` },
+    { name: '2,000 patients at 4 clinics; about 1 in 9 has no plan on file and about 1 in 5 is on Medicaid', build: g => {
+      const rows = [];
+      for (let i = 0; i < 2000; i++) rows.push([1000 + i, g.pick(NAMES_PRACTICE), g.pick(['Irvine', 'Tustin', 'Orange', 'Anaheim']),
+        g.weighted([['Medicaid', 22], [null, 11], ['Aetna', 15], ['Blue Shield', 15], ['Medicare', 15], ['Kaiser', 12], ['Cigna', 10]])]);
+      return g.insert('patients', g.shuffle(rows));
+    } }
+  ],
+  muts: [['self-pay patients are included', ' OR insurance_plan IS NULL', ''], ['Medicaid patients are left out', "WHERE insurance_plan <> 'Medicaid' OR insurance_plan IS NULL", 'WHERE 1 = 1'], ["no plan on file shows as 'Self-pay'", "COALESCE(insurance_plan, 'Self-pay')", 'insurance_plan']],
+  hints: [
+    'Two jobs: keep everyone except Medicaid patients (self-pay included), then turn a missing plan into the label \'Self-pay\'. Check what <code>insurance_plan &lt;&gt; \'Medicaid\'</code> gives for Ben.',
+    '<code>SELECT patient_id, name, COALESCE(___, \'Self-pay\') AS coverage FROM patients WHERE ___ ORDER BY coverage, patient_id</code>',
+    '<code>WHERE insurance_plan &lt;&gt; \'Medicaid\' OR insurance_plan IS NULL</code>, because <code>NULL &lt;&gt; \'Medicaid\'</code> is unknown and would drop Ben and Eli. Order by the <code>coverage</code> alias, not the raw column, so the self-pay patients sort as \'Self-pay\'.'
+  ],
+  explain: 'Not-equal is never true for NULL, so "everyone except X" needs an explicit OR col IS NULL. COALESCE then says what the missing value means. Order by the cleaned column, not the raw one, or the self-pay patients jump to the top.'
+},
+{
+  id: 'visits-per-provider', title: 'Completed visits per provider (write the join step)', level: 'Easy', type: 'Counting with zeros', scenario: 'Healthcare operations · ClinicFlow',
+  prompt: `<p>ClinicFlow's monthly scorecard shows how many visits each provider completed. Each appointment's <code>status</code> is <code>'completed'</code>, <code>'no_show'</code> or <code>'cancelled'</code>, or NULL if it hasn't been charted yet. Some appointments have no provider assigned (<code>provider_id</code> NULL).</p><p>For December 2025, return every provider's <code>provider_id</code>, <code>name</code> and <code>completed_visits</code>: their completed appointments whose <code>appt_time</code> falls in December 2025. Providers with none show 0.</p><p>Order by <code>completed_visits</code> descending, then <code>provider_id</code>.</p><p>The last step is written for you. <b>Write the <code>joined</code> step.</b></p>`,
+  setup: `
+CREATE TABLE providers (provider_id INTEGER PRIMARY KEY, name TEXT, clinic TEXT);
+CREATE TABLE appointments (appt_id INTEGER PRIMARY KEY, provider_id INTEGER, appt_time TEXT, status TEXT);
+INSERT INTO providers VALUES (1,'Dr. Patel','Irvine'),(2,'Dr. Kim','Irvine'),(3,'Dr. Ruiz','Tustin'),(4,'Dr. Shah','Tustin'),(5,'Dr. Cole','Orange');
+INSERT INTO appointments VALUES
+ (1,1,'2025-12-02 09:00:00','completed'),(2,1,'2025-12-09 10:30:00','completed'),(3,1,'2025-12-15 14:00:00','no_show'),
+ (4,2,'2025-11-20 11:00:00','completed'),(5,2,'2025-12-03 08:30:00','completed'),
+ (6,3,'2025-12-04 13:00:00','no_show'),(7,3,'2025-12-18 15:30:00','cancelled'),(8,3,'2025-11-28 09:00:00','completed'),
+ (9,4,'2025-12-01 08:00:00','completed'),(10,4,'2025-12-22 16:00:00','completed'),(11,4,'2025-12-23 09:15:00','completed'),
+ (12,NULL,'2025-12-05 10:00:00','completed'),(13,1,'2025-12-29 11:00:00',NULL);`,
+  starter: `WITH joined AS (
+  -- Your step: every provider, with their completed December 2025 visits.
+  SELECT p.provider_id, p.name, a.appt_id
+  FROM providers p
+  LEFT JOIN appointments a ON a.provider_id = p.provider_id
+)
+SELECT provider_id, name, COUNT(appt_id) AS completed_visits
+FROM joined
+GROUP BY provider_id, name
+ORDER BY completed_visits DESC, provider_id;`,
+  ref: `WITH joined AS (
+  SELECT p.provider_id, p.name, a.appt_id
+  FROM providers p
+  LEFT JOIN appointments a ON a.provider_id = p.provider_id
+                          AND a.status = 'completed'
+                          AND a.appt_time >= '2025-12-01' AND a.appt_time < '2026-01-01'
+)
+SELECT provider_id, name, COUNT(appt_id) AS completed_visits
+FROM joined
+GROUP BY provider_id, name
+ORDER BY completed_visits DESC, provider_id;`,
+  ordered: true,
+  hidden: [
+    { name: 'Dr. Cole\'s (provider 5) only completed December visit is on 2025-12-31 at 16:30', sql: `INSERT INTO appointments VALUES (14,5,'2025-12-31 16:30:00','completed');` },
+    { name: 'Dr. Kim (provider 2) has a completed visit on 2026-01-02, which is January', sql: `INSERT INTO appointments VALUES (14,2,'2026-01-02 09:00:00','completed');` },
+    { name: '60 providers and 5,000 appointments from October 2025 to January 2026; some providers have none in December', build: g => {
+      const surnames = ['Patel', 'Kim', 'Ruiz', 'Shah', 'Cole', 'Nguyen', 'Okafor', 'Chen', 'Lopez', 'Singh', 'Garcia', 'Brooks'], provs = [], appts = [];
+      for (let i = 0; i < 60; i++) provs.push([1000 + i, 'Dr. ' + g.pick(surnames), g.pick(['Irvine', 'Tustin', 'Orange', 'Anaheim'])]);
+      const busy = provs.filter(() => g.chance(0.85)).map(p => p[0]);
+      const edges = ['2025-12-31 17:45:00', '2025-12-01 07:30:00', '2025-11-30 18:00:00', '2026-01-01 08:00:00'];
+      for (let i = 0; i < 5000; i++) appts.push([1000 + i, g.chance(0.02) ? null : g.pick(busy),
+        g.chance(0.04) ? g.pick(edges) : g.date('2025-10-01', '2026-01-31') + ' ' + g.time(7, 18),
+        g.weighted([['completed', 68], ['no_show', 12], ['cancelled', 17], [null, 3]])]);
+      return g.insert('providers', provs) + g.insert('appointments', g.shuffle(appts));
+    } }
+  ],
+  muts: [['providers with no completed December visits show 0', 'LEFT JOIN', 'JOIN'], ['only completed visits count', "a.status = 'completed'", '1 = 1'], ['only December 2025 (from December 1)', "a.appt_time >= '2025-12-01' AND ", ''], ['only December 2025 (through December 31)', " AND a.appt_time < '2026-01-01'", ''], ['December 31 counts all day', "a.appt_time < '2026-01-01'", "a.appt_time <= '2025-12-31'"]],
+  hints: [
+    'Every provider must appear, so start from providers and LEFT JOIN appointments. Which conditions decide whether an appointment counts, and where do they go?',
+    'Extend the ON clause: <code>LEFT JOIN appointments a ON a.provider_id = p.provider_id AND a.status = ___ AND a.appt_time ___</code>.',
+    '<code>… AND a.status = \'completed\' AND a.appt_time &gt;= \'2025-12-01\' AND a.appt_time &lt; \'2026-01-01\'</code>. In WHERE, these tests would remove Dr. Ruiz and Dr. Cole, and adding <code>OR a.appt_id IS NULL</code> brings back only Dr. Cole. <code>BETWEEN … AND \'2025-12-31\'</code> would miss visits later on December 31.'
+  ],
+  explain: 'Conditions on the right table of a LEFT JOIN go in ON: an appointment that fails them simply doesn\'t match, and the provider stays with a NULL that COUNT(appt_id) turns into 0. Patching WHERE with OR a.appt_id IS NULL only rescues providers with no appointments at all, not those whose appointments all failed the test. A half-open range (on or after the first day, before next month\'s first day) is the safe way to filter timestamps by month.'
+},
+{
+  id: 'unsold-q4', title: 'Products with no sales last quarter', level: 'Medium', type: 'Anti-join', scenario: 'E-commerce · Brightcart',
+  prompt: `<p>Brightcart wants to clear out products that didn't sell last quarter. An order's <code>status</code> is <code>'delivered'</code>, <code>'shipped'</code> or <code>'cancelled'</code> (never NULL). A product sold in Q4 2025 if it appears on at least one order placed between 2025-10-01 and 2025-12-31 (inclusive) that wasn't cancelled. Some order lines, such as gift cards and gift wrap, have no <code>product_id</code>.</p><p>Return <code>product_id</code>, <code>name</code> and <code>category</code> for every product with no Q4 2025 sales, including products that have never sold.</p><p>Order by <code>category</code>, then <code>product_id</code>.</p>`,
+  setup: `
+CREATE TABLE products (product_id INTEGER PRIMARY KEY, name TEXT, category TEXT);
+CREATE TABLE orders (order_id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, status TEXT);
+CREATE TABLE order_items (item_id INTEGER PRIMARY KEY, order_id INTEGER, product_id INTEGER, qty INTEGER);
+INSERT INTO products VALUES (1,'Mug','Home'),(2,'Tee','Apparel'),(3,'Lamp','Home'),(4,'Cap','Apparel'),(5,'Rug','Home'),(6,'Sock','Apparel'),(7,'Vase','Home');
+INSERT INTO orders VALUES (1,11,'2025-10-04','delivered'),(2,12,'2025-11-15','delivered'),(3,13,'2025-12-20','cancelled'),
+ (4,14,'2025-08-09','delivered'),(5,15,'2025-12-02','shipped'),(6,16,'2025-07-21','delivered');
+INSERT INTO order_items VALUES (1,1,1,2),(2,1,2,1),(3,2,1,1),(4,3,3,4),(5,4,4,1),(6,4,2,2),(7,5,6,1),(8,6,6,3);`,
+  ref: `SELECT p.product_id, p.name, p.category
+FROM products p
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM order_items oi
+  JOIN orders o ON o.order_id = oi.order_id
+  WHERE oi.product_id = p.product_id
+    AND o.status <> 'cancelled'
+    AND o.order_date >= '2025-10-01' AND o.order_date < '2026-01-01'
+)
+ORDER BY p.category, p.product_id;`,
+  ordered: true,
+  hidden: [
+    { name: 'Order 7 on 2025-11-03 has a gift-card line with no product_id (NULL)', sql: `INSERT INTO orders VALUES (7,17,'2025-11-03','delivered'); INSERT INTO order_items VALUES (9,7,NULL,1),(10,7,2,1);` },
+    { name: 'Rug\'s (product 5) only sale is on 2025-10-01, the first day of the quarter', sql: `INSERT INTO orders VALUES (7,17,'2025-10-01','delivered'); INSERT INTO order_items VALUES (9,7,5,1);` },
+    { name: 'Vase\'s (product 7) only sale is on 2025-12-31, the last day of the quarter', sql: `INSERT INTO orders VALUES (7,17,'2025-12-31','shipped'); INSERT INTO order_items VALUES (9,7,7,1);` },
+    { name: 'Lamp\'s (product 3) next sale is on 2026-01-02, after the quarter', sql: `INSERT INTO orders VALUES (7,17,'2026-01-02','delivered'); INSERT INTO order_items VALUES (9,7,3,2);` },
+    { name: '400 products, 3,000 orders and about 7,500 order lines from June 2025 to February 2026, with gift-card lines that have no product', build: g => {
+      const products = [], orders = [], items = [];
+      for (let i = 0; i < 400; i++) products.push([1000 + i, g.pick(WORDS) + ' ' + g.int(1, 99), g.pick(['Home', 'Apparel', 'Kitchen', 'Outdoor', 'Toys'])]);
+      const popular = products.filter(() => g.chance(0.7)).map(p => p[0]), rare = products.map(p => p[0]).filter(id => !popular.includes(id));
+      let item = 1000;
+      for (let i = 0; i < 3000; i++) {
+        const oid = 1000 + i;
+        orders.push([oid, g.int(1, 900), g.chance(0.05) ? g.pick(['2025-09-30', '2025-10-01', '2025-12-31', '2026-01-01']) : g.date('2025-06-01', '2026-02-28'),
+          g.weighted([['delivered', 75], ['shipped', 12], ['cancelled', 13]])]);
+        for (let k = g.int(1, 4); k > 0; k--) items.push([item++, oid, g.chance(0.06) ? null : g.chance(0.03) ? g.pick(rare) : g.pick(popular), g.int(1, 3)]);
+      }
+      return g.insert('products', products) + g.insert('orders', g.shuffle(orders)) + g.insert('order_items', g.shuffle(items));
+    } }
+  ],
+  muts: [['cancelled orders are not sales', "o.status <> 'cancelled'", '1 = 1'], ['only Q4 2025 (from October 1)', "o.order_date >= '2025-10-01' AND ", ''], ['only Q4 2025 (through December 31)', " AND o.order_date < '2026-01-01'", ''], ['October 1 is in the quarter', ">= '2025-10-01'", "> '2025-10-01'"], ['December 31 is in the quarter', "< '2026-01-01'", "< '2025-12-31'"]],
+  hints: [
+    'This is "products with no matching sale", where a matching sale has three conditions: same product, not cancelled, in Q4. All three belong inside the anti-join.',
+    '<code>SELECT … FROM products p WHERE NOT EXISTS (SELECT 1 FROM order_items oi JOIN orders o ON … WHERE oi.product_id = p.product_id AND ___ AND ___) ORDER BY …</code>',
+    '<code>… AND o.status &lt;&gt; \'cancelled\' AND o.order_date &gt;= \'2025-10-01\' AND o.order_date &lt; \'2026-01-01\'</code>, all inside NOT EXISTS. Avoid <code>product_id NOT IN (SELECT oi.product_id …)</code>: the gift-card lines have product_id NULL, and one NULL in the list makes NOT IN return nothing. NOT EXISTS isn\'t affected.'
+  ],
+  explain: 'An anti-join with a condition: NOT EXISTS checks for "a sale of this product, not cancelled, in the quarter", so everything that defines a sale lives inside it. NOT IN fails on NULL product ids. A chained LEFT JOIN with the quarter in the second ON keeps a product whenever any of its lines falls outside Q4.'
+},
+{
+  id: 'finished-projects', title: 'Projects with every task done', level: 'Medium', type: 'Aggregates and NULLs', scenario: 'SaaS · TaskPilot',
+  prompt: `<p>In TaskPilot, a task's <code>completed_on</code> is NULL until it's done. A project is <em>finished</em> when it has at least one task and every one of its tasks has a <code>completed_on</code>.</p><p>For each finished project, return <code>project_id</code>, <code>name</code>, <code>tasks</code> (its number of tasks), <code>finished_on</code> (the date its last task was completed) and <code>days_to_finish</code> (days from its earliest <code>created_on</code> to <code>finished_on</code>).</p><p>Order by <code>finished_on</code> descending, then <code>project_id</code>.</p>`,
+  setup: `
+CREATE TABLE projects (project_id INTEGER PRIMARY KEY, name TEXT, workspace_id INTEGER);
+CREATE TABLE tasks (task_id INTEGER PRIMARY KEY, project_id INTEGER, created_on TEXT, completed_on TEXT);
+INSERT INTO projects VALUES (1,'Website refresh',7),(2,'Q3 launch',7),(3,'Hiring plan',8),(4,'Website refresh',9),(5,'Office move',8),(6,'Budget review',9);
+INSERT INTO tasks VALUES
+ (1,1,'2025-03-01','2025-03-05'),(2,1,'2025-03-02','2025-03-20'),(3,1,'2025-03-04','2025-03-11'),
+ (4,2,'2025-03-03','2025-03-30'),(5,2,'2025-03-03',NULL),
+ (6,3,'2025-02-10','2025-02-12'),(7,3,'2025-02-11','2025-03-20'),
+ (8,4,'2025-01-15','2025-02-01'),
+ (9,6,'2025-03-10',NULL),(10,6,'2025-03-12',NULL);`,
+  ref: `SELECT p.project_id,
+       p.name,
+       COUNT(*) AS tasks,
+       MAX(t.completed_on) AS finished_on,
+       DATEDIFF(MAX(t.completed_on), MIN(t.created_on)) AS days_to_finish
+FROM projects p
+JOIN tasks t ON t.project_id = p.project_id
+GROUP BY p.project_id, p.name
+HAVING COUNT(t.completed_on) = COUNT(*)
+ORDER BY finished_on DESC, p.project_id;`,
+  ordered: true,
+  hidden: [
+    { name: 'Project 2\'s open task is completed on 2025-03-25, so Q3 launch is now finished on 2025-03-30', sql: `UPDATE tasks SET completed_on = '2025-03-25' WHERE task_id = 5;` },
+    { name: 'Office move (project 5) gets one task that is still open', sql: `INSERT INTO tasks VALUES (11,5,'2025-04-01',NULL);` },
+    { name: 'Budget review (project 6) gets a third task, completed on 2025-04-02, while the other two stay open', sql: `INSERT INTO tasks VALUES (11,6,'2025-03-15','2025-04-02');` },
+    { name: '400 projects and 5,000 tasks in 2025; about 1 task in 6 still open, and some projects have no tasks', build: g => {
+      const names = ['Website refresh', 'Q3 launch', 'Hiring plan', 'Office move', 'Budget review', 'Onboarding', 'Data migration', 'Brand audit', 'Pricing test', 'Vendor review'];
+      const projects = [], tasks = [];
+      for (let i = 0; i < 400; i++) projects.push([1000 + i, g.pick(names), g.int(1, 40)]);
+      const withTasks = projects.filter(() => g.chance(0.93)), openRate = new Map(withTasks.map(p => [p[0], g.chance(0.5) ? 0 : 0.3]));
+      for (let i = 0; i < 5000; i++) {
+        const p = g.pick(withTasks)[0], c = g.date('2025-01-01', '2025-10-31');
+        tasks.push([1000 + i, p, c, g.chance(openRate.get(p)) ? null : g.addDays(c, g.int(0, 45))]);
+      }
+      return g.insert('projects', projects) + g.insert('tasks', g.shuffle(tasks));
+    } }
+  ],
+  muts: [['only projects where every task is completed', '\nHAVING COUNT(t.completed_on) = COUNT(*)', ''], ['finished on the last completion, not the first', 'MAX(t.completed_on)', 'MIN(t.completed_on)'], ['measured from the first task created', 'MIN(t.created_on)', 'MAX(t.created_on)'], ['one row per project, not per name', 'GROUP BY p.project_id, p.name', 'GROUP BY p.name']],
+  hints: [
+    'Group tasks by project. Then look at Q3 launch: what does <code>MAX(completed_on)</code> return when one of its two tasks is still NULL?',
+    '<code>… GROUP BY p.project_id, p.name HAVING ___ = ___</code>. Compare two counts that differ exactly when a task is open.',
+    '<code>HAVING COUNT(t.completed_on) = COUNT(*)</code>. COUNT(col) skips the NULLs, so the counts match only when nothing is open. An inner join already leaves out projects with no tasks.'
+  ],
+  explain: 'MIN and MAX quietly skip NULLs, so a "last completion date" exists even while work is still open. To check that every row has a value, compare COUNT(col) with COUNT(*), or test that no row IS NULL (NOT EXISTS, or SUM(CASE WHEN col IS NULL THEN 1 ELSE 0 END) = 0).'
+},
+{
+  id: 'wait-bands', title: 'Urgent-care wait times, including walkouts', level: 'Medium', type: 'Buckets with NULLs', scenario: 'Healthcare operations · ClinicFlow',
+  prompt: `<p>ClinicFlow's urgent-care clinics record, for each visit, <code>wait_minutes</code>: the minutes from check-in to first being seen by a provider. It is NULL when the patient left without being seen.</p><p>For visits that arrived in Q2 2025 (April to June, by <code>arrived_at</code>), put each visit in a <code>wait_band</code>: <code>'0-15 min'</code>, <code>'16-30 min'</code>, <code>'31-60 min'</code> or <code>'Over 60 min'</code>, or <code>'Left without being seen'</code> when the patient was never seen.</p><p>For each clinic and band that has visits, return <code>clinic</code>, <code>wait_band</code>, <code>visits</code> and <code>pct_of_clinic</code>: the band's visits as a percentage of all the clinic's Q2 visits (walkouts included), rounded to 1 decimal.</p><p>Order by <code>clinic</code>, then by band from shortest wait to longest, with <code>'Left without being seen'</code> last.</p>`,
+  setup: `
+CREATE TABLE ed_visits (visit_id INTEGER PRIMARY KEY, clinic TEXT, arrived_at TEXT, wait_minutes INTEGER);
+INSERT INTO ed_visits VALUES
+ (1,'Irvine','2025-04-02 08:10:00',12),(2,'Irvine','2025-04-15 19:45:00',15),(3,'Irvine','2025-05-03 11:20:00',16),(4,'Irvine','2025-05-19 22:05:00',45),
+ (5,'Irvine','2025-06-07 14:30:00',61),(6,'Irvine','2025-06-11 20:15:00',NULL),(7,'Irvine','2025-06-28 23:10:00',NULL),(8,'Irvine','2025-03-31 22:10:00',NULL),
+ (9,'Tustin','2025-04-04 09:00:00',0),(10,'Tustin','2025-04-09 10:30:00',8),(11,'Tustin','2025-04-21 17:40:00',30),(12,'Tustin','2025-05-02 08:15:00',31),
+ (13,'Tustin','2025-05-14 12:00:00',60),(14,'Tustin','2025-05-30 18:20:00',95),(15,'Tustin','2025-06-16 21:00:00',120),(16,'Tustin','2025-06-30 16:45:00',NULL),
+ (17,'Tustin','2025-07-01 00:20:00',20);`,
+  ref: `WITH banded AS (
+  SELECT clinic,
+         CASE WHEN wait_minutes IS NULL THEN 'Left without being seen'
+              WHEN wait_minutes <= 15 THEN '0-15 min'
+              WHEN wait_minutes <= 30 THEN '16-30 min'
+              WHEN wait_minutes <= 60 THEN '31-60 min'
+              ELSE 'Over 60 min' END AS wait_band
+  FROM ed_visits
+  WHERE arrived_at >= '2025-04-01' AND arrived_at < '2025-07-01'
+),
+counts AS (
+  SELECT clinic, wait_band, COUNT(*) AS visits
+  FROM banded
+  GROUP BY clinic, wait_band
+)
+SELECT clinic,
+       wait_band,
+       visits,
+       ROUND(100.0 * visits / SUM(visits) OVER (PARTITION BY clinic), 1) AS pct_of_clinic
+FROM counts
+ORDER BY clinic, CASE wait_band WHEN '0-15 min' THEN 1 WHEN '16-30 min' THEN 2 WHEN '31-60 min' THEN 3 WHEN 'Over 60 min' THEN 4 ELSE 5 END;`,
+  ordered: true,
+  hidden: [
+    { name: 'A walk-in at Irvine on 2025-06-30 at 23:45 waited 20 minutes', sql: `INSERT INTO ed_visits VALUES (18,'Irvine','2025-06-30 23:45:00',20);` },
+    { name: 'Laguna opened in June 2025 and all 3 of its patients left without being seen', sql: `INSERT INTO ed_visits VALUES (18,'Laguna','2025-06-20 10:00:00',NULL),(19,'Laguna','2025-06-21 11:00:00',NULL),(20,'Laguna','2025-06-22 12:00:00',NULL);` },
+    { name: '6,000 visits at 8 clinics from mid March to mid July 2025, about 7% left without being seen', build: g => {
+      const clinics = ['Anaheim', 'Brea', 'Costa Mesa', 'Fullerton', 'Garden Grove', 'Laguna', 'Newport', 'Santa Ana'], rows = [];
+      const rates = g.shuffle([3, 4, 5, 6, 8, 9, 10, 11]), walkout = Object.fromEntries(clinics.map((c, k) => [c, rates[k] / 100]));
+      for (let i = 0; i < 6000; i++) {
+        const c = g.pick(clinics), w = g.chance(walkout[c]) ? null : g.chance(0.06) ? g.pick([0, 15, 16, 30, 31, 60, 61]) : g.weighted([[g.int(0, 15), 40], [g.int(16, 30), 25], [g.int(31, 60), 20], [g.int(61, 240), 15]]);
+        rows.push([1000 + i, c, `${g.chance(0.03) ? g.pick(['2025-03-31', '2025-04-01', '2025-06-30', '2025-07-01']) : g.date('2025-03-15', '2025-07-15')} ${g.time()}`, w]);
+      }
+      return g.insert('ed_visits', rows);
+    } }
+  ],
+  muts: [['patients who left without being seen get their own band', "WHEN wait_minutes IS NULL THEN 'Left without being seen'\n              ", ''],
+    ['15 minutes is 0-15', 'wait_minutes <= 15', 'wait_minutes < 15'], ['16 minutes is 16-30', 'wait_minutes <= 15', 'wait_minutes <= 16'],
+    ['30 minutes is 16-30', 'wait_minutes <= 30', 'wait_minutes < 30'], ['31 minutes is 31-60', 'wait_minutes <= 30', 'wait_minutes <= 31'],
+    ['60 minutes is 31-60', 'wait_minutes <= 60', 'wait_minutes < 60'], ['61 minutes is over 60', 'wait_minutes <= 60', 'wait_minutes <= 61'],
+    ['share of the clinic\'s own visits', 'SUM(visits) OVER (PARTITION BY clinic)', 'SUM(visits) OVER ()'],
+    ['only Q2 (from April 1)', "arrived_at >= '2025-04-01' AND ", ''], ['only Q2 (through June 30)', " AND arrived_at < '2025-07-01'", '']],
+  hints: [
+    'Build the band with CASE, then count per clinic and band, then divide by the clinic\'s total. What does <code>wait_minutes &lt;= 15</code> give when the patient was never seen, and which branch catches it?',
+    '<code>CASE WHEN wait_minutes IS NULL THEN \'Left without being seen\' WHEN … &lt;= 15 THEN \'0-15 min\' … ELSE \'Over 60 min\' END</code>, then <code>COUNT(*)</code> per clinic and band, and the share with <code>SUM(visits) OVER (PARTITION BY clinic)</code>.',
+    'Give NULL its own branch (first is clearest); without one, NULLs fall through to ELSE. Sort the bands with <code>ORDER BY clinic, CASE wait_band WHEN \'0-15 min\' THEN 1 … ELSE 5 END</code>, because alphabetical order puts \'Left…\' before \'Over…\'.'
+  ],
+  explain: 'CASE takes the first WHEN that is true, and a comparison with NULL is never true, so NULLs land in ELSE unless a branch tests IS NULL. Decide explicitly where a missing value goes: here, a band of its own that still counts in the clinic\'s total.'
+},
+{
+  id: 'revenue-per-customer', title: 'Revenue per customer vs per buyer', level: 'Medium', type: 'Averages with NULLs', scenario: 'E-commerce · Brightcart',
+  prompt: `<p>Brightcart compares acquisition channels on two numbers: revenue per customer (every customer the channel brought in) and revenue per buyer (only customers who ordered). A customer's revenue is the sum of their orders placed in 2025.</p><p>For each <code>channel</code>, return <code>channel</code>, <code>customers</code> (all customers from that channel), <code>buyers</code> (those with at least one 2025 order), <code>revenue_per_customer</code> (average 2025 revenue over all customers, counting customers with no 2025 orders as 0) and <code>revenue_per_buyer</code> (average over buyers only; NULL if the channel has no buyers). Round both averages to 2 decimals. Customers with no recorded channel are reported as <code>'unknown'</code>. Orders from accounts that aren't in <code>customers</code> are ignored.</p><p>Order by <code>revenue_per_customer</code> descending, then <code>channel</code>.</p>`,
+  setup: `
+CREATE TABLE customers (customer_id INTEGER PRIMARY KEY, name TEXT, channel TEXT);
+CREATE TABLE orders (order_id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, amount INTEGER);
+INSERT INTO customers VALUES (1,'Ana','ads'),(2,'Ben','ads'),(3,'Cai','ads'),(4,'Dee','organic'),(5,'Eli','organic'),(6,'Fay',NULL),(7,'Gus',NULL),(8,'Hal','referral');
+INSERT INTO orders VALUES (1,1,'2025-02-03',40),(2,1,'2025-05-19',60),(3,2,'2025-03-08',55),(4,3,'2024-12-30',90),
+ (5,4,'2025-06-11',35),(6,5,'2025-07-01',20),(7,5,'2025-08-15',25),(8,6,'2025-09-09',70),(9,8,'2025-04-04',15),(10,8,'2025-10-10',18);`,
+  ref: `WITH spend AS (
+  SELECT customer_id, SUM(amount) AS total
+  FROM orders
+  WHERE order_date >= '2025-01-01' AND order_date < '2026-01-01'
+  GROUP BY customer_id
+),
+per_customer AS (
+  SELECT COALESCE(c.channel, 'unknown') AS channel, s.total
+  FROM customers c
+  LEFT JOIN spend s ON s.customer_id = c.customer_id
+)
+SELECT channel,
+       COUNT(*) AS customers,
+       COUNT(total) AS buyers,
+       ROUND(AVG(COALESCE(total, 0)), 2) AS revenue_per_customer,
+       ROUND(AVG(total), 2) AS revenue_per_buyer
+FROM per_customer
+GROUP BY channel
+ORDER BY revenue_per_customer DESC, channel;`,
+  ordered: true,
+  hidden: [
+    { name: 'Two new channels, podcast and tv, each bring 2 customers who haven\'t ordered', sql: `INSERT INTO customers VALUES (9,'Ivy','tv'),(10,'Jon','podcast'),(11,'Kim','tv'),(12,'Lia','podcast');` },
+    { name: 'Orders 11 and 12 belong to customer 99, who is not in customers', sql: `INSERT INTO orders VALUES (11,99,'2025-03-01',500),(12,99,'2025-04-01',700);` },
+    { name: 'Dee (customer 4) orders 300 on 2026-01-02, which is not 2025', sql: `INSERT INTO orders VALUES (11,4,'2026-01-02',300);` },
+    { name: '1,200 customers in 6 channels (some with no channel) and 4,000 orders from mid 2024 to early 2026', build: g => {
+      const customers = [], orders = [];
+      for (let i = 0; i < 1200; i++) customers.push([1000 + i, g.pick(NAMES_PRACTICE), g.chance(0.08) ? null : g.pick(['ads', 'organic', 'referral', 'email', 'affiliate', 'social'])]);
+      const buyers = customers.filter(() => g.chance(0.65)).map(c => c[0]);
+      for (let i = 0; i < 4000; i++) orders.push([1000 + i, g.chance(0.01) ? 9000 + g.int(1, 20) : g.pick(buyers),
+        g.chance(0.04) ? g.pick(['2024-12-31', '2025-01-01', '2025-12-31', '2026-01-01']) : g.date('2024-06-01', '2026-02-28'), g.int(5, 400)]);
+      return g.insert('customers', g.shuffle(customers)) + g.insert('orders', g.shuffle(orders));
+    } }
+  ],
+  muts: [['customers with no 2025 orders count as 0', 'AVG(COALESCE(total, 0))', 'AVG(total)'], ['revenue per buyer leaves out non-buyers', 'ROUND(AVG(total), 2)', 'ROUND(AVG(COALESCE(total, 0)), 2)'], ['buyers are customers with a 2025 order', 'COUNT(total)', 'COUNT(*)'], ['only 2025 orders (from January 1)', "order_date >= '2025-01-01' AND ", ''], ['only 2025 orders (through December 31)', " AND order_date < '2026-01-01'", ''], ["customers with no channel are grouped as 'unknown'", "COALESCE(c.channel, 'unknown')", 'c.channel'], ['every customer counts, not just buyers', 'LEFT JOIN spend', 'JOIN spend']],
+  hints: [
+    'Out of whom? First get one row per customer with their 2025 total (NULL if they didn\'t order), then aggregate per channel. The two averages use different denominators.',
+    '<code>WITH spend AS (… GROUP BY customer_id), per_customer AS (SELECT COALESCE(c.channel, \'unknown\') AS channel, s.total FROM customers c LEFT JOIN spend s …) SELECT channel, COUNT(*), COUNT(total), …</code>',
+    '<code>AVG(total)</code> skips the NULLs, so it is revenue per buyer. <code>AVG(COALESCE(total, 0))</code> counts non-buyers as 0, so it is revenue per customer. <code>COALESCE(AVG(total), 0)</code> is not the same thing: it only fixes a channel with no buyers at all.'
+  ],
+  explain: 'AVG ignores NULLs, so where COALESCE goes decides the denominator: inside the AVG, non-buyers count as 0; without it, they\'re skipped. COUNT(*) vs COUNT(total) is the same choice for counts. GROUP BY puts all NULL channels in one group, and COALESCE gives it a name.'
+},
+{
+  id: 'net-revenue', title: 'Net revenue after refunds', level: 'Medium', type: 'Sums with NULLs', scenario: 'E-commerce · Brightcart',
+  prompt: `<p>Brightcart reports revenue net of refunds. An order can be refunded in several parts, and a refund can be issued after the month (or year) the order was placed. Refunds count toward the month of the <em>original order</em>.</p><p>For each month of 2025 with at least one order, return <code>month</code> (<code>'YYYY-MM'</code>), <code>gross_revenue</code> (sum of order amounts), <code>refunded</code> (sum of refunds on those orders; 0 if none), <code>net_revenue</code> (gross minus refunded) and <code>refund_pct</code>: refunded as a percentage of gross, rounded to 1 decimal. Refunds for orders that aren't in <code>orders</code> are ignored.</p><p>Order by <code>month</code>.</p>`,
+  setup: `
+CREATE TABLE orders (order_id INTEGER PRIMARY KEY, customer_id INTEGER, order_date TEXT, amount INTEGER);
+CREATE TABLE refunds (refund_id INTEGER PRIMARY KEY, order_id INTEGER, refund_date TEXT, amount INTEGER);
+INSERT INTO orders VALUES (1,11,'2025-01-05',120),(2,12,'2025-01-18',85),(3,13,'2025-01-29',200),(4,11,'2025-02-07',60),(5,14,'2025-02-21',90),
+ (6,15,'2025-03-03',150),(7,16,'2025-03-14',45),(8,12,'2024-12-28',70);
+INSERT INTO refunds VALUES (1,3,'2025-02-02',50),(2,3,'2025-02-10',30),(3,5,'2025-02-25',90),(4,8,'2025-01-04',70);`,
+  ref: `WITH refund_totals AS (
+  SELECT order_id, SUM(amount) AS refunded
+  FROM refunds
+  GROUP BY order_id
+),
+monthly AS (
+  SELECT DATE_FORMAT(o.order_date, '%Y-%m') AS month,
+         SUM(o.amount) AS gross_revenue,
+         COALESCE(SUM(r.refunded), 0) AS refunded
+  FROM orders o
+  LEFT JOIN refund_totals r ON r.order_id = o.order_id
+  WHERE o.order_date >= '2025-01-01' AND o.order_date < '2026-01-01'
+  GROUP BY month
+)
+SELECT month,
+       gross_revenue,
+       refunded,
+       gross_revenue - refunded AS net_revenue,
+       ROUND(100.0 * refunded / gross_revenue, 1) AS refund_pct
+FROM monthly
+ORDER BY month;`,
+  ordered: true,
+  hidden: [
+    { name: 'Order 9 is placed on 2025-12-31 and refunded on 2026-01-05: the refund belongs to December', sql: `INSERT INTO orders VALUES (9,17,'2025-12-31',80); INSERT INTO refunds VALUES (5,9,'2026-01-05',20);` },
+    { name: 'A refund for order 999, which is not in orders', sql: `INSERT INTO refunds VALUES (5,999,'2025-03-20',40);` },
+    { name: 'Order 9 is placed on 2026-01-02, after 2025', sql: `INSERT INTO orders VALUES (9,17,'2026-01-02',80);` },
+    { name: '6,000 orders and about 1,100 refunds (some in two or three parts) from December 2024 to January 2026', build: g => {
+      const orders = [], refunds = []; let rid = 1000;
+      for (let i = 0; i < 6000; i++) {
+        const oid = 1000 + i, d = g.chance(0.03) ? g.pick(['2024-12-31', '2025-01-01', '2025-12-31', '2026-01-01']) : g.date('2024-12-01', '2026-01-31'), amt = g.int(10, 500);
+        orders.push([oid, g.int(1, 2000), d, amt]);
+        if (g.chance(0.13)) { let left = amt; for (let k = g.weighted([[1, 70], [2, 22], [3, 8]]); k > 0 && left > 0; k--) { const a = g.int(1, left); left -= a; refunds.push([rid++, oid, g.addDays(d, g.int(0, 45)), a]); } }
+      }
+      for (let k = 0; k < 20; k++) refunds.push([rid++, 90000 + k, g.date('2025-01-01', '2025-12-31'), g.int(5, 200)]);
+      return g.insert('orders', g.shuffle(orders)) + g.insert('refunds', g.shuffle(refunds));
+    } }
+  ],
+  muts: [['a month with no refunds shows 0, not NULL', 'COALESCE(SUM(r.refunded), 0)', 'SUM(r.refunded)'], ['refunds are totaled per order before the join', 'SELECT order_id, SUM(amount) AS refunded\n  FROM refunds\n  GROUP BY order_id', 'SELECT order_id, amount AS refunded\n  FROM refunds'], ['orders with no refunds still count', 'LEFT JOIN refund_totals', 'JOIN refund_totals'], ['only orders placed in 2025 (from January 1)', "o.order_date >= '2025-01-01' AND ", ''], ['only orders placed in 2025 (through December 31)', " AND o.order_date < '2026-01-01'", '']],
+  hints: [
+    'Order 3 has two refunds. Joining raw refunds to orders would count order 3\'s amount twice. Total the refunds per order first, then attach them to orders.',
+    '<code>WITH refund_totals AS (SELECT order_id, SUM(amount) AS refunded FROM refunds GROUP BY order_id), monthly AS (SELECT DATE_FORMAT(o.order_date, \'%Y-%m\') AS month, SUM(o.amount) AS gross_revenue, ___ AS refunded FROM orders o LEFT JOIN refund_totals r … WHERE … GROUP BY month) SELECT …</code>',
+    'March has no refunds, so <code>SUM(r.refunded)</code> is NULL there, and <code>gross_revenue - NULL</code> is NULL. Use <code>COALESCE(SUM(r.refunded), 0)</code>.'
+  ],
+  explain: 'SUM over nothing is NULL, and anything minus NULL is NULL, so a clean month would report no net revenue. COALESCE after the SUM fixes it. COALESCE inside, SUM(COALESCE(r.refunded, 0)), also works here, because every month has order rows. It fails only when the aggregate has no rows at all. Pre-aggregating refunds per order keeps the join one-to-one, so gross revenue isn\'t inflated by multi-part refunds.'
+},
+{
+  id: 'readmissions', title: '30-day readmission rate by unit', level: 'Hard', type: 'Readmissions', scenario: 'Hospital operations · Wardwise',
+  prompt: `<p>Wardwise tracks hospital stays in <code>admissions</code>. <code>discharge_date</code> is NULL while the patient is still in hospital. A patient is never admitted twice on the same day.</p><p>An <em>index stay</em> is any stay discharged between 2025-01-01 and 2025-06-30 (inclusive). It counts as <em>readmitted</em> if the same patient's next admission, in any unit, starts 0 to 30 days after that discharge. The next admission can fall after June and can be a stay that's still open.</p><p>For each <code>unit</code> of the index stays, return <code>unit</code>, <code>discharges</code> (index stays), <code>readmissions</code> (index stays that were readmitted) and <code>readmit_rate</code>: readmissions as a percentage of discharges, rounded to 1 decimal.</p><p>Order by <code>readmit_rate</code> descending, then <code>unit</code>.</p>`,
+  setup: `
+CREATE TABLE admissions (admission_id INTEGER PRIMARY KEY, patient_id INTEGER, unit TEXT, admit_date TEXT, discharge_date TEXT);
+INSERT INTO admissions VALUES
+ (1,1,'Cardiology','2025-01-03','2025-01-08'),(2,1,'Cardiology','2025-01-30','2025-02-04'),
+ (3,2,'Surgery','2025-02-10','2025-02-15'),(4,2,'Medicine','2025-03-20','2025-03-24'),
+ (5,3,'Medicine','2025-03-01','2025-03-05'),(6,3,'Medicine','2025-03-05','2025-03-09'),
+ (7,4,'Surgery','2025-04-02','2025-04-06'),
+ (8,5,'Cardiology','2025-05-10','2025-05-16'),(9,5,'Medicine','2025-06-10',NULL),
+ (10,6,'Medicine','2025-06-01','2025-06-03'),(11,6,'Surgery','2025-06-20','2025-06-29'),
+ (12,7,'Surgery','2025-05-01','2025-05-04'),(13,7,'Surgery','2025-05-20','2025-05-25');`,
+  ref: `WITH ordered AS (
+  SELECT admission_id, patient_id, unit, discharge_date,
+         LEAD(admit_date) OVER (PARTITION BY patient_id ORDER BY admit_date) AS next_admit
+  FROM admissions
+),
+index_stays AS (
+  SELECT unit,
+         CASE WHEN DATEDIFF(next_admit, discharge_date) <= 30 THEN 1 ELSE 0 END AS readmitted
+  FROM ordered
+  WHERE discharge_date >= '2025-01-01' AND discharge_date < '2025-07-01'
+)
+SELECT unit,
+       COUNT(*) AS discharges,
+       SUM(readmitted) AS readmissions,
+       ROUND(100.0 * SUM(readmitted) / COUNT(*), 1) AS readmit_rate
+FROM index_stays
+GROUP BY unit
+ORDER BY readmit_rate DESC, unit;`,
+  ordered: true,
+  hidden: [
+    { name: 'Patient 8 is discharged from Oncology on 2025-06-25 and readmitted on 2025-07-05', sql: `INSERT INTO admissions VALUES (14,8,'Oncology','2025-06-20','2025-06-25'),(15,8,'Oncology','2025-07-05','2025-07-09');` },
+    { name: 'Patient 8 is readmitted to Oncology exactly 30 days after discharge, and patient 9 after 31 days', sql: `INSERT INTO admissions VALUES (14,8,'Oncology','2025-03-01','2025-03-05'),(15,8,'Oncology','2025-04-04','2025-04-08'),(16,9,'Oncology','2025-03-01','2025-03-05'),(17,9,'Oncology','2025-04-05','2025-04-08');` },
+    { name: 'Patient 8 was discharged on 2024-12-30 and readmitted on 2025-01-10', sql: `INSERT INTO admissions VALUES (14,8,'Oncology','2024-12-26','2024-12-30'),(15,8,'Oncology','2025-01-10','2025-01-14');` },
+    { name: 'Admission ids are not in date order: patient 8 has Oncology admission 20 on March 1, then Neurology admission 14 on March 20', sql: `INSERT INTO admissions VALUES (20,8,'Oncology','2025-03-01','2025-03-06'),(14,8,'Neurology','2025-03-20','2025-03-24');` },
+    { name: 'Oncology has two discharges and one readmission (50.0%), the same rate as Medicine', sql: `INSERT INTO admissions VALUES (14,8,'Oncology','2025-02-01','2025-02-05'),(15,8,'Oncology','2025-02-20','2025-02-25');` },
+    { name: '2,500 patients and about 4,500 admissions from October 2024 to September 2025, some still in hospital, with readmissions exactly 0, 30 and 31 days after discharge', build: g => {
+      const units = ['Cardiology', 'Medicine', 'Surgery', 'Oncology', 'Neurology', 'Orthopedics', 'Pulmonology'], rows = [];
+      for (let p = 0; p < 2500; p++) {
+        let admit = g.date('2024-10-01', '2025-06-30');
+        for (let k = g.weighted([[1, 45], [2, 30], [3, 15], [4, 10]]); k > 0; k--) {
+          const discharge = g.addDays(admit, g.int(1, 12)), last = k === 1;
+          if (last && g.chance(0.12)) { rows.push([0, 1000 + p, g.pick(units), admit, null]); break; }
+          if (discharge > '2025-09-30') break;
+          rows.push([0, 1000 + p, g.pick(units), admit, discharge]);
+          admit = g.addDays(discharge, g.chance(0.12) ? g.pick([0, 30, 31]) : g.weighted([[g.int(1, 29), 35], [g.int(32, 120), 65]]));
+          if (admit > '2025-09-30') break;
+        }
+      }
+      // Admission ids are assigned after shuffling, so they aren't in date order.
+      return g.insert('admissions', g.shuffle(rows).map((r, i) => (r[0] = 1000 + i, r)));
+    } }
+  ],
+  muts: [['each patient is compared with their own next admission', 'PARTITION BY patient_id ', ''], ['within 30 days (30 counts)', '<= 30', '< 30'], ['within 30 days (31 does not)', '<= 30', '<= 31'], ['only discharges in January to June 2025 are index stays', "discharge_date >= '2025-01-01' AND ", ''], ['a discharge on or after July 1 is not an index stay', " AND discharge_date < '2025-07-01'", " AND discharge_date < '2025-08-01'"], ['the next admission, in date order', 'ORDER BY admit_date)', 'ORDER BY admission_id)']],
+  hints: [
+    'Two steps: give every stay its patient\'s next admit date (over all admissions, open ones included), and only then keep the index stays and flag the readmissions. The rate\'s denominator is the index stays.',
+    '<code>WITH ordered AS (SELECT …, LEAD(admit_date) OVER (PARTITION BY ___ ORDER BY ___) AS next_admit FROM admissions), index_stays AS (SELECT unit, CASE WHEN … THEN 1 ELSE 0 END AS readmitted FROM ordered WHERE discharge_date …) SELECT unit, COUNT(*), SUM(readmitted), …</code>',
+    'Write the condition that makes it a readmission: <code>CASE WHEN DATEDIFF(next_admit, discharge_date) &lt;= 30 THEN 1 ELSE 0 END</code>. With no next admission, LEAD gives NULL, DATEDIFF is NULL, and the CASE falls to 0. The negated form <code>WHEN … &gt; 30 THEN 0 ELSE 1</code> would count every never-readmitted stay. Don\'t filter the dates or the NULL discharges before LEAD, or you lose the readmissions that happen after June or are still open.'
+  ],
+  explain: 'LEAD returns NULL on a patient\'s last stay, and a comparison with NULL sends a CASE to its ELSE, so phrase the flag positively. That NULL comes from the window, not the data: "no next admission" and "still in hospital" are different NULLs, and the open stay must stay in the window\'s input so it can be someone\'s next admission. Filtering is split in two: the window runs over every admission, and the index-stay filter is applied afterwards. This is the opposite of month-over-month growth, where you filter before LAG, because here the event you look for may lie outside the period. The same discipline applies to LAG-based change detection: label the data\'s NULLs (COALESCE) before LAG, so LAG\'s own NULL on the first row still means "no earlier row".'
+}
+  ]
 }
 ];
 
@@ -888,7 +1376,6 @@ TOPICS.forEach(tp => tp.problems.forEach(p => { if (LARGE[p.id]) p.hidden.push(L
 
 // Planned topics, in order. Shown on the practice page so the path is visible.
 const UPCOMING = [
-  { title: 'NULLs and anti-joins', blurb: 'NOT IN vs NOT EXISTS, filters in ON vs WHERE, what COUNT and AVG skip.' },
   { title: 'Consecutive runs', blurb: 'Streaks and gaps with the date minus ROW_NUMBER technique.' },
   { title: 'Window details', blurb: 'Default frames and tied rows, ROWS vs RANGE, LAG and LEAD defaults.' }
 ];
