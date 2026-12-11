@@ -1,0 +1,1677 @@
+<title>Accounting & Excel Prep</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: spreadsheet-workbook concept. Sticky sheet-tab sidebar, one working column, a "formula bar" opening every module. Blue = input cells, yellow = your-formula cells, the same convention as the case workbooks. */
+:root{
+  --paper:#f3f5f8; --surface:#ffffff; --sunk:#eaeef3; --ink:#152033; --muted:#566275; --line:#d7dde6; --grid:#e4e8ee;
+  --input:#1f4fd1; --input-bg:#e7edfc; --todo:#fff1ad; --todo-ink:#5a4a00;
+  --cost:#b86a0a; --pos:#17794a; --pos-bg:#e3f4ea; --neg:#b42318; --neg-bg:#fde8e6;
+  --f-display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#0e131b; --surface:#151c27; --sunk:#1b2432; --ink:#e5e9f0; --muted:#9aa6b8; --line:#2a3445; --grid:#222c3a;
+  --input:#86a7ff; --input-bg:#1b2849; --todo:#4b4113; --todo-ink:#ffe680;
+  --cost:#f0a54a; --pos:#5bcb8f; --pos-bg:#123224; --neg:#ff8e84; --neg-bg:#3a1917; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --paper:#0e131b; --surface:#151c27; --sunk:#1b2432; --ink:#e5e9f0; --muted:#9aa6b8; --line:#2a3445; --grid:#222c3a;
+  --input:#86a7ff; --input-bg:#1b2849; --todo:#4b4113; --todo-ink:#ffe680;
+  --cost:#f0a54a; --pos:#5bcb8f; --pos-bg:#123224; --neg:#ff8e84; --neg-bg:#3a1917; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.6}
+h1,h2,h3{font-family:var(--f-display);line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(1.9rem,4vw,2.6rem);font-weight:800;font-stretch:88%;letter-spacing:-.01em}
+h2{font-size:1.45rem;font-weight:750;font-stretch:92%}
+h3{font-size:1.08rem;font-weight:700}
+p{margin:0}
+a{color:var(--input)}
+code,kbd,.mono{font-family:var(--f-mono);font-size:.88em}
+.num{font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--input);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+/* shell */
+.shell{display:grid;grid-template-columns:268px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:env(safe-area-inset-top,0px);height:100vh;overflow:auto;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:20px;padding-block:22px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:18px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.brand-cell{font-family:var(--f-mono);font-size:.72rem;border:1.5px solid var(--input);color:var(--input);background:var(--input-bg);padding:2px 6px;border-radius:3px;font-weight:600}
+.brand b{font-family:var(--f-display);font-size:1.25rem;font-weight:800;font-stretch:85%}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;padding:7px 8px;border-radius:var(--r);text-decoration:none;color:var(--ink);font-weight:500}
+.nav a:hover{background:var(--sunk)}
+.nav a[aria-current="page"]{background:var(--input-bg);color:var(--input)}
+.nav .col{font-family:var(--f-mono);font-size:.72rem;color:var(--muted);text-align:center;border:1px solid var(--line);border-radius:3px;padding:1px 0}
+.nav a[aria-current="page"] .col{border-color:var(--input);color:var(--input)}
+.nav .pct{font-family:var(--f-mono);font-size:.72rem;color:var(--muted)}
+.nav hr{border:0;border-top:1px solid var(--line);margin:8px 0}
+.side-block{display:flex;flex-direction:column;gap:8px}
+.side-row{display:flex;flex-direction:column;gap:18px}
+.label{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--sunk)}
+.seg button{border:0;background:transparent;padding:5px 12px;cursor:pointer;font-size:.86rem;font-weight:500;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.bar{height:6px;background:var(--sunk);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--input);width:0;transition:width .3s}
+main{min-width:0;padding-block:26px 90px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:34px}
+@media (max-width:900px){
+  .shell{grid-template-columns:1fr}
+  .side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding-right:max(16px,env(safe-area-inset-right,0px));padding-left:max(16px,env(safe-area-inset-left,0px));gap:14px}
+  .nav{flex-direction:row;flex-wrap:wrap;gap:4px}
+  .nav a{grid-template-columns:auto auto;padding:5px 9px;border:1px solid var(--line);font-size:.9rem}
+  .nav .pct,.nav hr{display:none}
+  .side-row{flex-direction:row;flex-wrap:wrap;gap:16px;align-items:end}
+}
+
+/* formula bar */
+.fx{display:flex;align-items:stretch;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);font-family:var(--f-mono);font-size:.9rem;overflow:hidden}
+.fx .nm{padding:7px 10px;border-right:1px solid var(--line);color:var(--muted);min-width:56px;text-align:center}
+.fx .ic{padding:7px 10px;border-right:1px solid var(--line);color:var(--muted);font-style:italic;font-weight:600}
+.fx .ex{padding:7px 12px;overflow-x:auto;white-space:nowrap;min-width:0}
+.view-head{display:flex;flex-direction:column;gap:14px}
+.lede{font-size:1.06rem;color:var(--muted);max-width:66ch}
+.view{display:none}
+.view.on{display:flex}
+
+/* sections */
+.sec{display:flex;flex-direction:column;gap:16px;scroll-margin-top:20px}
+.sec-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;border-top:2px solid var(--ink);padding-top:12px}
+.sec-h .t{display:flex;gap:12px;align-items:baseline}
+.sec-h .n{font-family:var(--f-mono);font-size:.8rem;color:var(--muted)}
+.done-btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 12px 4px 10px;font-size:.82rem;cursor:pointer;display:inline-flex;gap:6px;align-items:center;color:var(--muted)}
+.done-btn::before{content:"";width:12px;height:12px;border:1.5px solid currentColor;border-radius:3px}
+.done-btn[aria-pressed="true"]{color:var(--pos);border-color:var(--pos);background:var(--pos-bg)}
+.done-btn[aria-pressed="true"]::before{background:currentColor;box-shadow:inset 0 0 0 2px var(--pos-bg)}
+.prose{display:flex;flex-direction:column;gap:12px;max-width:68ch}
+.prose ul,.prose ol{margin:0;padding-left:1.25em;display:flex;flex-direction:column;gap:6px}
+.callout{border-left:3px solid var(--input);background:var(--input-bg);padding:10px 14px;border-radius:0 var(--r) var(--r) 0;max-width:72ch}
+.callout.warn{border-color:var(--cost);background:color-mix(in srgb,var(--cost) 12%,var(--surface))}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.grid2>*{min-width:0}
+.muted{color:var(--muted)}
+.small{font-size:.87rem}
+
+/* tables */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 12px;text-align:left;border-bottom:1px solid var(--grid);vertical-align:top}
+th{font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600;background:var(--sunk)}
+td.r,th.r{text-align:right}
+tr.total td{font-weight:600;border-top:1.5px solid var(--ink)}
+tr.sub td{color:var(--muted)}
+.neg{color:var(--neg)}
+.pos{color:var(--pos)}
+.code-cell{font-family:var(--f-mono);font-size:.82rem;white-space:nowrap}
+
+/* sheet mock */
+.sheet{border-collapse:collapse;font-family:var(--f-mono);font-size:.84rem;background:var(--surface)}
+.sheet th{background:var(--sunk);color:var(--muted);font-weight:500;text-transform:none;letter-spacing:0;text-align:center;padding:3px 8px;border:1px solid var(--line);font-size:.75rem}
+.sheet td{border:1px solid var(--grid);padding:4px 10px;white-space:nowrap}
+.sheet td.in{color:var(--input);background:var(--input-bg)}
+.sheet td.todo{background:var(--todo);color:var(--todo-ink)}
+.sheet td.hd{font-weight:600;font-family:var(--f-body)}
+.sheet td.err{color:var(--neg);font-weight:600}
+.sheet td.ok{color:var(--pos)}
+
+/* controls */
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}
+.ctl label{font-size:.88rem;font-weight:500}
+.ctl output{font-family:var(--f-mono);font-size:.88rem;color:var(--input);font-weight:600}
+.ctl input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--input)}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px 22px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:7px 14px;cursor:pointer;font-weight:500;font-size:.9rem}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--input);border-color:var(--input);color:var(--surface)}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input.cell{font-family:var(--f-mono);font-size:.9rem;border:1px solid var(--line);background:var(--input-bg);color:var(--input);border-radius:4px;padding:6px 8px;width:100%;min-width:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.kpi{padding:10px 12px;display:flex;flex-direction:column;gap:2px;box-shadow:1px 1px 0 var(--line)}
+.kpi span{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.kpi b{font-family:var(--f-mono);font-size:1.1rem;font-weight:600}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.82rem;font-weight:600}
+.pill.good{background:var(--pos-bg);color:var(--pos)}
+.pill.bad{background:var(--neg-bg);color:var(--neg)}
+svg text{font-family:var(--f-mono);font-size:11px;fill:var(--muted)}
+.chart{width:100%;height:auto;display:block}
+details{border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+details>summary{cursor:pointer;padding:9px 14px;font-weight:600;list-style-position:inside}
+details>div{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
+
+/* home */
+.hero{display:flex;flex-direction:column;gap:16px}
+.mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+.mod{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:10px;text-decoration:none;color:var(--ink)}
+.mod:hover{border-color:var(--input)}
+.mod .top{display:flex;justify-content:space-between;align-items:center}
+.mod .col{font-family:var(--f-mono);font-size:.75rem;border:1px solid var(--line);border-radius:3px;padding:1px 6px;color:var(--muted)}
+.mod p{color:var(--muted);font-size:.92rem}
+.mod .meta{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);font-family:var(--f-mono)}
+
+/* statements */
+.is-row{cursor:pointer;transition:opacity .2s}
+.is-row.later{opacity:.35}
+.is-row.cur td{background:var(--input-bg)}
+.is-row .ind{padding-left:28px}
+.explain{min-height:120px}
+.bs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:560px){.bs{grid-template-columns:1fr}}
+.delta{font-family:var(--f-mono);font-size:.78rem;margin-left:6px}
+.eq{font-family:var(--f-mono);display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.95rem}
+.eq b{background:var(--sunk);padding:3px 8px;border-radius:4px}
+
+/* sorter */
+.pool{display:flex;flex-wrap:wrap;gap:8px;min-height:44px;padding:10px;border:1px dashed var(--line);border-radius:var(--r);background:var(--surface)}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:5px 10px;cursor:grab;font-size:.9rem;user-select:none}
+.chip[aria-pressed="true"]{border-color:var(--input);background:var(--input-bg);color:var(--input)}
+.chip.placed{cursor:default;background:var(--pos-bg);border-color:transparent;color:var(--pos)}
+.chip.shake{animation:shake .35s;border-color:var(--neg);color:var(--neg)}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.buckets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+.bucket{border:1.5px solid var(--line);border-radius:var(--r);padding:10px;min-height:110px;background:var(--surface);display:flex;flex-direction:column;gap:6px;cursor:pointer}
+.bucket.over{border-color:var(--input);background:var(--input-bg)}
+.bucket h3{font-size:.92rem}
+.bucket .chips{display:flex;flex-wrap:wrap;gap:5px}
+
+/* quiz */
+.q{display:flex;flex-direction:column;gap:8px;padding:14px 0;border-bottom:1px solid var(--grid)}
+.q:last-child{border-bottom:0}
+.q .opts{display:flex;flex-direction:column;gap:6px}
+.q .opt{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:8px 12px;cursor:pointer}
+.q .opt:hover{border-color:var(--muted)}
+.q .opt.right{border-color:var(--pos);background:var(--pos-bg);color:var(--pos)}
+.q .opt.wrong{border-color:var(--neg);background:var(--neg-bg);color:var(--neg)}
+.q .why{font-size:.92rem;color:var(--muted)}
+
+/* formula lab */
+.fbar{display:flex;border:1.5px solid var(--input);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.fbar span{padding:8px 10px;font-family:var(--f-mono);font-style:italic;color:var(--muted);border-right:1px solid var(--line)}
+.fbar input{flex:1;min-width:0;border:0;background:transparent;font-family:var(--f-mono);font-size:.95rem;padding:8px 10px;color:var(--ink)}
+.fbar input:focus{outline:none}
+.fres{font-family:var(--f-mono);padding:8px 12px;border-radius:var(--r);background:var(--sunk);min-height:40px}
+.ex-list{display:flex;flex-direction:column;gap:10px;counter-reset:ex}
+.ex{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.ex .st{font-size:.88rem}
+.fnref{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px}
+.fn{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:12px;display:flex;flex-direction:column;gap:6px}
+.fn code.sig{color:var(--input);font-weight:600}
+.fn button{align-self:flex-start;font-size:.8rem;padding:3px 9px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.84rem;color:var(--muted)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:5px}
+
+/* cases */
+.case{display:flex;flex-direction:column;gap:14px}
+.checks{display:grid;grid-template-columns:minmax(0,1fr) 130px 26px;gap:8px 10px;align-items:center}
+.checks label{font-size:.92rem}
+.mark{font-weight:700;text-align:center}
+.dl-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.status{font-size:.86rem;color:var(--muted)}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 6px;background:var(--surface);white-space:nowrap}
+.k-mac,.k-win{display:none}
+body.mac .k-mac,body.win .k-win{display:inline}
+.gloss dt{font-weight:600;font-family:var(--f-display);font-size:1.02rem}
+.gloss dd{margin:0 0 14px;color:var(--muted);max-width:68ch}
+.gloss dd .ex{display:block;margin-top:4px;padding:0;border:0;background:none;color:var(--ink);font-size:.92rem}
+input.search{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:var(--r);padding:8px 12px;font:inherit;width:100%;max-width:360px}
+</style>
+
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="#home"><span class="brand-cell">B203</span><b>203B Prep</b></a>
+    <nav class="nav" aria-label="Modules">
+      <a href="#home"><span class="col">A</span>Start here<span class="pct"></span></a>
+      <a href="#statements"><span class="col">B</span>Statements<span class="pct" data-pct="statements"></span></a>
+      <a href="#costs"><span class="col">C</span>Cost behavior<span class="pct" data-pct="costs"></span></a>
+      <a href="#excel"><span class="col">D</span>Excel for coders<span class="pct" data-pct="excel"></span></a>
+      <a href="#cases"><span class="col">E</span>Practice cases<span class="pct" data-pct="cases"></span></a>
+      <hr>
+      <a href="#glossary"><span class="col">F</span>Glossary<span class="pct"></span></a>
+      <a href="#shortcuts"><span class="col">G</span>Shortcuts<span class="pct"></span></a>
+    </nav>
+    <div class="side-row">
+      <div class="side-block">
+        <span class="label">My Excel</span>
+        <div class="seg" role="group" aria-label="Excel platform">
+          <button id="pf-mac" type="button" aria-pressed="true">Mac</button>
+          <button id="pf-win" type="button" aria-pressed="false">Windows</button>
+        </div>
+      </div>
+      <div class="side-block" style="flex:1;min-width:160px">
+        <span class="label">Overall progress <span id="overall-txt" class="mono"></span></span>
+        <div class="bar"><i id="overall-bar"></i></div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+  <!-- ============ HOME ============ -->
+  <div class="wrap view" id="v-home">
+    <div class="hero">
+      <div class="fx"><span class="nm">A1</span><span class="ic">fx</span><span class="ex">=PREP("203B", statements, cost_behavior, excel, cases)</span></div>
+      <h1>Get ready for 203B's weekly Excel cases</h1>
+      <p class="lede">203B is built around profitability cases that you model in Excel. This app covers the accounting you need to read a case, the cost logic that decides it, and the Excel you need to build the model, explained in terms of the Python, pandas and SQL you already know.</p>
+    </div>
+
+    <div class="mods">
+      <a class="mod" href="#statements"><div class="top"><span class="col">Module 1</span><span class="pill" data-pill="statements"></span></div><h3>Reading financial statements</h3><p>Income statement line by line, the balance sheet equation, and a sorting quiz.</p><div class="bar"><i data-bar="statements"></i></div><div class="meta"><span>≈ 1 hour</span><span data-count="statements"></span></div></a>
+      <a class="mod" href="#costs"><div class="top"><span class="col">Module 2</span><span class="pill" data-pill="costs"></span></div><h3>Cost behavior and decisions</h3><p>Fixed vs. variable, contribution margin, break-even, relevant costs, and activity-based costing.</p><div class="bar"><i data-bar="costs"></i></div><div class="meta"><span>≈ 2 hours</span><span data-count="costs"></span></div></a>
+      <a class="mod" href="#excel"><div class="top"><span class="col">Module 3</span><span class="pill" data-pill="excel"></span></div><h3>Excel for Python and SQL users</h3><p>References, the functions you'll actually use, a live formula lab, PivotTables, Goal Seek and model habits.</p><div class="bar"><i data-bar="excel"></i></div><div class="meta"><span>≈ 2–3 hours</span><span data-count="excel"></span></div></a>
+      <a class="mod" href="#cases"><div class="top"><span class="col">Module 4</span><span class="pill" data-pill="cases"></span></div><h3>Practice cases</h3><p>Three mini cases with starter workbooks, step-by-step guides, answer checks and solutions.</p><div class="bar"><i data-bar="cases"></i></div><div class="meta"><span>ongoing</span><span data-count="cases"></span></div></a>
+    </div>
+
+    <section class="sec">
+      <div class="sec-h"><div class="t"><h2>Suggested order</h2></div></div>
+      <div class="prose">
+        <ol>
+          <li><b>Module 1 first</b>, quickly. You only need enough statement literacy to follow a case write-up.</li>
+          <li><b>Module 2 and Module 3 side by side.</b> Do a cost section, then the Excel section that builds it. The CVP explorer pairs with the Goal Seek section; relevant costs pair with SUMIFS and lookups.</li>
+          <li><b>Module 4 as a dress rehearsal.</b> Download the starter workbook, build it without peeking, then check your numbers in the app before opening the solution.</li>
+        </ol>
+        <p class="muted small">Your progress and Mac/Windows choice are saved in this browser, so each device keeps its own. The topics follow the general shape of a managerial accounting course with Excel cases. If you share your 203B syllabus with Claude, the cases can be matched to your week-by-week schedule.</p>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-h"><div class="t"><h2>The one colour code to learn today</h2></div></div>
+      <div class="grid2">
+        <div class="prose">
+          <p>Finance and consulting models follow a convention that the case workbooks in this app use too:</p>
+          <ul>
+            <li><span class="sw" style="background:var(--input)"></span><b>Blue text</b> means a typed-in input, an assumption you can change.</li>
+            <li><span class="sw" style="background:var(--ink)"></span><b>Black text</b> means a formula. Never type over it.</li>
+            <li><span class="sw" style="background:var(--todo)"></span><b>Yellow fill</b> in the starter files marks a cell where you write the formula.</li>
+          </ul>
+          <p>Think of the blue block as the config cell at the top of a notebook.</p>
+        </div>
+        <div class="tbl-wrap"><table class="sheet" aria-label="Example of colour-coded model">
+          <tr><th></th><th>A</th><th>B</th></tr>
+          <tr><th>1</th><td class="hd">Price per cup</td><td class="in">5.50</td></tr>
+          <tr><th>2</th><td class="hd">Variable cost per cup</td><td class="in">1.90</td></tr>
+          <tr><th>3</th><td class="hd">Fixed costs / month</td><td class="in">7,200</td></tr>
+          <tr><th>4</th><td class="hd">Contribution / cup</td><td>=B1-B2</td></tr>
+          <tr><th>5</th><td class="hd">Break-even cups</td><td class="todo">your formula</td></tr>
+        </table></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ MODULE 1 ============ -->
+  <div class="wrap view" id="v-statements">
+    <div class="view-head">
+      <div class="fx"><span class="nm">B1</span><span class="ic">fx</span><span class="ex">=Revenue - COGS - OperatingExpenses - Interest - Tax</span></div>
+      <h1>Reading financial statements</h1>
+      <p class="lede">You need just enough to follow a case: where profit comes from, which costs sit where, and why the balance sheet always balances.</p>
+    </div>
+
+    <section class="sec" data-sec="statements.is">
+      <div class="sec-h"><div class="t"><span class="n">1.1</span><h2>The income statement, line by line</h2></div><button class="done-btn" type="button" data-done="statements.is">Mark done</button></div>
+      <p class="prose">Ridgeline Bikes is a small bike shop. Step through its year, top to bottom. Each line takes something away from revenue until you reach net income.</p>
+      <div class="seg" role="group" aria-label="Statement format">
+        <button type="button" id="fmt-func" aria-pressed="true">Financial format</button>
+        <button type="button" id="fmt-contrib" aria-pressed="false">Contribution format</button>
+      </div>
+      <div class="grid2">
+        <div class="tbl-wrap"><table id="is-table" aria-label="Ridgeline Bikes income statement"></table></div>
+        <div class="panel explain" style="display:flex;flex-direction:column;gap:12px">
+          <div id="is-explain" class="prose"></div>
+          <div class="btn-row" style="margin-top:auto">
+            <button class="btn" type="button" id="is-prev">Back</button>
+            <button class="btn primary" type="button" id="is-next">Next line</button>
+            <span class="status" id="is-step"></span>
+          </div>
+        </div>
+      </div>
+      <div class="callout"><b>Why two formats?</b> Financial reports group costs by <i>function</i> (cost of goods, selling, admin). 203B decisions need costs grouped by <i>behavior</i>: do they move with volume or not? Same company, same operating income ($140,000), very different insight. Switch the toggle and compare.</div>
+    </section>
+
+    <section class="sec" data-sec="statements.bs">
+      <div class="sec-h"><div class="t"><span class="n">1.2</span><h2>Balance sheet basics</h2></div><button class="done-btn" type="button" data-done="statements.bs">Mark done</button></div>
+      <div class="prose">
+        <p>The income statement is a <b>movie</b> of one period. The balance sheet is a <b>photo</b> on one date: what the business owns (assets) and who has a claim on it (lenders, then owners).</p>
+        <p class="eq"><b>Assets</b> = <b>Liabilities</b> + <b>Equity</b></p>
+        <p>Every transaction touches at least two places, so the equation always holds. Click the events and watch.</p>
+      </div>
+      <div class="btn-row">
+        <button class="btn" type="button" data-bs="buy">Buy $10,000 of bikes on credit</button>
+        <button class="btn" type="button" data-bs="sell">Sell bikes that cost $8,000 for $12,000 cash</button>
+        <button class="btn" type="button" data-bs="repay">Repay $5,000 of the bank loan</button>
+        <button class="btn" type="button" data-bs="dep">Record $2,000 depreciation</button>
+        <button class="btn" type="button" data-bs="reset">Reset</button>
+      </div>
+      <div class="bs">
+        <div class="tbl-wrap"><table id="bs-assets" aria-label="Assets"></table></div>
+        <div class="tbl-wrap"><table id="bs-claims" aria-label="Liabilities and equity"></table></div>
+      </div>
+      <p class="eq" id="bs-eq"></p>
+      <p class="status" id="bs-note">Pick an event above.</p>
+      <div class="callout"><b>What you need from it in 203B:</b> inventory on the balance sheet becomes COGS when sold; equipment becomes depreciation expense over time (a classic fixed cost); and profit flows into retained earnings. Most cases live on the income statement.</div>
+    </section>
+
+    <section class="sec" data-sec="statements.quiz">
+      <div class="sec-h"><div class="t"><span class="n">1.3</span><h2>Quiz: where does it go?</h2></div><button class="done-btn" type="button" data-done="statements.quiz">Mark done</button></div>
+      <p class="prose">Drag each item into its bucket, or tap an item and then tap a bucket.</p>
+      <div class="pool" id="sort-pool" aria-label="Items to sort"></div>
+      <div class="buckets" id="sort-buckets"></div>
+      <div class="btn-row"><span class="status" id="sort-status"></span><button class="btn" type="button" id="sort-reset">Start over</button></div>
+    </section>
+  </div>
+
+  <!-- ============ MODULE 2 ============ -->
+  <div class="wrap view" id="v-costs">
+    <div class="view-head">
+      <div class="fx"><span class="nm">C1</span><span class="ic">fx</span><span class="ex">=(Price - VariableCost) * Units - FixedCosts</span></div>
+      <h1>Cost behavior and decisions</h1>
+      <p class="lede">This is the core of 203B. Almost every case comes down to one question: which costs actually change because of this decision?</p>
+    </div>
+
+    <section class="sec" data-sec="costs.behavior">
+      <div class="sec-h"><div class="t"><span class="n">2.1</span><h2>Fixed vs. variable costs</h2></div><button class="done-btn" type="button" data-done="costs.behavior">Mark done</button></div>
+      <div class="prose">
+        <p>A meal-prep kitchen leases its space for a flat monthly fee (<b>fixed</b>: the total stays put as volume changes) and spends on ingredients and packaging for every meal (<b>variable</b>: the total grows with volume, the per-unit amount stays put).</p>
+        <p>Move the volume slider and watch what happens <i>per meal</i>.</p>
+      </div>
+      <div class="panel" style="display:flex;flex-direction:column;gap:16px">
+        <div class="controls">
+          <div class="ctl"><label for="fv-q">Meals per month</label><output id="fv-q-o"></output><input type="range" id="fv-q" min="100" max="5000" step="50" value="1200"></div>
+          <div class="ctl"><label for="fv-fc">Kitchen lease (fixed)</label><output id="fv-fc-o"></output><input type="range" id="fv-fc" min="1000" max="15000" step="250" value="6000"></div>
+          <div class="ctl"><label for="fv-vc">Ingredients per meal (variable)</label><output id="fv-vc-o"></output><input type="range" id="fv-vc" min="0.5" max="8" step="0.1" value="2.5"></div>
+        </div>
+        <div class="grid2">
+          <div class="tbl-wrap"><table id="fv-table"></table></div>
+          <svg id="fv-chart" class="chart" viewBox="0 0 420 240" role="img" aria-label="Cost per meal falls as volume rises"></svg>
+        </div>
+      </div>
+      <div class="callout warn"><b>The trap:</b> fixed cost <i>per unit</i> is not a real cost of making one more unit. At 1,200 meals the kitchen lease is $5.00 a meal; at 2,400 it's $2.50. If a case gives you a "full cost per unit", ask how many units it was calculated at, and pull the fixed part out before deciding anything.</div>
+    </section>
+
+    <section class="sec" data-sec="costs.cm">
+      <div class="sec-h"><div class="t"><span class="n">2.2</span><h2>Contribution margin</h2></div><button class="done-btn" type="button" data-done="costs.cm">Mark done</button></div>
+      <div class="grid2">
+        <div class="prose">
+          <p><b>Contribution margin (CM)</b> is what each unit leaves over, after its own variable costs, to <i>contribute</i> toward covering fixed costs and then profit.</p>
+          <ul>
+            <li>CM per unit = Price − Variable cost per unit</li>
+            <li>Total CM = CM per unit × Units</li>
+            <li>CM ratio = CM per unit ÷ Price (the share of each sales dollar that's contribution)</li>
+            <li>Operating profit = Total CM − Fixed costs</li>
+          </ul>
+          <p>Why it drives decisions: in the short run fixed costs don't move, so <b>the option with more total contribution wins</b>, unless it also changes fixed costs.</p>
+        </div>
+        <div class="panel prose">
+          <h3>Quick check</h3>
+          <p>A T-shirt sells for $18. Blank shirt and ink cost $7. The press lease is $4,400 a month.</p>
+          <ul class="small">
+            <li>CM per shirt = 18 − 7 = <b class="mono">$11</b></li>
+            <li>CM ratio = 11 ÷ 18 = <b class="mono">61.1%</b></li>
+            <li>Shirts to cover the lease = 4,400 ÷ 11 = <b class="mono">400</b></li>
+          </ul>
+          <p class="small muted">The explorer below starts with exactly these numbers.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" data-sec="costs.cvp">
+      <div class="sec-h"><div class="t"><span class="n">2.3</span><h2>Break-even explorer (CVP)</h2></div><button class="done-btn" type="button" data-done="costs.cvp">Mark done</button></div>
+      <p class="prose">Cost-volume-profit analysis asks how profit responds to price, cost and volume. Drag the sliders. Break-even is where the revenue line crosses the total cost line.</p>
+      <div class="panel" style="display:flex;flex-direction:column;gap:16px">
+        <div class="controls">
+          <div class="ctl"><label for="cvp-p">Price per shirt</label><output id="cvp-p-o"></output><input type="range" id="cvp-p" min="8" max="30" step="0.5" value="18"></div>
+          <div class="ctl"><label for="cvp-v">Variable cost per shirt</label><output id="cvp-v-o"></output><input type="range" id="cvp-v" min="2" max="20" step="0.5" value="7"></div>
+          <div class="ctl"><label for="cvp-f">Fixed costs per month</label><output id="cvp-f-o"></output><input type="range" id="cvp-f" min="1000" max="10000" step="100" value="4400"></div>
+          <div class="ctl"><label for="cvp-q">Expected shirts sold</label><output id="cvp-q-o"></output><input type="range" id="cvp-q" min="0" max="1500" step="10" value="600"></div>
+        </div>
+        <div class="kpis" id="cvp-kpis"></div>
+        <svg id="cvp-chart" class="chart" viewBox="0 0 640 320" role="img" aria-label="Cost-volume-profit chart"></svg>
+        <div class="legend"><span><i class="sw" style="background:var(--input)"></i>Revenue</span><span><i class="sw" style="background:var(--cost)"></i>Total cost</span><span><i class="sw" style="background:var(--muted)"></i>Fixed cost</span><span><i class="sw" style="background:var(--pos)"></i>Profit zone</span><span><i class="sw" style="background:var(--neg)"></i>Loss zone</span></div>
+      </div>
+      <div class="grid2">
+        <div class="prose small">
+          <h3>Formulas to memorize</h3>
+          <ul>
+            <li>Break-even units = Fixed ÷ CM per unit</li>
+            <li>Break-even revenue = Fixed ÷ CM ratio</li>
+            <li>Units for a target profit = (Fixed + Target) ÷ CM per unit</li>
+            <li>Margin of safety = (Expected − Break-even) ÷ Expected</li>
+            <li>Operating leverage = Total CM ÷ Operating profit</li>
+          </ul>
+        </div>
+        <div class="prose small">
+          <h3>Things to try</h3>
+          <ul>
+            <li>Raise fixed costs by $1,100. Break-even rises by exactly 100 shirts (1,100 ÷ 11).</li>
+            <li>Push volume close to break-even and watch operating leverage explode: a small sales change swings profit hard.</li>
+            <li>Set variable cost above price. There's no break-even at all.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" data-sec="costs.decisions">
+      <div class="sec-h"><div class="t"><span class="n">2.4</span><h2>Decision drills: relevant costs</h2></div><button class="done-btn" type="button" data-done="costs.decisions">Mark done</button></div>
+      <div class="callout"><b>The rule:</b> a cost or revenue is <b>relevant</b> only if it is in the future <i>and</i> differs between the options. Sunk costs (already spent) and allocated fixed costs that stay no matter what should not sway the decision. Opportunity costs (the best thing you give up) do count.</div>
+
+      <h3>A. Drop a product line?</h3>
+      <p class="prose">Trailhead Sports reports profit by department, with $90,000 of store-wide costs (rent, manager, insurance) spread by share of sales. Camping shows a loss. Untick a department to drop it and see what happens to the <b>whole store</b>.</p>
+      <div class="btn-row" id="drop-toggles"></div>
+      <div class="tbl-wrap"><table id="drop-table"></table></div>
+      <p class="status" id="drop-note"></p>
+
+      <h3>B. Accept a special order?</h3>
+      <p class="prose">A factory can make 10,000 units a year and sells 8,000 at $50. Variable cost is $30 a unit and fixed costs are $100,000, so the "full cost" is $42.50 a unit. A retailer offers to buy extra units at a discount.</p>
+      <div class="panel" style="display:flex;flex-direction:column;gap:14px">
+        <div class="controls">
+          <div class="ctl"><label for="so-n">Units in the special order</label><output id="so-n-o"></output><input type="range" id="so-n" min="500" max="4000" step="100" value="1500"></div>
+          <div class="ctl"><label for="so-p">Price offered per unit</label><output id="so-p-o"></output><input type="range" id="so-p" min="25" max="50" step="0.5" value="36"></div>
+        </div>
+        <div class="tbl-wrap"><table id="so-table"></table></div>
+        <p id="so-verdict"></p>
+      </div>
+
+      <h3>C. Quick-fire relevant cost questions</h3>
+      <div class="panel" id="rc-quiz"></div>
+      <p class="status" id="rc-score"></p>
+    </section>
+
+    <section class="sec" data-sec="costs.abc">
+      <div class="sec-h"><div class="t"><span class="n">2.5</span><h2>Activity-based costing (ABC)</h2></div><button class="done-btn" type="button" data-done="costs.abc">Mark done</button></div>
+      <div class="prose">
+        <p>Overhead (setups, engineering, machine time) has to be assigned to products somehow. The traditional shortcut spreads it on one volume measure, like direct labor hours. ABC traces it through the <b>activities</b> that actually consume it, using a <b>cost driver</b> for each.</p>
+        <p>Precision Parts makes 10,000 standard brackets and 1,000 custom brackets. Each takes one labor hour. Overhead is $110,000.</p>
+      </div>
+      <div class="seg" role="group" aria-label="Costing method">
+        <button type="button" id="abc-trad" aria-pressed="true">Traditional (per labor hour)</button>
+        <button type="button" id="abc-abc" aria-pressed="false">Activity-based</button>
+      </div>
+      <div class="tbl-wrap"><table id="abc-pools"></table></div>
+      <div class="tbl-wrap"><table id="abc-table"></table></div>
+      <p id="abc-note" class="prose"></p>
+    </section>
+  </div>
+
+  <!-- ============ MODULE 3 ============ -->
+  <div class="wrap view" id="v-excel">
+    <div class="view-head">
+      <div class="fx"><span class="nm">D1</span><span class="ic">fx</span><span class="ex">=XLOOKUP(what_you_know, ["python","sql"], ["pandas","JOIN"])</span></div>
+      <h1>Excel for Python and SQL users</h1>
+      <p class="lede">You already think in columns, joins and group-bys. Excel is the same ideas, laid out on a grid where every cell recalculates the moment an input changes, like a notebook that never needs re-running.</p>
+    </div>
+
+    <section class="sec" data-sec="excel.rosetta">
+      <div class="sec-h"><div class="t"><span class="n">3.1</span><h2>Rosetta stone</h2></div><button class="done-btn" type="button" data-done="excel.rosetta">Mark done</button></div>
+      <p class="prose small muted">Examples use the sample sales sheet from 3.3: region in column A, product in B, units in C, price in D, revenue in E, rows 2–9.</p>
+      <div class="tbl-wrap"><table id="rosetta"></table></div>
+      <details>
+        <summary>Gotchas for people coming from Python</summary>
+        <div><ul class="prose small" style="max-width:none">
+          <li><b>1-indexed.</b> INDEX, MATCH and VLOOKUP's column number all start at 1.</li>
+          <li><b>Ranges include both ends.</b> <code>A2:A9</code> is 8 cells. No half-open slicing.</li>
+          <li><b>VLOOKUP defaults to approximate match.</b> Always pass <code>FALSE</code> as the 4th argument, or use XLOOKUP, which is exact by default.</li>
+          <li><b>Criteria are strings.</b> <code>"&gt;100"</code> is in quotes. To compare with a cell, glue it: <code>"&gt;"&amp;G1</code>.</li>
+          <li><b>Formats lie.</b> A cell showing 10% holds 0.1. A cell showing 4 might hold 3.6 rounded. Formulas use the real value.</li>
+          <li><b>No execution order.</b> Excel recalculates the whole dependency graph. A formula that refers back to itself is a circular reference error.</li>
+          <li><b>Dates are numbers</b> (days since 1900), so you can subtract them.</li>
+          <li>Some non-US locales use <code>;</code> between arguments instead of <code>,</code>.</li>
+        </ul></div>
+      </details>
+    </section>
+
+    <section class="sec" data-sec="excel.refs">
+      <div class="sec-h"><div class="t"><span class="n">3.2</span><h2>Relative vs. absolute references</h2></div><button class="done-btn" type="button" data-done="excel.refs">Mark done</button></div>
+      <div class="prose">
+        <p>When you copy a formula down, Excel shifts every reference by the same offset. That's usually what you want (row 4 should use row 4's units). For a constant like a price, it isn't. A <code>$</code> pins the part after it: <code>$B$1</code> pins both column and row, <code>B$1</code> pins only the row.</p>
+        <p>Pick a formula for B3, then see what Excel produces when it's filled down to B7. Revenue should be units × $4.50.</p>
+      </div>
+      <div class="btn-row" id="ref-opts"></div>
+      <div class="fbar"><span>B3</span><input id="ref-input" aria-label="Formula typed into B3" spellcheck="false" autocomplete="off" value="=A3*B1"></div>
+      <div class="tbl-wrap"><table class="sheet" id="ref-sheet" aria-label="Copy-down demo"></table></div>
+      <p id="ref-note" class="prose"></p>
+      <div class="callout">Shortcut: while editing a reference, press <kbd class="k-win">F4</kbd><kbd class="k-mac">⌘ T</kbd> to cycle through <code>B1 → $B$1 → B$1 → $B1</code>. In pandas terms, a relative reference is like <code>df.units * df.price</code> computed row by row; an absolute one is a scalar constant you broadcast.</div>
+    </section>
+
+    <section class="sec" data-sec="excel.functions">
+      <div class="sec-h"><div class="t"><span class="n">3.3</span><h2>Formula lab</h2></div><button class="done-btn" type="button" data-done="excel.functions">Mark done</button></div>
+      <p class="prose">This is a small working spreadsheet. Type any formula into the bar and it's evaluated against the sheet below, with the same rules and error codes Excel uses. Click an example to load it.</p>
+      <div class="tbl-wrap"><table class="sheet" id="lab-sheet" aria-label="Sample sales sheet"></table></div>
+      <div class="fbar"><span>fx</span><input id="lab-input" aria-label="Formula" spellcheck="false" autocomplete="off" value="=SUMIFS(E2:E9,A2:A9,&quot;West&quot;)"></div>
+      <div class="fres" id="lab-out" aria-live="polite"></div>
+      <h3>The functions you'll use most</h3>
+      <div class="fnref" id="fnref"></div>
+    </section>
+
+    <section class="sec" data-sec="excel.practice">
+      <div class="sec-h"><div class="t"><span class="n">3.4</span><h2>Practice: write the formula</h2></div><button class="done-btn" type="button" data-done="excel.practice">Mark done</button></div>
+      <p class="prose">Use the sheet in 3.3. Any formula that gets the right number counts, as long as it points at cells instead of typing the answer in. Press Enter to check.</p>
+      <div class="ex-list" id="practice"></div>
+      <p class="status" id="practice-score"></p>
+    </section>
+
+    <section class="sec" data-sec="excel.pivot">
+      <div class="sec-h"><div class="t"><span class="n">3.5</span><h2>PivotTables = GROUP BY</h2></div><button class="done-btn" type="button" data-done="excel.pivot">Mark done</button></div>
+      <div class="grid2">
+        <div class="prose">
+          <p>A PivotTable is a point-and-click <code>GROUP BY</code> with an optional column pivot. Here's revenue by region and product from the sample sheet:</p>
+          <ol class="small">
+            <li>Click any cell inside the data (A1:E9).</li>
+            <li><b>Insert → PivotTable</b>, keep "New worksheet", OK.</li>
+            <li>Drag <b>Region</b> to Rows, <b>Product</b> to Columns, <b>Revenue</b> to Values (it defaults to Sum).</li>
+            <li>To show averages or counts: click the Values field → <b>Value Field Settings</b>.</li>
+          </ol>
+          <div class="callout warn small"><b>Unlike formulas, pivots don't update on their own.</b> After changing the data, use <b>Data → Refresh All</b>.</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+          <div class="tbl-wrap"><table id="pivot"></table></div>
+          <pre class="panel code-cell" style="margin:0;overflow-x:auto;white-space:pre"># pandas
+df.pivot_table(index="region", columns="product",
+               values="revenue", aggfunc="sum",
+               margins=True, fill_value=0)
+
+-- SQL
+SELECT region, product, SUM(revenue)
+FROM sales GROUP BY region, product;</pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" data-sec="excel.whatif">
+      <div class="sec-h"><div class="t"><span class="n">3.6</span><h2>What-if tools: Goal Seek, Data Tables, scenarios, Solver</h2></div><button class="done-btn" type="button" data-done="excel.whatif">Mark done</button></div>
+      <div class="grid2">
+        <div class="panel prose small">
+          <h3>Goal Seek: solve for one input</h3>
+          <p class="muted">Python: <code>scipy.optimize.brentq(lambda p: profit(p), lo, hi)</code></p>
+          <ol>
+            <li>Click the output cell (e.g. operating profit).</li>
+            <li><b>Data → What-If Analysis → Goal Seek</b>.</li>
+            <li><i>Set cell</i>: the profit cell. <i>To value</i>: 0. <i>By changing cell</i>: the price input. The changing cell must be a typed input, not a formula.</li>
+            <li>OK. Excel overwrites the input with the answer; press <kbd class="k-win">Ctrl Z</kbd><kbd class="k-mac">⌘ Z</kbd> to put the original back.</li>
+          </ol>
+          <p>Classic use: break-even price, or the volume that hits a target profit.</p>
+        </div>
+        <div class="panel prose small">
+          <h3>Data Table: run one input over many values</h3>
+          <p class="muted">Python: <code>[profit(p) for p in prices]</code></p>
+          <ol>
+            <li>Type the input values down a column (e.g. prices in A27:A31).</li>
+            <li>In the cell one row above and one column right of the first value, link the output: <code>=B20</code>.</li>
+            <li>Select the whole block, headers included.</li>
+            <li><b>Data → What-If Analysis → Data Table</b>. Leave <i>Row input cell</i> empty; set <i>Column input cell</i> to the price input.</li>
+          </ol>
+          <p>The table recalculates live as other inputs change.</p>
+        </div>
+        <div class="panel prose small">
+          <h3>Scenario switch: base, best, worst</h3>
+          <p class="muted">Python: <code>params = SCENARIOS[active]</code></p>
+          <ol>
+            <li>Put each scenario's inputs in its own column with a header (Base, Best, Worst).</li>
+            <li>Make a selector cell: <b>Data → Data Validation</b>, Allow: <i>List</i>, Source: <code>Base,Best,Worst</code>.</li>
+            <li>Add an "Active" column: <code>=INDEX(B9:D9, MATCH($B$5, $B$8:$D$8, 0))</code> and fill down.</li>
+            <li>Point every calculation at the Active column only.</li>
+          </ol>
+          <p>Case 3 is built exactly this way.</p>
+        </div>
+        <div class="panel prose small">
+          <h3>Solver: optimize under constraints</h3>
+          <p class="muted">Python: <code>scipy.optimize.linprog</code> or PuLP</p>
+          <p>Goal Seek with many inputs and constraints: maximize profit by choosing a product mix, subject to machine hours. You'll use it heavily in Management Science, so it's worth enabling now.</p>
+          <ul>
+            <li><span class="k-win"><b>Windows:</b> File → Options → Add-ins → Manage: Excel Add-ins → Go → tick Solver Add-in.</span><span class="k-mac"><b>Mac:</b> Tools → Excel Add-ins → tick Solver Add-in.</span></li>
+            <li>It then appears at the right end of the <b>Data</b> tab.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" data-sec="excel.habits">
+      <div class="sec-h"><div class="t"><span class="n">3.7</span><h2>Case-model habits</h2></div><button class="done-btn" type="button" data-done="excel.habits">Mark done</button></div>
+      <div class="grid2">
+        <div>
+          <p class="label" style="margin-bottom:6px">Hard to check</p>
+          <div class="tbl-wrap"><table class="sheet">
+            <tr><th></th><th>A</th><th>B</th></tr>
+            <tr><th>1</th><td class="hd">Profit</td><td class="err">=2600*(5.5-1.9)-7200</td></tr>
+            <tr><th>2</th><td class="hd">Break-even</td><td class="err">=7200/3.6</td></tr>
+          </table></div>
+          <p class="small muted" style="margin-top:6px">Change the price and you must hunt down every 5.5. Nobody reading it knows what 7200 is.</p>
+        </div>
+        <div>
+          <p class="label" style="margin-bottom:6px">Easy to check</p>
+          <div class="tbl-wrap"><table class="sheet">
+            <tr><th></th><th>A</th><th>B</th></tr>
+            <tr><th>1</th><td class="hd">Price</td><td class="in">5.50</td></tr>
+            <tr><th>2</th><td class="hd">Variable cost</td><td class="in">1.90</td></tr>
+            <tr><th>3</th><td class="hd">Cups</td><td class="in">2,600</td></tr>
+            <tr><th>4</th><td class="hd">Fixed costs</td><td class="in">7,200</td></tr>
+            <tr><th>5</th><td class="hd">CM / cup</td><td>=B1-B2</td></tr>
+            <tr><th>6</th><td class="hd">Profit</td><td>=B5*B3-B4</td></tr>
+            <tr><th>7</th><td class="hd">Break-even</td><td>=B4/B5</td></tr>
+          </table></div>
+        </div>
+      </div>
+      <div class="prose">
+        <ol>
+          <li><b>One inputs block</b>, at the top or on its own sheet, in blue. It's your notebook's config cell.</li>
+          <li><b>No typed numbers inside formulas</b>, apart from obvious constants like 0, 1 or 12 months.</li>
+          <li><b>Label units and periods</b> (per unit or total? monthly or annual?). Mixing them is the most common case error.</li>
+          <li><b>One formula per row, copied across.</b> If a row needs a special case, that's a sign to add an input.</li>
+          <li><b>Build a check cell</b> for anything that must tie out: allocations sum to the total, the balance sheet balances. Show "OK" or the difference.</li>
+          <li><b>Flow left to right, top to bottom</b>: inputs → calculations → decision.</li>
+          <li><b>Keep scenarios in columns</b> and point the model at one Active column.</li>
+          <li><b>Audit before you submit</b>: <kbd class="k-win">Ctrl `</kbd><kbd class="k-mac">⌃ `</kbd> shows every formula; <b>Formulas → Trace Precedents</b> draws arrows to a cell's inputs.</li>
+        </ol>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ MODULE 4 ============ -->
+  <div class="wrap view" id="v-cases">
+    <div class="view-head">
+      <div class="fx"><span class="nm">E1</span><span class="ic">fx</span><span class="ex">=IF(relevant_benefit &gt; relevant_cost, "Do it", "Don't")</span></div>
+      <h1>Practice cases</h1>
+      <p class="lede">Each case comes with a starter workbook: inputs filled in (blue), formula cells marked in yellow. Build it, type your answers below to check them, then compare with the solution workbook.</p>
+      <p class="status" id="dl-status"></p>
+    </div>
+    <div id="cases-root" style="display:flex;flex-direction:column;gap:34px"></div>
+  </div>
+
+  <!-- ============ GLOSSARY ============ -->
+  <div class="wrap view" id="v-glossary">
+    <div class="view-head">
+      <div class="fx"><span class="nm">F1</span><span class="ic">fx</span><span class="ex">=FILTER(terms, ISNUMBER(SEARCH(query, terms)))</span></div>
+      <h1>Glossary</h1>
+      <p class="lede">The 203B vocabulary, each with a one-line example.</p>
+      <input class="search" id="gloss-q" type="search" placeholder="Filter terms" aria-label="Filter glossary">
+    </div>
+    <dl class="gloss" id="gloss"></dl>
+  </div>
+
+  <!-- ============ SHORTCUTS ============ -->
+  <div class="wrap view" id="v-shortcuts">
+    <div class="view-head">
+      <div class="fx"><span class="nm">G1</span><span class="ic">fx</span><span class="ex">=SHORTCUTS(platform)</span></div>
+      <h1>Excel shortcuts</h1>
+      <p class="lede">The ones worth learning first, for <b class="k-mac">Excel for Mac</b><b class="k-win">Excel for Windows</b>. Switch platform in the sidebar.</p>
+      <p class="small muted k-mac">On a MacBook, keys like F4 or F9 may need <kbd>fn</kbd>. ⌘ is Command, ⌃ is Control, ⌥ is Option, ⇧ is Shift.</p>
+    </div>
+    <div class="tbl-wrap"><table id="shortcuts"></table></div>
+  </div>
+  </main>
+</div>
+
+<script>
+const XLSX_FILES = /*XLSX_DATA*/;
+</script>
+<script>
+(function(){
+"use strict";
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem("prep203b."+k); return v==null ? d : JSON.parse(v) }catch(e){ return d } },
+  set(k, v){ try{ localStorage.setItem("prep203b."+k, JSON.stringify(v)) }catch(e){} }
+};
+const fmt = (n, d=0) => Number(n).toLocaleString("en-US", {minimumFractionDigits:d, maximumFractionDigits:d});
+const money = (n, d=0) => (n < -1e-9 ? "(" : "") + "$" + fmt(Math.abs(n), d) + (n < -1e-9 ? ")" : "");
+const pct = (n, d=1) => fmt(n*100, d) + "%";
+const sgnCls = n => n < -1e-9 ? "neg" : "";
+
+/* ---------------- platform ---------------- */
+function setPlatform(p){
+  document.body.classList.toggle("mac", p === "mac");
+  document.body.classList.toggle("win", p === "win");
+  $("#pf-mac").setAttribute("aria-pressed", p === "mac");
+  $("#pf-win").setAttribute("aria-pressed", p === "win");
+  store.set("platform", p);
+}
+$("#pf-mac").onclick = () => setPlatform("mac");
+$("#pf-win").onclick = () => setPlatform("win");
+setPlatform(store.get("platform", /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "mac" : "win"));
+
+/* ---------------- progress ---------------- */
+const SECTIONS = {
+  statements: ["statements.is","statements.bs","statements.quiz"],
+  costs: ["costs.behavior","costs.cm","costs.cvp","costs.decisions","costs.abc"],
+  excel: ["excel.rosetta","excel.refs","excel.functions","excel.practice","excel.pivot","excel.whatif","excel.habits"],
+  cases: ["cases.c1","cases.c2","cases.c3"]
+};
+let done = new Set(store.get("done", []));
+function markDone(id, on=true){ if(on) done.add(id); else done.delete(id); store.set("done", [...done]); renderProgress(); }
+function renderProgress(){
+  let all = 0, got = 0;
+  for(const [m, list] of Object.entries(SECTIONS)){
+    const n = list.filter(s => done.has(s)).length; all += list.length; got += n;
+    const p = n / list.length;
+    $$(`[data-pct="${m}"]`).forEach(e => e.textContent = n ? Math.round(p*100) + "%" : "");
+    $$(`[data-bar="${m}"]`).forEach(e => e.style.width = (p*100) + "%");
+    $$(`[data-count="${m}"]`).forEach(e => e.textContent = `${n}/${list.length} sections`);
+    $$(`[data-pill="${m}"]`).forEach(e => { e.textContent = n === list.length ? "Done" : n ? "In progress" : ""; e.className = "pill" + (n === list.length ? " good" : ""); });
+  }
+  $("#overall-bar").style.width = (got/all*100) + "%";
+  $("#overall-txt").textContent = `${got}/${all}`;
+  $$("[data-done]").forEach(b => { const on = done.has(b.dataset.done); b.setAttribute("aria-pressed", on); b.lastChild.textContent = on ? "Done" : "Mark done"; });
+}
+$$("[data-done]").forEach(b => { b.textContent = ""; b.append(document.createTextNode("Mark done")); b.onclick = () => markDone(b.dataset.done, !done.has(b.dataset.done)); });
+
+/* ---------------- routing ---------------- */
+const VIEWS = ["home","statements","costs","excel","cases","glossary","shortcuts"];
+function route(){
+  const h = (location.hash || "#home").slice(1);
+  const v = VIEWS.includes(h) ? h : "home";
+  VIEWS.forEach(x => $("#v-"+x).classList.toggle("on", x === v));
+  $$(".nav a").forEach(a => a.getAttribute("href") === "#"+v ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+
+/* ================= MODULE 1 ================= */
+const IS = {
+  func: [
+    ["Revenue", 1200000, 0, "Everything customers paid for bikes, parts and repairs this year. The top line."],
+    ["Cost of goods sold (COGS)", -720000, 0, "What the shop paid for the bikes and parts it actually sold. Bikes still in the back room are inventory, on the balance sheet, until they sell."],
+    ["Gross margin", 480000, 2, "Revenue − COGS. 40% of every sales dollar is left after paying for the product. Retailers watch this closely."],
+    ["Salaries and commissions", -190000, 1, "Operating expenses start here: costs of running the business that aren't the product itself."],
+    ["Rent", -84000, 1, "Store lease. The same $7,000 a month whether the shop sells 10 bikes or 1,000."],
+    ["Marketing", -46000, 1, "Ads, events, the website."],
+    ["Depreciation", -20000, 1, "The cost of equipment (repair stands, tools, the POS system) spread over its useful life. No cash leaves this year, but it is a real cost."],
+    ["Operating income", 140000, 2, "Profit from running the business, before financing and taxes. Also called EBIT. Most 203B decisions are about this line."],
+    ["Interest expense", -12000, 1, "Cost of the bank loan. It depends on how the business is financed, not on how it operates."],
+    ["Pre-tax income", 128000, 2, "Operating income minus interest."],
+    ["Income tax (25%)", -32000, 1, "Tax on pre-tax income."],
+    ["Net income", 96000, 3, "The bottom line: 8% of revenue. It flows into retained earnings on the balance sheet."]
+  ],
+  contrib: [
+    ["Revenue", 1200000, 0, "Same top line as before."],
+    ["Cost of bikes and parts sold", -720000, 1, "Variable: every extra bike sold brings its own purchase cost."],
+    ["Sales commissions", -30000, 1, "Variable: $30,000 of the $190,000 salary line is commission that rises and falls with sales."],
+    ["Contribution margin", 450000, 2, "Revenue − all variable costs. 37.5% of each sales dollar contributes to fixed costs and profit. This is the line that drives decisions."],
+    ["Base salaries", -160000, 1, "Fixed: the staff are paid whether it's a slow or busy month."],
+    ["Rent", -84000, 1, "Fixed."],
+    ["Marketing", -46000, 1, "Fixed (a budget the owner sets, not something that moves with each sale)."],
+    ["Depreciation", -20000, 1, "Fixed."],
+    ["Operating income", 140000, 3, "Identical to the financial format. Only the grouping changed. Now you can ask: if sales rise 10%, profit rises by 10% × $450,000 = $45,000."]
+  ]
+};
+let isFmt = "func", isStep = 0;
+function renderIS(){
+  const rows = IS[isFmt];
+  const rev = rows[0][1];
+  $("#is-table").innerHTML = `<thead><tr><th>Ridgeline Bikes, year</th><th class="r">$</th><th class="r">% of rev.</th></tr></thead><tbody>` +
+    rows.map((r, i) => `<tr class="is-row ${i > isStep ? "later" : ""} ${i === isStep ? "cur" : ""} ${r[2] >= 2 ? "total" : ""}" data-i="${i}"><td class="${r[2]===1?"ind":""}">${esc(r[0])}</td><td class="r num ${sgnCls(r[1])}">${money(r[1])}</td><td class="r num muted">${pct(Math.abs(r[1])/rev)}</td></tr>`).join("") + `</tbody>`;
+  $("#is-explain").innerHTML = `<h3>${esc(rows[isStep][0])}</h3><p>${esc(rows[isStep][3])}</p>`;
+  $("#is-step").textContent = `Line ${isStep+1} of ${rows.length}`;
+  $("#is-prev").disabled = isStep === 0;
+  $("#is-next").textContent = isStep === rows.length-1 ? "Start over" : "Next line";
+  $$("#is-table .is-row").forEach(tr => tr.onclick = () => { isStep = +tr.dataset.i; renderIS(); });
+}
+$("#is-next").onclick = () => { isStep = isStep >= IS[isFmt].length-1 ? 0 : isStep+1; renderIS(); };
+$("#is-prev").onclick = () => { isStep = Math.max(0, isStep-1); renderIS(); };
+function setFmt(f){ isFmt = f; isStep = 0; $("#fmt-func").setAttribute("aria-pressed", f==="func"); $("#fmt-contrib").setAttribute("aria-pressed", f==="contrib"); renderIS(); }
+$("#fmt-func").onclick = () => setFmt("func");
+$("#fmt-contrib").onclick = () => setFmt("contrib");
+
+const BS0 = { cash:60000, ar:15000, inv:180000, equip:95000, ap:70000, loan:150000, cap:50000, re:80000 };
+let bs = {...BS0}, bsDelta = {};
+const BS_EVENTS = {
+  buy:   [{inv:10000, ap:10000}, "Inventory up $10,000 (an asset); accounts payable up $10,000 (you owe the supplier). Both sides grow equally."],
+  sell:  [{cash:12000, inv:-8000, re:4000}, "Cash up $12,000, inventory down $8,000. The $4,000 difference is profit, which lands in retained earnings. On the income statement: revenue $12,000, COGS $8,000."],
+  repay: [{cash:-5000, loan:-5000}, "Cash down $5,000, loan down $5,000. Both sides shrink. No expense: repaying principal isn't a cost (only the interest is)."],
+  dep:   [{equip:-2000, re:-2000}, "Equipment's book value drops $2,000; that expense lowers profit and so retained earnings. No cash moves."]
+};
+function renderBS(){
+  const line = (k, label) => `<tr><td>${label}</td><td class="r num">${money(bs[k])}${bsDelta[k] ? `<span class="delta ${bsDelta[k]<0?"neg":"pos"}">${bsDelta[k]>0?"+":"−"}${fmt(Math.abs(bsDelta[k]))}</span>` : ""}</td></tr>`;
+  const A = bs.cash+bs.ar+bs.inv+bs.equip, L = bs.ap+bs.loan, E = bs.cap+bs.re;
+  $("#bs-assets").innerHTML = `<thead><tr><th>Assets</th><th class="r">$</th></tr></thead><tbody>${line("cash","Cash")}${line("ar","Accounts receivable")}${line("inv","Inventory")}${line("equip","Equipment (net)")}<tr class="total"><td>Total assets</td><td class="r num">${money(A)}</td></tr></tbody>`;
+  $("#bs-claims").innerHTML = `<thead><tr><th>Liabilities + equity</th><th class="r">$</th></tr></thead><tbody>${line("ap","Accounts payable")}${line("loan","Bank loan")}<tr class="sub"><td>Total liabilities</td><td class="r num">${money(L)}</td></tr>${line("cap","Owner's capital")}${line("re","Retained earnings")}<tr class="sub"><td>Total equity</td><td class="r num">${money(E)}</td></tr><tr class="total"><td>Total L + E</td><td class="r num">${money(L+E)}</td></tr></tbody>`;
+  $("#bs-eq").innerHTML = `<b>${money(A)}</b> = <b>${money(L)}</b> + <b>${money(E)}</b> <span class="pill good">Balances</span>`;
+}
+$$("[data-bs]").forEach(b => b.onclick = () => {
+  const k = b.dataset.bs;
+  if(k === "reset"){ bs = {...BS0}; bsDelta = {}; $("#bs-note").textContent = "Back to the starting balance sheet."; renderBS(); return; }
+  const [d, note] = BS_EVENTS[k]; bsDelta = d;
+  for(const [key, v] of Object.entries(d)) bs[key] += v;
+  $("#bs-note").textContent = note; renderBS();
+});
+
+const SORT_ITEMS = [
+  ["Revenue","is","Revenue is earned over a period, so it's an income statement item."],
+  ["Inventory","a","Inventory is something the business owns and will sell later: an asset."],
+  ["Accounts payable","l","Money owed to suppliers: a liability."],
+  ["Depreciation expense","is","An expense for the period. (Accumulated depreciation, by contrast, reduces equipment on the balance sheet.)"],
+  ["Cash","a","Cash is owned: an asset."],
+  ["Retained earnings","e","Profits kept in the business over the years: owners' equity."],
+  ["Cost of goods sold","is","The cost of the products sold this period: an income statement expense."],
+  ["Bank loan","l","Money owed to the bank: a liability."],
+  ["Equipment","a","Long-lived things the business owns: an asset."],
+  ["Rent expense","is","A cost of this period: income statement."],
+  ["Accounts receivable","a","Money customers owe you: an asset."],
+  ["Owner's capital","e","Money the owners put in: equity."],
+  ["Wages payable","l","Wages earned by staff but not yet paid: a liability."],
+  ["Interest expense","is","The cost of borrowing for the period: income statement."]
+];
+const BUCKETS = [["is","Income statement"],["a","Asset"],["l","Liability"],["e","Equity"]];
+let sortSel = null, sortWrong = 0, sortPlaced = 0, sortMissed = new Set();
+function initSort(){
+  sortSel = null; sortWrong = 0; sortPlaced = 0; sortMissed = new Set();
+  const pool = $("#sort-pool"); pool.innerHTML = "";
+  const order = SORT_ITEMS.map((x,i)=>i).sort(() => Math.random() - .5);
+  order.forEach(i => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = SORT_ITEMS[i][0]; b.dataset.i = i; b.draggable = true; b.setAttribute("aria-pressed","false");
+    b.onclick = () => { if(b.classList.contains("placed")) return; $$(".chip[aria-pressed=true]").forEach(c => c.setAttribute("aria-pressed","false")); sortSel = i; b.setAttribute("aria-pressed","true"); };
+    b.ondragstart = e => { e.dataTransfer.setData("text/plain", String(i)); sortSel = i; };
+    pool.append(b);
+  });
+  $("#sort-buckets").innerHTML = BUCKETS.map(([k, l]) => `<div class="bucket" data-b="${k}" role="button" tabindex="0" aria-label="${l}"><h3>${l}</h3><div class="chips"></div></div>`).join("");
+  $$(".bucket").forEach(bk => {
+    const drop = () => { if(sortSel != null) place(sortSel, bk.dataset.b); };
+    bk.onclick = drop;
+    bk.onkeydown = e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); drop(); } };
+    bk.ondragover = e => { e.preventDefault(); bk.classList.add("over"); };
+    bk.ondragleave = () => bk.classList.remove("over");
+    bk.ondrop = e => { e.preventDefault(); bk.classList.remove("over"); sortSel = +e.dataTransfer.getData("text/plain"); drop(); };
+  });
+  $("#sort-status").textContent = `0 of ${SORT_ITEMS.length} sorted.`;
+}
+function place(i, b){
+  const chip = $(`.chip[data-i="${i}"]`); const [name, ans, why] = SORT_ITEMS[i];
+  if(ans === b){
+    chip.classList.add("placed"); chip.setAttribute("aria-pressed","false"); chip.draggable = false;
+    $(`.bucket[data-b="${b}"] .chips`).append(chip); sortPlaced++;
+    $("#sort-status").textContent = `${sortPlaced} of ${SORT_ITEMS.length} sorted. ${why}`;
+    if(sortPlaced === SORT_ITEMS.length){
+      const first = SORT_ITEMS.length - sortMissed.size;
+      $("#sort-status").textContent = `All sorted. ${first} of ${SORT_ITEMS.length} right on the first try.`;
+      markDone("statements.quiz");
+    }
+  } else {
+    sortMissed.add(i); chip.classList.remove("shake"); void chip.offsetWidth; chip.classList.add("shake");
+    $("#sort-status").textContent = `Not quite: “${name}” isn't ${BUCKETS.find(x=>x[0]===b)[1].toLowerCase()}. Hint: ${why.split(":")[0].split(",")[0].replace(/\.$/,"")}.`;
+  }
+  sortSel = null;
+}
+$("#sort-reset").onclick = initSort;
+
+/* ================= MODULE 2 ================= */
+function bindRange(id, fmtFn, cb){ const el = $("#"+id), o = $("#"+id+"-o"); const up = () => { o.textContent = fmtFn(+el.value); cb(); }; el.addEventListener("input", up); return up; }
+const NS = "http://www.w3.org/2000/svg";
+function niceStep(max, n=5){ const raw = max/n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw/p; return (m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p; }
+const kfmt = v => v >= 1000 ? (v/1000).toLocaleString("en-US",{maximumFractionDigits:2}) + "k" : fmt(v, v % 1 ? 1 : 0);
+
+function renderFV(){
+  const q = +$("#fv-q").value, fc = +$("#fv-fc").value, vc = +$("#fv-vc").value;
+  $("#fv-table").innerHTML = `<thead><tr><th></th><th class="r">Total</th><th class="r">Per meal</th></tr></thead><tbody>
+    <tr><td>Fixed (lease)</td><td class="r num">${money(fc)}</td><td class="r num"><b>${money(fc/q,2)}</b></td></tr>
+    <tr><td>Variable (ingredients)</td><td class="r num"><b>${money(vc*q)}</b></td><td class="r num">${money(vc,2)}</td></tr>
+    <tr class="total"><td>Total cost</td><td class="r num">${money(fc+vc*q)}</td><td class="r num">${money(fc/q+vc,2)}</td></tr></tbody>`;
+  const W=420,H=240,L=46,R=12,T=14,B=30, xmax=5000, ymaxRaw = Math.min(fc/100+vc, Math.max(fc/300+vc, 12));
+  const step = niceStep(ymaxRaw, 4), ymax = Math.ceil(ymaxRaw/step)*step;
+  const x = v => L + (v-0)/(xmax)*(W-L-R), y = v => T + (1 - Math.min(v,ymax)/ymax)*(H-T-B);
+  let s = "";
+  for(let v=0; v<=ymax+1e-9; v+=step){ s += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">$${fmt(v, step<1?2:0)}</text>`; }
+  for(let v=0; v<=xmax; v+=1000){ s += `<text x="${x(v)}" y="${H-10}" text-anchor="middle">${kfmt(v)}</text>`; }
+  let path = ""; for(let v=100; v<=xmax; v+=25){ path += (path?"L":"M") + x(v).toFixed(1) + "," + y(fc/v+vc).toFixed(1); }
+  s += `<line x1="${L}" x2="${W-R}" y1="${y(vc)}" y2="${y(vc)}" stroke="var(--muted)" stroke-dasharray="4 4"/>`;
+  s += `<text x="${W-R}" y="${y(vc)-6}" text-anchor="end">variable only</text>`;
+  s += `<path d="${path}" fill="none" stroke="var(--input)" stroke-width="2.5"/>`;
+  s += `<line x1="${x(q)}" x2="${x(q)}" y1="${T}" y2="${H-B}" stroke="var(--cost)" stroke-dasharray="3 3"/>`;
+  s += `<circle cx="${x(q)}" cy="${y(fc/q+vc)}" r="5" fill="var(--cost)"/>`;
+  const lx = x(q) > W*0.6 ? x(q)-8 : x(q)+8, anc = x(q) > W*0.6 ? "end" : "start";
+  s += `<text x="${lx}" y="${Math.max(T+12, y(fc/q+vc)-8)}" text-anchor="${anc}" style="fill:var(--ink)">${money(fc/q+vc,2)} / meal</text>`;
+  s += `<text x="${L}" y="${T-3}" style="fill:var(--ink)">Total cost per meal</text>`;
+  $("#fv-chart").innerHTML = s;
+}
+["fv-q","fv-fc","fv-vc"].forEach(id => bindRange(id, id==="fv-q" ? v=>fmt(v) : id==="fv-fc" ? v=>money(v) : v=>money(v,2), renderFV)());
+
+function renderCVP(){
+  const p = +$("#cvp-p").value, v = +$("#cvp-v").value, f = +$("#cvp-f").value, q = +$("#cvp-q").value;
+  const cm = p - v, be = cm > 0 ? f/cm : Infinity, profit = cm*q - f;
+  const kp = [
+    ["CM per shirt", money(cm,2), sgnCls(cm)],
+    ["CM ratio", pct(cm/p), sgnCls(cm)],
+    ["Break-even shirts", isFinite(be) ? fmt(Math.ceil(be-1e-9)) : "never", ""],
+    ["Break-even revenue", isFinite(be) ? money(be*p) : "n/a", ""],
+    ["Profit at expected volume", money(profit), profit < 0 ? "neg" : "pos"],
+    ["Margin of safety", isFinite(be) && q > 0 ? pct((q-be)/q) : "n/a", isFinite(be) && q < be ? "neg" : ""],
+    ["Operating leverage", profit > 0 ? fmt(cm*q/profit, 2) + "×" : "n/a", ""]
+  ];
+  $("#cvp-kpis").innerHTML = kp.map(([a,b,c]) => `<div class="kpi"><span>${a}</span><b class="${c}">${b}</b></div>`).join("");
+  const W=640,H=320,L=60,R=16,T=16,B=34;
+  const xmax = Math.max(1500, isFinite(be) ? Math.min(be*1.6, 6000) : 0, q*1.2);
+  const xs = niceStep(xmax, 6), X = Math.ceil(xmax/xs)*xs;
+  const ymaxRaw = Math.max(p*X, f + v*X), ys = niceStep(ymaxRaw, 5), Y = Math.ceil(ymaxRaw/ys)*ys;
+  const x = u => L + u/X*(W-L-R), y = d => T + (1 - d/Y)*(H-T-B);
+  let s = "";
+  for(let d=0; d<=Y+1e-9; d+=ys) s += `<line x1="${L}" x2="${W-R}" y1="${y(d)}" y2="${y(d)}" stroke="var(--grid)"/><text x="${L-6}" y="${y(d)+4}" text-anchor="end">$${kfmt(d)}</text>`;
+  for(let u=0; u<=X+1e-9; u+=xs) s += `<text x="${x(u)}" y="${H-14}" text-anchor="middle">${kfmt(u)}</text>`;
+  s += `<text x="${W-R}" y="${H-2}" text-anchor="end">shirts</text>`;
+  if(isFinite(be) && be < X){
+    s += `<polygon points="${x(0)},${y(0)} ${x(be)},${y(f+v*be)} ${x(0)},${y(f)}" fill="var(--neg)" opacity=".13"/>`;
+    s += `<polygon points="${x(be)},${y(p*be)} ${x(X)},${y(p*X)} ${x(X)},${y(f+v*X)}" fill="var(--pos)" opacity=".15"/>`;
+  } else {
+    s += `<polygon points="${x(0)},${y(0)} ${x(X)},${y(p*X)} ${x(X)},${y(f+v*X)} ${x(0)},${y(f)}" fill="var(--neg)" opacity=".13"/>`;
+  }
+  s += `<line x1="${x(0)}" x2="${x(X)}" y1="${y(f)}" y2="${y(f)}" stroke="var(--muted)" stroke-dasharray="5 4" stroke-width="1.5"/>`;
+  s += `<line x1="${x(0)}" x2="${x(X)}" y1="${y(f)}" y2="${y(f+v*X)}" stroke="var(--cost)" stroke-width="2.5"/>`;
+  s += `<line x1="${x(0)}" x2="${x(X)}" y1="${y(0)}" y2="${y(p*X)}" stroke="var(--input)" stroke-width="2.5"/>`;
+  if(isFinite(be) && be < X){
+    s += `<circle cx="${x(be)}" cy="${y(p*be)}" r="5.5" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>`;
+    const right = x(be) < W*0.7;
+    s += `<text x="${x(be) + (right?10:-10)}" y="${y(p*be)+18}" text-anchor="${right?"start":"end"}" style="fill:var(--ink);font-weight:600">Break-even ${fmt(Math.ceil(be-1e-9))} shirts</text>`;
+  }
+  if(q > 0){
+    const rq = p*q, cq = f + v*q;
+    s += `<line x1="${x(q)}" x2="${x(q)}" y1="${y(rq)}" y2="${y(cq)}" stroke="${profit>=0?"var(--pos)":"var(--neg)"}" stroke-width="4"/>`;
+    const anc = x(q) > W*0.75 ? "end" : "start", dx = anc==="end" ? -8 : 8;
+    s += `<text x="${x(q)+dx}" y="${(y(rq)+y(cq))/2+4}" text-anchor="${anc}" style="fill:${profit>=0?"var(--pos)":"var(--neg)"};font-weight:600">${profit>=0?"profit":"loss"} ${money(Math.abs(profit))}</text>`;
+  }
+  s += `<line x1="${L}" x2="${L}" y1="${T}" y2="${H-B}" stroke="var(--line)"/><line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--line)"/>`;
+  $("#cvp-chart").innerHTML = s;
+}
+[["cvp-p",v=>money(v,2)],["cvp-v",v=>money(v,2)],["cvp-f",v=>money(v)],["cvp-q",v=>fmt(v)]].forEach(([id,f]) => bindRange(id, f, renderCVP)());
+
+const DEPTS = [
+  {name:"Bikes", sales:300000, vc:180000, tf:50000},
+  {name:"Apparel", sales:200000, vc:110000, tf:40000},
+  {name:"Camping", sales:100000, vc:60000, tf:30000}
+];
+const COMMON = 90000;
+let keep = DEPTS.map(() => true);
+function renderDrop(){
+  $("#drop-toggles").innerHTML = DEPTS.map((d,i) => `<label class="btn" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-k="${i}" ${keep[i]?"checked":""}> Keep ${d.name}</label>`).join("");
+  $$("#drop-toggles input").forEach(c => c.onchange = () => { keep[+c.dataset.k] = c.checked; renderDrop(); });
+  const kept = DEPTS.filter((d,i) => keep[i]), salesK = kept.reduce((a,d)=>a+d.sales,0);
+  const rows = [["Sales","sales"],["Variable costs","vc"],["Contribution margin","cm"],["Traceable fixed (staff, displays)","tf"],["Segment margin","seg"],["Allocated store-wide costs","alloc"],["Profit after allocation","net"]];
+  const calc = d => { const cm = d.sales-d.vc, seg = cm-d.tf, alloc = salesK ? COMMON*d.sales/salesK : 0; return {sales:d.sales, vc:-d.vc, cm, tf:-d.tf, seg, alloc:-alloc, net:seg-alloc}; };
+  const cols = kept.map(calc);
+  const tot = {}; rows.forEach(([,k]) => tot[k] = cols.reduce((a,c)=>a+c[k],0));
+  if(!kept.length){ tot.alloc = -COMMON; tot.net = -COMMON; }
+  const bold = new Set(["cm","seg","net"]);
+  $("#drop-table").innerHTML = `<thead><tr><th>Trailhead Sports, year</th>${kept.map(d=>`<th class="r">${d.name}</th>`).join("")}<th class="r">Whole store</th></tr></thead><tbody>` +
+    rows.map(([l,k]) => `<tr class="${bold.has(k)?"total":""}"><td>${l}</td>${cols.map(c=>`<td class="r num ${sgnCls(c[k])}">${money(c[k])}</td>`).join("")}<td class="r num ${sgnCls(tot[k])}"><b>${money(tot[k])}</b></td></tr>`).join("") + `</tbody>`;
+  const base = 40000, now = tot.net, dropped = DEPTS.filter((d,i)=>!keep[i]).map(d=>d.name);
+  $("#drop-note").innerHTML = !dropped.length
+    ? `Store profit: <b>${money(now)}</b>. Camping "loses" $5,000, but look at its segment margin: it covers its own costs and adds $10,000 toward the shared rent.`
+    : `Without ${dropped.join(" and ")}: store profit is <b class="${sgnCls(now)}">${money(now)}</b>, a change of <b class="${now<base?"neg":"pos"}">${money(now-base)}</b>. The $90,000 of store-wide costs didn't go away. They were just re-spread over ${kept.length ? "the remaining departments" : "nothing"}. <b>Rule: keep a line whose segment margin is positive</b>, unless the space could earn more doing something else.`;
+}
+
+const SO = {cap:10000, reg:8000, price:50, vc:30, fc:100000};
+function renderSO(){
+  const n = +$("#so-n").value, p = +$("#so-p").value;
+  const spare = SO.cap - SO.reg, displaced = Math.max(0, n - spare);
+  const rev = n*p, vcost = n*SO.vc, lost = displaced*(SO.price - SO.vc), net = rev - vcost - lost;
+  $("#so-table").innerHTML = `<thead><tr><th>Incremental analysis</th><th class="r">$</th></tr></thead><tbody>
+    <tr><td>Extra revenue (${fmt(n)} × ${money(p,2)})</td><td class="r num">${money(rev)}</td></tr>
+    <tr><td>Extra variable cost (${fmt(n)} × ${money(SO.vc,2)})</td><td class="r num neg">${money(-vcost)}</td></tr>
+    <tr><td>Fixed costs</td><td class="r num muted">no change</td></tr>
+    <tr><td>Lost regular sales: ${fmt(displaced)} units × ${money(SO.price-SO.vc,2)} CM ${displaced ? "" : "(2,000 units of spare capacity cover it)"}</td><td class="r num ${displaced?"neg":""}">${money(-lost)}</td></tr>
+    <tr class="total"><td>Change in profit</td><td class="r num ${sgnCls(net)}">${money(net)}</td></tr></tbody>`;
+  const minP = SO.vc + (n ? lost/n : 0);
+  $("#so-verdict").innerHTML = `<span class="pill ${net>=0?"good":"bad"}">${net>=0?"Accept":"Reject"}</span> Lowest acceptable price for this order: <b class="mono">${money(minP,2)}</b>${displaced ? ` (variable cost plus the contribution lost on displaced regular sales)` : ` (just the variable cost, because there's idle capacity)`}. ${p < 42.5 && net >= 0 ? `Note that ${money(p,2)} is below the $42.50 "full cost", and it still adds profit.` : ""}`;
+}
+[["so-n",v=>fmt(v)],["so-p",v=>money(v,2)]].forEach(([id,f]) => bindRange(id, f, renderSO)());
+
+const RCQ = [
+  ["You spent $40,000 on market research last year for a new product. Should that $40,000 affect whether you launch it now?", ["Yes, the launch must earn it back", "No, it's sunk: spent no matter what you decide"], 1, "Sunk costs are in the past and identical under both options. Only future, differing amounts matter."],
+  ["Corporate HQ charges each product line a share of its costs. If you drop a line, HQ costs won't change. Are those allocated costs relevant to dropping it?", ["Yes", "No"], 1, "Allocated common costs stay whether the line exists or not. They just get re-spread over the remaining lines."],
+  ["If you outsource a part, you can let go of the supervisor ($40,000 a year) who oversees its production. Relevant to make-or-buy?", ["Yes, it's avoidable", "No, it's fixed overhead"], 0, "Fixed doesn't mean irrelevant. A fixed cost that disappears under one option is avoidable, so it's relevant."],
+  ["You have idle capacity. A one-off customer wants 500 units. What's the lowest price that doesn't lose money?", ["Full cost per unit (variable + allocated fixed)", "Variable cost per unit (plus any order-specific costs)", "The normal selling price"], 1, "With spare capacity, fixed costs don't change, so anything above variable cost adds profit (assuming it won't undercut regular customers)."],
+  ["If you make a part in-house, you can't rent that floor space to a neighbour for $25,000 a year. How do you treat the $25,000?", ["Ignore it, no cash is spent", "Add it to the cost of making: it's an opportunity cost"], 1, "Opportunity cost is the benefit you give up. It belongs in the analysis even though it never appears in the accounting records."],
+  ["Machine hours are the bottleneck. Product A earns $30 CM and uses 3 machine hours. Product B earns $20 CM and uses 1 hour. Which do you prioritise?", ["A: higher CM per unit", "B: higher CM per machine hour"], 1, "With a constrained resource, rank by contribution per unit of the constraint: A gives $10/hour, B gives $20/hour."],
+  ["You're deciding whether to replace an old machine. Is the old machine's remaining book value (depreciation still to come) relevant?", ["Yes, you'd write it off", "No, it's sunk; only its resale value is relevant"], 1, "Book value reflects a past purchase. What you can sell it for today is a future cash flow that differs between options, so that's relevant."],
+  ["A product line shows a loss after allocated costs, but a positive segment margin. In the short run you should usually:", ["Drop it", "Keep it"], 1, "A positive segment margin means it covers its own costs and contributes to shared costs. Dropping it lowers total profit."]
+];
+const rcAns = {};
+function renderRC(){
+  $("#rc-quiz").innerHTML = RCQ.map((q,i) => `<div class="q" data-q="${i}"><p><b>${i+1}.</b> ${esc(q[0])}</p><div class="opts">${q[1].map((o,j)=>`<button type="button" class="opt" data-j="${j}">${esc(o)}</button>`).join("")}</div><p class="why" hidden></p></div>`).join("");
+  $$("#rc-quiz .q").forEach(qe => {
+    const i = +qe.dataset.q;
+    $$(".opt", qe).forEach(b => b.onclick = () => {
+      if(rcAns[i] != null) return;
+      const j = +b.dataset.j, ok = j === RCQ[i][2]; rcAns[i] = ok;
+      b.classList.add(ok ? "right" : "wrong");
+      if(!ok) $$(".opt", qe)[RCQ[i][2]].classList.add("right");
+      const w = $(".why", qe); w.hidden = false; w.textContent = (ok ? "Right. " : "Not quite. ") + RCQ[i][3];
+      const n = Object.keys(rcAns).length, s = Object.values(rcAns).filter(Boolean).length;
+      $("#rc-score").textContent = `${s} of ${n} correct so far` + (n === RCQ.length ? `. Done: ${s}/${RCQ.length}.` : ".");
+    });
+  });
+}
+
+const ABC = {
+  prods: [
+    {name:"Standard", units:10000, dlh:10000, direct:18, price:35, use:{setups:10, eng:2, mh:9000}},
+    {name:"Custom", units:1000, dlh:1000, direct:40, price:75, use:{setups:40, eng:9, mh:1000}}
+  ],
+  pools: [
+    {k:"setups", name:"Machine setups", cost:50000, driver:"setups"},
+    {k:"eng", name:"Engineering changes", cost:33000, driver:"design changes"},
+    {k:"mh", name:"Machining", cost:27000, driver:"machine hours"}
+  ]
+};
+let abcMode = "trad";
+function renderABC(){
+  const total = ABC.pools.reduce((a,p)=>a+p.cost,0), dlhT = ABC.prods.reduce((a,p)=>a+p.dlh,0);
+  const rate = p => p.cost / ABC.prods.reduce((a,x)=>a+x.use[p.k],0);
+  if(abcMode === "trad"){
+    $("#abc-pools").innerHTML = `<thead><tr><th>One plant-wide rate</th><th class="r">Overhead</th><th class="r">Labor hours</th><th class="r">Rate</th></tr></thead><tbody><tr><td>All overhead</td><td class="r num">${money(total)}</td><td class="r num">${fmt(dlhT)}</td><td class="r num">${money(total/dlhT,2)} / hour</td></tr></tbody>`;
+  } else {
+    $("#abc-pools").innerHTML = `<thead><tr><th>Activity</th><th class="r">Cost</th><th>Driver</th><th class="r">Standard uses</th><th class="r">Custom uses</th><th class="r">Rate</th></tr></thead><tbody>` +
+      ABC.pools.map(p => `<tr><td>${p.name}</td><td class="r num">${money(p.cost)}</td><td>${p.driver}</td><td class="r num">${fmt(ABC.prods[0].use[p.k])}</td><td class="r num">${fmt(ABC.prods[1].use[p.k])}</td><td class="r num">${money(rate(p), rate(p)<100?2:0)}</td></tr>`).join("") + `</tbody>`;
+  }
+  const res = ABC.prods.map(pr => {
+    const oh = abcMode === "trad" ? total/dlhT*pr.dlh : ABC.pools.reduce((a,p)=>a+rate(p)*pr.use[p.k],0);
+    const ohU = oh/pr.units, cost = pr.direct + ohU;
+    return {pr, oh, ohU, cost, margin: pr.price - cost};
+  });
+  $("#abc-table").innerHTML = `<thead><tr><th>Per unit</th>${res.map(r=>`<th class="r">${r.pr.name} (${fmt(r.pr.units)} units)</th>`).join("")}</tr></thead><tbody>
+    <tr><td>Price</td>${res.map(r=>`<td class="r num">${money(r.pr.price,2)}</td>`).join("")}</tr>
+    <tr><td>Direct materials + labor</td>${res.map(r=>`<td class="r num">${money(r.pr.direct,2)}</td>`).join("")}</tr>
+    <tr><td>Overhead assigned</td>${res.map(r=>`<td class="r num"><b>${money(r.ohU,2)}</b></td>`).join("")}</tr>
+    <tr><td>Full cost</td>${res.map(r=>`<td class="r num">${money(r.cost,2)}</td>`).join("")}</tr>
+    <tr class="total"><td>Margin per unit</td>${res.map(r=>`<td class="r num ${sgnCls(r.margin)}">${money(r.margin,2)}</td>`).join("")}</tr></tbody>`;
+  $("#abc-note").innerHTML = abcMode === "trad"
+    ? `Both products take one labor hour, so each gets $10.00 of overhead. Custom looks like the star, with a $25 margin. Now switch to <b>Activity-based</b>.`
+    : `Custom products need 80% of the setups and most engineering changes, while using only about 10% of labor and machine time. Under ABC each custom unit carries <b>$69.70</b> of overhead and loses money at $75. Standard units were <b>subsidising</b> them. Total overhead is still ${money(total)}; ABC just puts it where the work happens. That's how even spreading misprices products and customers.`;
+  $("#abc-trad").setAttribute("aria-pressed", abcMode==="trad"); $("#abc-abc").setAttribute("aria-pressed", abcMode==="abc");
+}
+$("#abc-trad").onclick = () => { abcMode = "trad"; renderABC(); };
+$("#abc-abc").onclick = () => { abcMode = "abc"; renderABC(); };
+
+/* ================= FORMULA ENGINE ================= */
+class XErr { constructor(c){ this.code = c; } }
+const ERR = c => new XErr(c);
+const colNum = c => [...c].reduce((n,ch) => n*26 + ch.charCodeAt(0) - 64, 0);
+const colStr = n => { let s=""; while(n>0){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; };
+function splitRef(r){ const m = r.match(/^([A-Z]+)(\d+)$/); return [colNum(m[1]), +m[2]]; }
+
+function tokenize(src){
+  const t = []; let i = 0;
+  while(i < src.length){
+    const ch = src[i], rest = src.slice(i); let m;
+    if(/\s/.test(ch)){ i++; continue; }
+    if(ch === '"'){
+      let j = i+1, s = "";
+      while(j < src.length){ if(src[j] === '"'){ if(src[j+1] === '"'){ s += '"'; j += 2; continue; } break; } s += src[j++]; }
+      if(j >= src.length) throw new Error('A piece of text is missing its closing quote mark.');
+      t.push({k:"str", v:s}); i = j+1; continue;
+    }
+    if(ch === "“" || ch === "”") throw new Error('Curly quotes (“ ”) don\'t work in formulas. Use straight quotes: "West".');
+    if((m = rest.match(/^\$?([A-Za-z]{1,3})\$?(\d+)(?::\$?([A-Za-z]{1,3})\$?(\d+))?(?![A-Za-z0-9_(])/))){
+      t.push({k:"ref", v: m[3] ? `${m[1]}${m[2]}:${m[3]}${m[4]}`.toUpperCase() : `${m[1]}${m[2]}`.toUpperCase()}); i += m[0].length; continue;
+    }
+    if((m = rest.match(/^\$?([A-Za-z]{1,3}):\$?([A-Za-z]{1,3})(?![A-Za-z0-9_(])/))){
+      t.push({k:"ref", v:`${m[1]}1:${m[2]}50`.toUpperCase()}); i += m[0].length; continue;
+    }
+    if((m = rest.match(/^(\d+\.?\d*|\.\d+)(%?)/))){ let v = parseFloat(m[1]); if(m[2]) v /= 100; t.push({k:"num", v}); i += m[0].length; continue; }
+    if((m = rest.match(/^[A-Za-z_][A-Za-z0-9_.]*/))){
+      const w = m[0].toUpperCase(); i += m[0].length;
+      if(w === "TRUE" || w === "FALSE") t.push({k:"bool", v: w === "TRUE"}); else t.push({k:"name", v:w});
+      continue;
+    }
+    if((m = rest.match(/^(<>|<=|>=|[-+*/^&=<>(),;])/))){ t.push({k:"op", v: m[0] === ";" ? "," : m[0]}); i += m[0].length; continue; }
+    throw new Error(`Excel wouldn't understand the character “${ch}”.`);
+  }
+  return t;
+}
+function parse(tokens){
+  let p = 0;
+  const peek = () => tokens[p], isOp = v => peek() && peek().k === "op" && peek().v === v;
+  const expect = v => { if(!isOp(v)) throw new Error(`Expected “${v}”. Check your brackets and commas.`); p++; };
+  const cmp = () => { let l = cat(); while(peek() && peek().k === "op" && ["=","<>","<",">","<=",">="].includes(peek().v)){ const o = tokens[p++].v; l = {t:"bin", o, l, r:cat()}; } return l; };
+  const cat = () => { let l = add(); while(isOp("&")){ p++; l = {t:"bin", o:"&", l, r:add()}; } return l; };
+  const add = () => { let l = mul(); while(isOp("+") || isOp("-")){ const o = tokens[p++].v; l = {t:"bin", o, l, r:mul()}; } return l; };
+  const mul = () => { let l = pw(); while(isOp("*") || isOp("/")){ const o = tokens[p++].v; l = {t:"bin", o, l, r:pw()}; } return l; };
+  const pw = () => { let l = un(); while(isOp("^")){ p++; l = {t:"bin", o:"^", l, r:un()}; } return l; };
+  const un = () => { if(isOp("-")){ p++; return {t:"neg", e:un()}; } if(isOp("+")){ p++; return un(); } return prim(); };
+  const prim = () => {
+    const tk = tokens[p++];
+    if(!tk) throw new Error("The formula ends too early. Is something missing at the end?");
+    if(tk.k === "num" || tk.k === "str" || tk.k === "bool") return {t:"lit", v:tk.v};
+    if(tk.k === "ref") return {t:"ref", v:tk.v};
+    if(tk.k === "name"){
+      if(!isOp("(")) throw new Error(`“${tk.v}” isn't a cell or a function. Text needs "quotes", like "${tk.v.charAt(0)+tk.v.slice(1).toLowerCase()}".`);
+      p++; const args = [];
+      if(!isOp(")")){
+        for(;;){
+          if(isOp(",") || isOp(")")) args.push({t:"lit", v:null}); else args.push(cmp());
+          if(isOp(",")){ p++; continue; } break;
+        }
+      }
+      expect(")"); return {t:"fn", n:tk.v, args};
+    }
+    if(tk.k === "op" && tk.v === "("){ const e = cmp(); expect(")"); return e; }
+    throw new Error(`Unexpected “${tk.v}”.`);
+  };
+  const e = cmp();
+  if(p < tokens.length) throw new Error(`Unexpected “${tokens[p].v}” after the end of the formula. Check your brackets.`);
+  return e;
+}
+const isArr = v => v && v.arr;
+const mkArr = rows => ({arr:true, rows});
+function scalar(v){ if(isArr(v)){ if(v.rows.length === 1 && v.rows[0].length === 1) return v.rows[0][0]; throw ERR("#VALUE!"); } return v; }
+function num(v){
+  v = scalar(v);
+  if(v instanceof XErr) throw v;
+  if(v == null) return 0;
+  if(typeof v === "number") return v;
+  if(typeof v === "boolean") return v ? 1 : 0;
+  const n = Number(v); if(String(v).trim() !== "" && !isNaN(n)) return n;
+  throw ERR("#VALUE!");
+}
+function txt(v){ v = scalar(v); if(v instanceof XErr) throw v; if(v == null) return ""; if(typeof v === "boolean") return v ? "TRUE" : "FALSE"; return String(v); }
+function truthy(v){ v = scalar(v); if(v instanceof XErr) throw v; if(typeof v === "boolean") return v; if(v == null) return false; if(typeof v === "number") return v !== 0; const u = String(v).toUpperCase(); if(u === "TRUE") return true; if(u === "FALSE") return false; throw ERR("#VALUE!"); }
+function compare(a, b){
+  if(a == null) a = typeof b === "string" ? "" : 0;
+  if(b == null) b = typeof a === "string" ? "" : 0;
+  const rank = v => typeof v === "number" ? 0 : typeof v === "string" ? 1 : 2;
+  if(rank(a) !== rank(b)) return rank(a) - rank(b);
+  if(typeof a === "string"){ a = a.toLowerCase(); b = b.toLowerCase(); }
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+function binScalar(o, a, b){
+  a = scalar(a); b = scalar(b);
+  if(a instanceof XErr) throw a; if(b instanceof XErr) throw b;
+  switch(o){
+    case "+": return num(a) + num(b);
+    case "-": return num(a) - num(b);
+    case "*": return num(a) * num(b);
+    case "/": { const d = num(b); if(d === 0) throw ERR("#DIV/0!"); return num(a) / d; }
+    case "^": return Math.pow(num(a), num(b));
+    case "&": return txt(a) + txt(b);
+    case "=": return compare(a,b) === 0;
+    case "<>": return compare(a,b) !== 0;
+    case "<": return compare(a,b) < 0;
+    case ">": return compare(a,b) > 0;
+    case "<=": return compare(a,b) <= 0;
+    case ">=": return compare(a,b) >= 0;
+  }
+}
+const safe = f => { try{ return f(); }catch(e){ if(e instanceof XErr) return e; throw e; } };
+function bin(o, a, b){
+  if(isArr(a) || isArr(b)){
+    const A = isArr(a) ? a.rows : null, B = isArr(b) ? b.rows : null, S = A || B;
+    if(A && B && (A.length !== B.length || A[0].length !== B[0].length)) throw ERR("#VALUE!");
+    return mkArr(S.map((row,i) => row.map((_,j) => safe(() => binScalar(o, A ? A[i][j] : a, B ? B[i][j] : b)))));
+  }
+  return binScalar(o, a, b);
+}
+function flat(v){ return isArr(v) ? v.rows.flat() : [v]; }
+function nums(args, strictScalars=true){
+  const out = [];
+  for(const a of args){
+    if(isArr(a)){ for(const x of a.rows.flat()){ if(x instanceof XErr) throw x; if(typeof x === "number") out.push(x); } }
+    else if(a != null || strictScalars) out.push(num(a));
+  }
+  return out;
+}
+function criterion(c){
+  c = scalar(c); if(c instanceof XErr) throw c;
+  if(typeof c === "number" || typeof c === "boolean") return x => compare(x, c) === 0 && x != null;
+  const m = String(c ?? "").match(/^(<=|>=|<>|<|>|=)?([\s\S]*)$/); const op = m[1] || "=", rawv = m[2];
+  const n = Number(rawv), isNum = rawv.trim() !== "" && !isNaN(n);
+  const wild = /[*?]/.test(rawv) && !isNum;
+  const re = wild ? new RegExp("^" + rawv.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "$", "i") : null;
+  return x => {
+    if(isNum){ if(typeof x !== "number") return op === "<>"; const d = x - n; return op === "=" ? d === 0 : op === "<>" ? d !== 0 : op === "<" ? d < 0 : op === ">" ? d > 0 : op === "<=" ? d <= 0 : d >= 0; }
+    const xs = x == null ? "" : String(x);
+    if(wild){ const hit = typeof x === "string" && re.test(xs); return op === "<>" ? !hit : op === "=" ? hit : false; }
+    if(op === "=") return typeof x !== "number" && xs.toLowerCase() === rawv.toLowerCase() && (rawv !== "" || x == null || xs === "");
+    if(op === "<>") return xs.toLowerCase() !== rawv.toLowerCase();
+    if(typeof x !== "string") return false;
+    const cmpv = compare(x, rawv); return op === "<" ? cmpv < 0 : op === ">" ? cmpv > 0 : op === "<=" ? cmpv <= 0 : cmpv >= 0;
+  };
+}
+function needArr(v){ if(!isArr(v)) { if(v instanceof XErr) throw v; return mkArr([[v]]); } return v; }
+function sameShape(a, b){ if(a.rows.length !== b.rows.length || a.rows[0].length !== b.rows[0].length) throw ERR("#VALUE!"); }
+function multiIf(pairs){
+  let mask = null;
+  for(const [rng, crit] of pairs){
+    const r = needArr(rng), f = criterion(crit), vals = r.rows.flat();
+    if(mask && mask.length !== vals.length) throw ERR("#VALUE!");
+    const mk = vals.map(f); mask = mask ? mask.map((x,i) => x && mk[i]) : mk;
+  }
+  return mask;
+}
+function lookupIdx(val, list, mode){
+  val = scalar(val); if(val instanceof XErr) throw val;
+  if(mode === 0) return list.findIndex(x => x != null && compare(x, val) === 0);
+  let last = -1; for(let i=0; i<list.length; i++){ if(list[i] == null) continue; if(compare(list[i], val) <= 0) last = i; else break; } return last;
+}
+function roundX(x, n, mode){
+  const f = Math.pow(10, n), a = Math.abs(x) * f, s = Math.sign(x);
+  const r = mode === "up" ? Math.ceil(a - 1e-9) : mode === "down" ? Math.floor(a + 1e-9) : Math.round(a + 1e-9);
+  return s * r / f;
+}
+const FN = {
+  SUM: a => nums(a).reduce((s,x)=>s+x, 0),
+  AVERAGE: a => { const n = nums(a); if(!n.length) throw ERR("#DIV/0!"); return n.reduce((s,x)=>s+x,0)/n.length; },
+  MIN: a => { const n = nums(a); return n.length ? Math.min(...n) : 0; },
+  MAX: a => { const n = nums(a); return n.length ? Math.max(...n) : 0; },
+  COUNT: a => a.flatMap(flat).filter(x => typeof x === "number").length,
+  COUNTA: a => a.flatMap(flat).filter(x => x != null && x !== "").length,
+  ABS: a => Math.abs(num(a[0])),
+  ROUND: a => roundX(num(a[0]), num(a[1] ?? 0), "n"),
+  ROUNDUP: a => roundX(num(a[0]), num(a[1] ?? 0), "up"),
+  ROUNDDOWN: a => roundX(num(a[0]), num(a[1] ?? 0), "down"),
+  AND: a => { const v = a.flatMap(flat).filter(x => x != null); if(!v.length) throw ERR("#VALUE!"); return v.every(truthy); },
+  OR: a => { const v = a.flatMap(flat).filter(x => x != null); if(!v.length) throw ERR("#VALUE!"); return v.some(truthy); },
+  NOT: a => !truthy(a[0]),
+  SUMIF: a => { const r = needArr(a[0]), s = a[2] != null ? needArr(a[2]) : r; sameShape(r, s); const f = criterion(a[1]); const sv = s.rows.flat(); return r.rows.flat().reduce((t,x,i) => t + (f(x) && typeof sv[i] === "number" ? sv[i] : 0), 0); },
+  SUMIFS: a => { if(a.length < 3 || a.length % 2 === 0) throw new Error("SUMIFS needs the sum range first, then pairs of (range, criteria)."); const s = needArr(a[0]); const pairs = []; for(let i=1;i<a.length;i+=2){ sameShape(s, needArr(a[i])); pairs.push([a[i], a[i+1]]); } const m = multiIf(pairs), sv = s.rows.flat(); return sv.reduce((t,x,i) => t + (m[i] && typeof x === "number" ? x : 0), 0); },
+  COUNTIF: a => { const f = criterion(a[1]); return needArr(a[0]).rows.flat().filter(f).length; },
+  COUNTIFS: a => { const pairs = []; for(let i=0;i<a.length;i+=2) pairs.push([a[i], a[i+1]]); return multiIf(pairs).filter(Boolean).length; },
+  AVERAGEIF: a => { const r = needArr(a[0]), s = a[2] != null ? needArr(a[2]) : r; const f = criterion(a[1]); const sv = s.rows.flat(); const v = r.rows.flat().map((x,i) => f(x) && typeof sv[i] === "number" ? sv[i] : null).filter(x => x != null); if(!v.length) throw ERR("#DIV/0!"); return v.reduce((t,x)=>t+x,0)/v.length; },
+  AVERAGEIFS: a => { const s = needArr(a[0]); const pairs = []; for(let i=1;i<a.length;i+=2) pairs.push([a[i], a[i+1]]); const m = multiIf(pairs); const v = s.rows.flat().filter((x,i) => m[i] && typeof x === "number"); if(!v.length) throw ERR("#DIV/0!"); return v.reduce((t,x)=>t+x,0)/v.length; },
+  SUMPRODUCT: a => { const arrs = a.map(needArr); arrs.forEach(x => sameShape(arrs[0], x)); const fl = arrs.map(x => x.rows.flat()); let t = 0; for(let i=0;i<fl[0].length;i++){ let p = 1; for(const f of fl){ const v = f[i]; if(v instanceof XErr) throw v; p *= typeof v === "number" ? v : 0; } t += p; } return t; },
+  CHOOSE: a => { const i = Math.floor(num(a[0])); if(i < 1 || i >= a.length) throw ERR("#VALUE!"); return a[i]; },
+  MATCH: a => { const r = needArr(a[1]); const list = r.rows.length === 1 ? r.rows[0] : r.rows.map(x => x[0]); const mode = a[2] == null ? 1 : num(a[2]); const i = lookupIdx(a[0], list, mode === 0 ? 0 : 1); if(i < 0) throw ERR("#N/A"); return i+1; },
+  INDEX: a => { const r = needArr(a[0]); let ri = a[1] == null ? 0 : Math.floor(num(a[1])), ci = a[2] == null ? 0 : Math.floor(num(a[2])); if(r.rows.length === 1 && a[2] == null){ ci = ri; ri = 1; } if(r.rows[0].length === 1 && ci === 0) ci = 1; if(ri < 0 || ci < 0 || ri > r.rows.length || ci > r.rows[0].length) throw ERR("#REF!"); if(ri === 0) return mkArr(r.rows.map(x => [x[ci-1]])); if(ci === 0) return mkArr([r.rows[ri-1]]); return r.rows[ri-1][ci-1]; },
+  VLOOKUP: a => { const t = needArr(a[1]); const c = Math.floor(num(a[2])); if(c < 1) throw ERR("#VALUE!"); if(c > t.rows[0].length) throw ERR("#REF!"); const approx = a[3] == null ? true : truthy(a[3]); const i = lookupIdx(a[0], t.rows.map(x => x[0]), approx ? 1 : 0); if(i < 0) throw ERR("#N/A"); return t.rows[i][c-1]; },
+  XLOOKUP: a => { const l = needArr(a[1]), r = needArr(a[2]); const vert = l.rows[0].length === 1; const list = vert ? l.rows.map(x => x[0]) : l.rows[0]; if((vert ? r.rows.length : r.rows[0].length) !== list.length) throw ERR("#VALUE!"); const i = lookupIdx(a[0], list, 0); if(i < 0){ if(a[3] != null) return a[3]; throw ERR("#N/A"); } return vert ? (r.rows[0].length === 1 ? r.rows[i][0] : mkArr([r.rows[i]])) : (r.rows.length === 1 ? r.rows[0][i] : mkArr(r.rows.map(x => [x[i]]))); },
+};
+const LAZY = {
+  IF: (args, ev) => { if(args.length < 2) throw new Error("IF needs at least a condition and a value_if_true."); return truthy(ev(args[0])) ? ev(args[1]) : (args[2] ? ev(args[2]) : false); },
+  IFS: (args, ev) => { for(let i=0;i<args.length;i+=2){ if(truthy(ev(args[i]))) return ev(args[i+1]); } throw ERR("#N/A"); },
+  IFERROR: (args, ev) => { try{ const v = ev(args[0]); const s = isArr(v) ? v : v; if(s instanceof XErr) return ev(args[1]); return v; }catch(e){ if(e instanceof XErr) return ev(args[1]); throw e; } }
+};
+function evaluate(src, sheet){
+  let s = src.trim(); if(s.startsWith("=")) s = s.slice(1);
+  if(!s) throw new Error("Type a formula after the = sign.");
+  const ast = parse(tokenize(s));
+  let usesRef = false;
+  const ev = node => {
+    switch(node.t){
+      case "lit": return node.v;
+      case "ref": {
+        usesRef = true;
+        if(node.v.includes(":")){
+          let [a, b] = node.v.split(":"); let [c1, r1] = splitRef(a), [c2, r2] = splitRef(b);
+          if(c1 > c2) [c1, c2] = [c2, c1]; if(r1 > r2) [r1, r2] = [r2, r1];
+          const rows = []; for(let r=r1; r<=r2; r++){ const row = []; for(let c=c1; c<=c2; c++){ const v = sheet[colStr(c)+r]; row.push(v === undefined ? null : v); } rows.push(row); }
+          return mkArr(rows);
+        }
+        const v = sheet[node.v]; return v === undefined ? null : v;
+      }
+      case "neg": return bin("*", ev(node.e), -1);
+      case "bin": return bin(node.o, ev(node.l), ev(node.r));
+      case "fn": {
+        if(LAZY[node.n]) return LAZY[node.n](node.args, ev);
+        const f = FN[node.n]; if(!f) throw ERR("#NAME?");
+        return f(node.args.map(ev));
+      }
+    }
+  };
+  let val;
+  try{ val = ev(ast); }catch(e){ if(e instanceof XErr) val = e; else throw e; }
+  return {val, usesRef, ast};
+}
+function showVal(v){
+  if(v instanceof XErr) return v.code;
+  if(isArr(v)){ const f = v.rows.flat(); return `{${f.slice(0,8).map(showVal).join(", ")}${f.length>8?", …":""}}`; }
+  if(v == null) return "0";
+  if(typeof v === "boolean") return v ? "TRUE" : "FALSE";
+  if(typeof v === "number") return Number.isInteger(v) ? fmt(v) : fmt(v, Math.min(4, Math.max(2, (String(v).split(".")[1]||"").length)));
+  return `"${v}"`;
+}
+
+/* ================= MODULE 3 ================= */
+const ROSETTA = [
+  ["New column from others", "=C2*D2, then fill down", "df['rev'] = df.units * df.price", "SELECT units*price AS rev"],
+  ["Total", "=SUM(E2:E9)", "df.rev.sum()", "SELECT SUM(rev)"],
+  ["Conditional total", '=SUMIFS(E2:E9, A2:A9, "West")', "df.loc[df.region=='West','rev'].sum()", "SUM(rev) … WHERE region='West'"],
+  ["Conditional count", '=COUNTIFS(C2:C9, ">100")', "(df.units > 100).sum()", "COUNT(*) … WHERE units > 100"],
+  ["Lookup a value", "=XLOOKUP(B2, G2:G4, H2:H4)", "df.merge(costs, on='product', how='left')", "LEFT JOIN costs USING (product)"],
+  ["Lookup (older Excel)", "=INDEX(H2:H4, MATCH(B2, G2:G4, 0))", "costs.set_index('product').loc[p, 'cost']", "(SELECT cost FROM costs WHERE …)"],
+  ["If / else", '=IF(E2>=5000, "Big", "Small")', "np.where(df.rev>=5000, 'Big', 'Small')", "CASE WHEN rev>=5000 THEN 'Big' ELSE 'Small' END"],
+  ["Several conditions", '=IF(AND(A2="West", C2>100), …)', "(df.region=='West') & (df.units>100)", "WHERE region='West' AND units>100"],
+  ["Group and summarize", "PivotTable", "df.pivot_table(index=…, values=…, aggfunc='sum')", "GROUP BY region, product"],
+  ["Weighted average", "=SUMPRODUCT(C2:C9, D2:D9) / SUM(C2:C9)", "np.average(df.price, weights=df.units)", "SUM(units*price) / SUM(units)"],
+  ["Handle errors / missing", "=IFERROR(x, 0)", "fillna(0) or try/except", "COALESCE(x, 0)"],
+  ["Constant used everywhere", "$B$1 or a named range", "PRICE = 4.5 at the top", "a parameter or one-row CTE"],
+  ["Run over many inputs", "Data Table", "[f(p) for p in prices]", "CROSS JOIN a prices table"],
+  ["Solve for an input", "Goal Seek", "scipy.optimize.brentq", ""],
+  ["Optimize with constraints", "Solver", "scipy.optimize.linprog / PuLP", ""]
+];
+$("#rosetta").innerHTML = `<thead><tr><th>Task</th><th>Excel</th><th>pandas</th><th>SQL</th></tr></thead><tbody>` +
+  ROSETTA.map(r => `<tr><td>${esc(r[0])}</td><td class="code-cell" style="color:var(--input)">${esc(r[1])}</td><td class="code-cell">${esc(r[2])}</td><td class="code-cell muted">${esc(r[3]||"—")}</td></tr>`).join("") + `</tbody>`;
+
+const REF_SHEET0 = {A1:"Price", B1:4.5, A2:"Units", B2:"Revenue", A3:120, A4:80, A5:200, A6:50, A7:150};
+const REF_OPTS = ["=A3*B1", "=A3*$B$1", "=A3*B$1", "=$A$3*$B$1"];
+$("#ref-opts").innerHTML = REF_OPTS.map(o => `<button type="button" class="btn code-cell" data-f="${esc(o)}">${esc(o)}</button>`).join("");
+$$("#ref-opts button").forEach(b => b.onclick = () => { $("#ref-input").value = b.dataset.f; renderRef(); });
+function shiftDown(f, d){ return f.replace(/(\$?)([A-Za-z]{1,3})(\$?)(\d+)(?![\d(])/g, (m, ca, c, ra, r) => ca + c.toUpperCase() + ra + (ra ? r : String(+r + d))); }
+function renderRef(){
+  const f0 = $("#ref-input").value.trim() || "=";
+  const sheet = {...REF_SHEET0}; const rows = []; let allOk = true, err = null;
+  for(let i=0; i<5; i++){
+    const f = shiftDown(f0.startsWith("=") ? f0 : "="+f0, i), cell = "B" + (3+i);
+    let v; try{ v = evaluate(f, sheet).val; }catch(e){ v = ERR("#ERR"); err = e.message; }
+    sheet[cell] = isArr(v) ? ERR("#VALUE!") : v;
+    const exp = REF_SHEET0["A"+(3+i)] * 4.5, ok = typeof v === "number" && Math.abs(v - exp) < 1e-9;
+    if(!ok) allOk = false;
+    rows.push({cell, f, v, ok, exp});
+  }
+  $("#ref-sheet").innerHTML = `<tr><th></th><th>A</th><th>B (value)</th><th>Formula Excel puts in B</th><th>Should be</th></tr>
+    <tr><th>1</th><td class="hd">Price</td><td class="in">4.50</td><td></td><td></td></tr>
+    <tr><th>2</th><td class="hd">Units</td><td class="hd">Revenue</td><td></td><td></td></tr>` +
+    rows.map((r,i) => `<tr><th>${3+i}</th><td class="in">${REF_SHEET0["A"+(3+i)]}</td><td class="${r.ok?"ok":"err"}">${esc(showVal(r.v))}</td><td>${esc(r.f)}</td><td class="muted">${fmt(r.exp,2)}</td></tr>`).join("");
+  const F = f0.replace(/\s/g,"").toUpperCase();
+  let note;
+  if(err) note = esc(err);
+  else if(allOk) note = "<b>Correct.</b> The units reference moves down a row each time; the price stays pinned to B1. <code>B$1</code> works too, because copying down only changes rows.";
+  else if(F === "=A3*B1") note = "Copied down, <code>B1</code> becomes <code>B2</code>, <code>B3</code>, <code>B4</code>… B4 multiplies by the text \"Revenue\" (#VALUE!), and B5 onwards multiply by earlier revenue results. Pin the price.";
+  else if(F.includes("$A$3")) note = "<code>$A$3</code> pins units too, so every row uses 120 units. Only the price should be pinned.";
+  else note = "Not quite. Compare the formulas column to what each row should use.";
+  $("#ref-note").innerHTML = note;
+}
+$("#ref-input").addEventListener("input", renderRef);
+
+const LAB = {
+  A1:"Region", B1:"Product", C1:"Units", D1:"Price", E1:"Revenue", G1:"Product", H1:"Unit cost",
+  G2:"Helmet", H2:27, G3:"Lock", H3:10, G4:"Bell", H4:4
+};
+[["West","Helmet",120,45],["East","Lock",200,18],["West","Lock",90,18],["South","Bell",300,9],["East","Helmet",70,45],["West","Bell",150,9],["South","Helmet",110,45],["East","Lock",160,18]]
+  .forEach((r,i) => { const n = i+2; LAB["A"+n]=r[0]; LAB["B"+n]=r[1]; LAB["C"+n]=r[2]; LAB["D"+n]=r[3]; LAB["E"+n]=r[2]*r[3]; });
+(function renderLab(){
+  const cols = ["A","B","C","D","E","F","G","H"];
+  let h = `<tr><th></th>${cols.map(c=>`<th>${c}</th>`).join("")}</tr>`;
+  for(let r=1; r<=9; r++){
+    h += `<tr><th>${r}</th>` + cols.map(c => { const v = LAB[c+r]; const cls = r===1 || (c==="G"&&r===1) ? "hd" : (c==="E" && r>1 ? "" : (v!=null && r>1 ? "in" : "")); return `<td class="${r===1?"hd":cls}" title="${c}${r}${c==="E"&&r>1?`: =C${r}*D${r}`:""}">${v==null?"":esc(typeof v==="number"?fmt(v):v)}</td>`; }).join("") + `</tr>`;
+  }
+  $("#lab-sheet").innerHTML = h;
+})();
+function runLab(){
+  const src = $("#lab-input").value; const out = $("#lab-out");
+  if(!src.trim()){ out.textContent = "Type a formula, starting with ="; return; }
+  try{
+    const {val} = evaluate(src, LAB);
+    const warn = src.trim().startsWith("=") ? "" : "  ·  Excel needs the leading = or it stores this as text.";
+    out.innerHTML = `<span class="${val instanceof XErr ? "neg" : ""}">= ${esc(showVal(val))}</span><span class="muted small">${esc(warn)}${val instanceof XErr ? "  ·  " + errHelp(val.code) : ""}</span>`;
+  }catch(e){ out.innerHTML = `<span class="neg">${esc(e.message)}</span>`; }
+}
+function errHelp(c){ return ({"#VALUE!":"A value is the wrong type, e.g. text where a number belongs, or ranges of different sizes.","#N/A":"A lookup didn't find a match. Check spelling, and for VLOOKUP pass FALSE.","#DIV/0!":"Division by zero, or an average of nothing.","#REF!":"An index points outside the range.","#NAME?":"Excel doesn't recognise that function name. Check spelling."})[c] || ""; }
+$("#lab-input").addEventListener("input", runLab);
+
+const FNS = [
+  ["SUMIFS", "SUMIFS(sum_range, criteria_range1, criteria1, …)", "Sum where all conditions hold. The SQL WHERE + SUM workhorse.", '=SUMIFS(E2:E9,A2:A9,"West",B2:B9,"Helmet")'],
+  ["COUNTIFS", "COUNTIFS(range1, criteria1, …)", "Count rows meeting conditions. Criteria like \">100\" go in quotes.", '=COUNTIFS(A2:A9,"East",C2:C9,">100")'],
+  ["AVERAGEIFS", "AVERAGEIFS(avg_range, range1, criteria1, …)", "Average where conditions hold.", '=AVERAGEIFS(D2:D9,A2:A9,"West")'],
+  ["XLOOKUP", "XLOOKUP(lookup, lookup_array, return_array, [if_not_found])", "Exact-match lookup, like a left join on one key. Excel 2021/365 and Mac 365.", '=XLOOKUP("Lock",G2:G4,H2:H4)'],
+  ["INDEX + MATCH", "INDEX(return_range, MATCH(lookup, lookup_range, 0))", "Works in every Excel version. The 0 means exact match.", '=INDEX(H2:H4,MATCH("Bell",G2:G4,0))'],
+  ["VLOOKUP", "VLOOKUP(lookup, table, col_num, FALSE)", "Older lookup. Column numbers start at 1; forget FALSE and it may return the wrong row.", '=VLOOKUP("Helmet",G2:H4,2,FALSE)'],
+  ["IF / IFS", "IF(test, if_true, if_false)", "The CASE WHEN of Excel. IFS takes test/value pairs.", '=IF(E2>=5000,"Big","Small")'],
+  ["AND / OR", "AND(test1, test2, …)", "Combine conditions inside IF.", '=IF(AND(A2="West",C2>100),"Key","")'],
+  ["SUMPRODUCT", "SUMPRODUCT(array1, array2, …)", "Multiply element-wise, then sum. Weighted averages and conditional sums in one go.", '=SUMPRODUCT((A2:A9="West")*C2:C9*D2:D9)'],
+  ["ROUND / ROUNDUP", "ROUNDUP(number, digits)", "Break-even units should round up: you can't sell 0.33 of a cup.", "=ROUNDUP(10200/3.6,0)"],
+  ["IFERROR", "IFERROR(value, value_if_error)", "Catch #N/A or #DIV/0!. Use sparingly; it can hide real mistakes.", '=IFERROR(XLOOKUP("Pump",G2:G4,H2:H4),0)'],
+  ["CHOOSE", "CHOOSE(index, v1, v2, …)", "Pick the nth value. A quick scenario switch: 1 = base, 2 = best, 3 = worst.", "=CHOOSE(2,5.5,6,5)"]
+];
+$("#fnref").innerHTML = FNS.map((f,i) => `<div class="fn"><h3>${esc(f[0])}</h3><code class="sig">${esc(f[1])}</code><p class="small muted">${esc(f[2])}</p><button type="button" class="btn code-cell" data-x="${i}">${esc(f[3])}</button></div>`).join("");
+$$("#fnref button").forEach(b => b.onclick = () => { $("#lab-input").value = FNS[+b.dataset.x][3]; runLab(); $("#lab-input").focus(); });
+
+const PRACTICE = [
+  ["Total revenue for all orders.", 25650, "=SUM(E2:E9)", "SUM over the revenue column."],
+  ["Revenue from the West region.", 8370, '=SUMIFS(E2:E9,A2:A9,"West")', "SUMIFS(sum_range, criteria_range, criteria). Text criteria go in quotes."],
+  ["How many orders had more than 100 units?", 6, '=COUNTIF(C2:C9,">100")', 'The criterion is the string ">100".'],
+  ["How many orders came from the East?", 3, '=COUNTIF(A2:A9,"East")', "COUNTIF(range, criteria)."],
+  ["Units of Helmets sold in the West.", 120, '=SUMIFS(C2:C9,A2:A9,"West",B2:B9,"Helmet")', "SUMIFS with two range/criteria pairs."],
+  ["Unit cost of a Helmet, looked up from the table in G:H.", 27, '=XLOOKUP("Helmet",G2:G4,H2:H4)', 'XLOOKUP("Helmet", where to look, what to return). VLOOKUP needs FALSE.'],
+  ["Gross margin on the order in row 2: revenue minus units × looked-up unit cost.", 2160, "=E2-C2*XLOOKUP(B2,G2:G4,H2:H4)", "Look up B2's cost, multiply by C2, subtract from E2."],
+  ["Average selling price weighted by units (total revenue ÷ total units also counts).", 21.375, "=SUMPRODUCT(C2:C9,D2:D9)/SUM(C2:C9)", "SUMPRODUCT of units and prices, divided by total units."],
+  ['Label row 2 "Big" if its revenue is at least 5,000, otherwise "Small".', "Big", '=IF(E2>=5000,"Big","Small")', "IF(test, value_if_true, value_if_false)."]
+];
+const prDone = new Set();
+$("#practice").innerHTML = PRACTICE.map((p,i) => `<div class="ex" data-p="${i}"><p><b>${i+1}.</b> ${esc(p[0])}</p><div class="fbar"><span>fx</span><input aria-label="Formula for exercise ${i+1}" spellcheck="false" autocomplete="off" placeholder="=…"></div><p class="st status"></p><div class="btn-row"><button type="button" class="btn" data-a="check">Check</button><button type="button" class="btn" data-a="hint">Hint</button><button type="button" class="btn" data-a="show">Show an answer</button></div></div>`).join("");
+$$("#practice .ex").forEach(ex => {
+  const i = +ex.dataset.p, [, exp, ans, hint] = PRACTICE[i], inp = $("input", ex), st = $(".st", ex);
+  const check = () => {
+    const src = inp.value.trim();
+    if(!src){ st.textContent = "Type a formula first."; return; }
+    try{
+      const {val, usesRef} = evaluate(src, LAB);
+      const v = scalar(val);
+      const ok = typeof exp === "number" ? typeof v === "number" && Math.abs(v - exp) < 1e-6 : String(v) === exp;
+      if(ok && !usesRef){ st.innerHTML = `<span class="neg">Right number, but typed in. Point the formula at the cells so it updates when the data changes.</span>`; return; }
+      if(ok){ st.innerHTML = `<span class="pos">Correct: ${esc(showVal(v))}.</span>${src.startsWith("=") ? "" : " (Remember the leading = in Excel.)"}`; prDone.add(i); }
+      else {
+        let tip = v instanceof XErr ? errHelp(v.code) : "";
+        if(/VLOOKUP/i.test(src) && !/,\s*(FALSE|0)\s*\)/i.test(src)) tip = "VLOOKUP without FALSE does an approximate match. Add FALSE as the 4th argument.";
+        st.innerHTML = `<span class="neg">You got ${esc(showVal(val))}.</span> ${esc(tip)}`;
+      }
+    }catch(e){ st.innerHTML = `<span class="neg">${esc(e.message)}</span>`; }
+    const n = prDone.size; $("#practice-score").textContent = `${n} of ${PRACTICE.length} solved.`;
+    if(n === PRACTICE.length) markDone("excel.practice");
+  };
+  inp.addEventListener("keydown", e => { if(e.key === "Enter") check(); });
+  $$("button", ex).forEach(b => b.onclick = () => { if(b.dataset.a === "check") check(); else if(b.dataset.a === "hint") st.textContent = "Hint: " + hint; else { st.innerHTML = `One answer: <code>${esc(ans)}</code>`; } });
+});
+
+(function pivot(){
+  const regions = ["East","South","West"], prods = ["Bell","Helmet","Lock"], tab = {};
+  for(let r=2; r<=9; r++){ const k = LAB["A"+r]+"|"+LAB["B"+r]; tab[k] = (tab[k]||0) + LAB["E"+r]; }
+  const cell = (r,p) => tab[r+"|"+p] || 0;
+  $("#pivot").innerHTML = `<thead><tr><th>Sum of Revenue</th>${prods.map(p=>`<th class="r">${p}</th>`).join("")}<th class="r">Grand total</th></tr></thead><tbody>` +
+    regions.map(r => `<tr><td>${r}</td>${prods.map(p=>`<td class="r num">${cell(r,p)?fmt(cell(r,p)):""}</td>`).join("")}<td class="r num"><b>${fmt(prods.reduce((a,p)=>a+cell(r,p),0))}</b></td></tr>`).join("") +
+    `<tr class="total"><td>Grand total</td>${prods.map(p=>`<td class="r num">${fmt(regions.reduce((a,r)=>a+cell(r,p),0))}</td>`).join("")}<td class="r num">${fmt(25650)}</td></tr></tbody>`;
+})();
+
+/* ================= MODULE 4: CASES ================= */
+const CASES = [
+  {
+    id:"c1", file:"case1-bakery", title:"Corner Bakery: drop the cupcakes?",
+    tag:"Dropping a product line · allocated costs",
+    story:`Corner Bakery sells sourdough, croissants and cupcakes. The owner's accountant spreads the $22,200 of monthly shared costs (rent, utilities, the manager) across products by revenue. On that report cupcakes lose about $2,274 a month, and the owner wants to stop making them. A part-time decorator ($1,800 a month) works only on cupcakes and would be let go. Should cupcakes go?`,
+    data:[["Sourdough","4,000 loaves","$6.00","$2.40"],["Croissant","6,000","$3.50","$1.40"],["Cupcake","3,000","$4.00","$2.60"]],
+    dataHead:["Product","Units / month","Price","Variable cost / unit"],
+    steps:[
+      ["Revenue, variable costs and contribution margin for each product.", "Revenue = units × price. Variable costs = units × variable cost. CM = revenue − variable costs. Row 17's revenue formula is filled in as an example; copy its pattern."],
+      ["Traceable fixed costs and segment margin.", "Only cupcakes have a traceable fixed cost: the decorator (=$B$12). Segment margin = CM − traceable fixed."],
+      ["Allocate common costs by revenue share, then profit after allocation.", "Revenue share = product revenue ÷ total revenue. Use $B$17:$B$19 so the total stays pinned when you copy down. Allocated = share × $B$11."],
+      ["Profit today, and profit if cupcakes are dropped.", "If cupcakes go, you keep sourdough and croissant CM, still pay all $22,200 of common costs, and save the decorator."],
+      ["Bonus: freed-up oven time lets the bakery sell 800 more croissants a month. Does that change the answer?", "Add 800 × croissant CM per unit to the 'dropped' profit."]
+    ],
+    checks:[
+      ["Cupcake contribution margin", 4200, 1],
+      ["Cupcake segment margin", 2400, 1],
+      ["Cupcake profit after allocation", -2273.68, 1],
+      ["Q1. Total monthly profit today", 7200, 1],
+      ["Q2. Profit if cupcakes are dropped", 4800, 1],
+      ["Q3. Change in profit from dropping", -2400, 1],
+      ["Q4. Profit if dropped and 800 extra croissants sell", 6480, 1]
+    ],
+    answer:`<p><b>Keep the cupcakes.</b> They bring in $4,200 of contribution and cost $1,800 in traceable fixed cost, so their segment margin is <b>+$2,400</b>. The "loss" of $2,273.68 only appears after charging them $4,673.68 of rent and manager costs that don't disappear if cupcakes do.</p><p>Drop them and profit falls from $7,200 to $4,800. Even with 800 extra croissants ($1,680 of extra CM), profit is $6,480, still $720 worse than today.</p><p class="small muted">Watch-outs: customers who come for cupcakes and also buy bread (lost cross-sales) would make dropping even worse. If the oven space could earn more than $2,400 a month another way, that opportunity cost would flip the answer.</p>`
+  },
+  {
+    id:"c2", file:"case2-make-or-buy", title:"Northwave Audio: make or buy the crossover board?",
+    tag:"Make vs. buy · avoidable and opportunity costs",
+    story:`Northwave Audio builds speakers and makes its own crossover circuit boards: 20,000 a year. The cost report says each board costs $21.00, including $6.00 of allocated fixed overhead. A supplier offers to make them for $17.50. If Northwave buys, it can let go of the board-line supervisor ($40,000 a year); the other $80,000 of allocated overhead (building, plant management) stays. The freed floor space could be rented to a neighbour for $25,000 a year.`,
+    data:[["Direct materials","$8.00 / board"],["Direct labor","$5.00 / board"],["Variable overhead","$2.00 / board"],["Allocated fixed overhead","$120,000 / year"],["Supplier price","$17.50 / board"]],
+    dataHead:["Item","Amount"],
+    steps:[
+      ["The naive view: full cost per board and the apparent savings from buying.", "Full cost = materials + labor + variable overhead + fixed overhead ÷ units. Savings = (full cost − supplier price) × units."],
+      ["Relevant cost to make: only costs that go away if you buy.", "All variable costs × 20,000, plus the avoidable supervisor salary. The other $80,000 is irrelevant."],
+      ["Relevant cost to buy.", "Supplier price × 20,000."],
+      ["Add the opportunity cost of the floor space to the 'make' side.", "If you make, you give up $25,000 of rent."],
+      ["Find the highest supplier price you'd accept, with and without the rent option.", "Indifference price = total relevant cost to make ÷ units."]
+    ],
+    checks:[
+      ["Full cost per board (cost report)", 21, .01],
+      ["Apparent annual savings from buying", 70000, 1],
+      ["Relevant cost to make (no rent option)", 340000, 1],
+      ["Relevant cost to buy", 350000, 1],
+      ["Q1. Advantage of making, no rent option", 10000, 1],
+      ["Q2. Advantage of making, with rent option", -15000, 1],
+      ["Q3. Highest price worth paying, no rent", 17, .01],
+      ["Q4. Highest price worth paying, with rent", 18.25, .01]
+    ],
+    answer:`<p>The cost report suggests buying saves $70,000. It doesn't: $80,000 of that "cost" stays either way.</p><p>Without the rent option, making costs $340,000 (= $15 × 20,000 + $40,000) versus $350,000 to buy, so <b>make</b>, by $10,000. The supplier would need to charge $17.00 or less.</p><p>With the rent option, making also gives up $25,000 of rent: $365,000 versus $350,000, so <b>buy</b>, by $15,000. Now any price up to $18.25 is worth it.</p><p class="small muted">Qualitative points a case write-up should mention: supplier quality and reliability, losing in-house know-how, and whether the supplier's price will stay at $17.50.</p>`
+  },
+  {
+    id:"c3", file:"case3-coffee-cart", title:"Bluebird Coffee Cart: break-even and scenarios",
+    tag:"CVP · scenario switch · Goal Seek",
+    story:`Bluebird runs a coffee cart on campus. Fixed costs are $7,200 a month (permit, cart lease, insurance, base wages). The owner wants a model with a Base / Best / Worst switch that shows break-even, profit and risk, and wants to know how many cups it takes to make $3,000 a month.`,
+    data:[["Price per cup","$5.50","$6.00","$5.00"],["Variable cost per cup","$1.90","$1.80","$2.10"],["Cups per month","2,600","3,000","2,200"]],
+    dataHead:["Input","Base","Best","Worst"],
+    steps:[
+      ["Build the ACTIVE column with INDEX/MATCH so it follows the scenario picked in B5.", "=INDEX(B9:D9, MATCH($B$5, $B$8:$D$8, 0)) is filled in for price; copy it down for the other two rows."],
+      ["CM per cup, CM ratio, break-even cups and break-even revenue.", "Point every formula at column E (Active), never at B, C or D directly."],
+      ["Operating profit, margin of safety and operating leverage.", "Profit = CM × cups − fixed. Margin of safety = (cups − break-even) ÷ cups. Leverage = total CM ÷ profit."],
+      ["Cups needed for the $3,000 target, rounded up.", "=ROUNDUP((fixed + target) ÷ CM, 0)"],
+      ["Switch B5 to Best and Worst and record profit. Then, with Base active, use Goal Seek to find the price where profit = 0.", "Data → What-If Analysis → Goal Seek. Set B20 to 0 by changing B9."]
+    ],
+    checks:[
+      ["Base: CM per cup", 3.6, .005],
+      ["Base: CM ratio (%)", 0.6545, .0006, "pct"],
+      ["Base: break-even cups", 2000, .5],
+      ["Base: break-even revenue", 11000, 1],
+      ["Base: operating profit", 2160, 1],
+      ["Base: margin of safety (%)", 0.2308, .0006, "pct"],
+      ["Base: operating leverage", 4.33, .006],
+      ["Cups for $3,000 target profit", 2834, .5],
+      ["Best case: operating profit", 5400, 1],
+      ["Worst case: operating profit", -820, 1],
+      ["Goal Seek: break-even price (Base cups)", 4.67, .006]
+    ],
+    answer:`<p>Base: each cup contributes $3.60 (65.5% of price). Break-even is 2,000 cups ($11,000 of sales), so 2,600 cups earn <b>$2,160</b>, with a 23.1% margin of safety. Operating leverage of 4.33 means a 10% rise in cups lifts profit about 43%.</p><p>Best case earns $5,400; worst case loses $820 (break-even rises to about 2,483 cups because CM falls to $2.90). Hitting $3,000 a month takes 2,834 cups (2,833.3 rounded up). At Base volume, any price below about $4.67 loses money.</p><p class="small muted">If the owner can't push volume, the sensitivity table shows price is the stronger lever: each $0.50 is worth $1,300 a month at 2,600 cups.</p>`
+  }
+];
+function parseUser(s){
+  s = String(s).trim(); if(!s) return null;
+  let neg = /^\(.*\)$/.test(s) || /^-|^−/.test(s); const isPct = s.includes("%");
+  s = s.replace(/[()$,%\s−-]/g, ""); const n = parseFloat(s); if(isNaN(n)) return NaN;
+  return {n: neg ? -n : n, isPct};
+}
+$("#cases-root").innerHTML = CASES.map((c, ci) => `
+  <section class="sec case" data-sec="cases.${c.id}">
+    <div class="sec-h"><div class="t"><span class="n">4.${ci+1}</span><h2>${esc(c.title)}</h2></div><button class="done-btn" type="button" data-done="cases.${c.id}">Mark done</button></div>
+    <p class="label">${esc(c.tag)}</p>
+    <p class="prose">${esc(c.story)}</p>
+    <div class="tbl-wrap"><table><thead><tr>${c.dataHead.map((h,i)=>`<th class="${i?"r":""}">${esc(h)}</th>`).join("")}</tr></thead><tbody>${c.data.map(r=>`<tr>${r.map((x,i)=>`<td class="${i?"r num":""}">${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+    <div class="dl-row">
+      <button type="button" class="btn primary" data-dl="${c.file}-starter.xlsx">Download starter workbook</button>
+      <button type="button" class="btn" data-dl="${c.file}-solution.xlsx">Download solution</button>
+      <span class="status" data-dl-msg></span>
+    </div>
+    <details><summary>Step-by-step guide</summary><div><ol class="prose small" style="max-width:none">${c.steps.map(s=>`<li><b>${esc(s[0])}</b><br><span class="muted">${esc(s[1])}</span></li>`).join("")}</ol></div></details>
+    <div class="panel" style="display:flex;flex-direction:column;gap:12px">
+      <h3>Check your numbers</h3>
+      <p class="small muted">Type what your model shows. Commas, $ signs and parentheses for negatives are fine. Percentages can be typed as 65.45% or 0.6545.</p>
+      <div class="checks">${c.checks.map((k,i)=>`<label for="chk-${c.id}-${i}">${esc(k[0])}</label><input class="cell" id="chk-${c.id}-${i}" inputmode="decimal" autocomplete="off"><span class="mark" id="mk-${c.id}-${i}" aria-live="polite"></span>`).join("")}</div>
+      <div class="btn-row"><button type="button" class="btn primary" data-check="${ci}">Check answers</button><span class="status" id="cs-${c.id}"></span></div>
+    </div>
+    <details><summary>Worked answer</summary><div class="prose">${c.answer}</div></details>
+  </section>`).join("");
+$$("[data-check]").forEach(b => b.onclick = () => {
+  const c = CASES[+b.dataset.check]; let ok = 0, tried = 0;
+  c.checks.forEach((k, i) => {
+    const raw = $(`#chk-${c.id}-${i}`).value, mk = $(`#mk-${c.id}-${i}`); const u = parseUser(raw);
+    if(u == null){ mk.textContent = ""; return; }
+    tried++;
+    if(Number.isNaN(u)){ mk.textContent = "?"; mk.className = "mark neg"; return; }
+    let n = u.n; if(k[3] === "pct" && (u.isPct || Math.abs(n) > 1.5)) n = n/100;
+    const good = Math.abs(n - k[1]) <= k[2];
+    mk.textContent = good ? "✓" : "✗"; mk.className = "mark " + (good ? "pos" : "neg"); if(good) ok++;
+  });
+  $(`#cs-${c.id}`).textContent = tried ? `${ok} of ${c.checks.length} correct.` + (ok === c.checks.length ? " Nicely done." : " Open the guide for the ones marked ✗.") : "Enter at least one number.";
+  if(ok === c.checks.length) markDone("cases."+c.id);
+});
+
+/* downloads */
+let dl = null;
+function b64bytes(b){ const s = atob(b), u = new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i] = s.charCodeAt(i); return u; }
+function dlMsg(btn, text){ const m = btn.closest(".dl-row").querySelector("[data-dl-msg]"); m.textContent = text; }
+const inClaude = !!(window.claude && typeof window.claude.use === "function");
+$$("[data-dl]").forEach(btn => btn.onclick = async () => {
+  const name = btn.dataset.dl;
+  if(!inClaude){
+    const a = document.createElement("a"); a.href = (location.pathname.endsWith("/") ? "" : location.pathname.split("/").pop() + "/") + "files/" + name; a.download = name; document.body.append(a); a.click(); a.remove();
+    dlMsg(btn, `Downloading ${name}.`); return;
+  }
+  if(!dl || !XLSX_FILES[name]){ dlMsg(btn, "Downloads aren't available in this view."); return; }
+  try{ await dl.save({filename:name, data:b64bytes(XLSX_FILES[name])}); dlMsg(btn, `Saved ${name}.`); }
+  catch(e){ const c = e && e.code; dlMsg(btn, c === "declined" ? "Download cancelled." : c === "rate_limited" ? "Another download prompt is already open." : "Downloads aren't available in this view."); }
+});
+if(inClaude){
+  (async () => { try{ dl = await window.claude.use("downloads"); }catch(e){ dl = null; }
+    if(!dl) $("#dl-status").textContent = "Downloads aren't available in this view.";
+  })();
+}
+
+/* ================= GLOSSARY ================= */
+const GLOSS = [
+  ["Revenue", "Money earned from selling goods or services in a period.", "Ridgeline sold $1.2M of bikes and repairs."],
+  ["Cost of goods sold (COGS)", "The cost of the products actually sold in the period.", "Bikes bought for $720k and sold this year."],
+  ["Gross margin", "Revenue minus COGS, often shown as a % of revenue.", "$480k, or 40%."],
+  ["Operating income", "Profit from operations before interest and taxes (EBIT).", "Gross margin $480k − opex $340k = $140k."],
+  ["Variable cost", "A cost whose total moves in proportion to volume; constant per unit.", "Ingredients: $2.50 per meal."],
+  ["Fixed cost", "A cost whose total stays the same over a relevant range of volume; per-unit amount falls as volume rises.", "Kitchen lease: $6,000 a month."],
+  ["Mixed (semi-variable) cost", "Part fixed, part variable.", "A phone plan with a base fee plus per-minute charges."],
+  ["Relevant range", "The volume range over which cost behavior assumptions hold.", "Rent is fixed until you need a second kitchen."],
+  ["Contribution margin", "Price minus variable cost per unit (or in total: revenue minus variable costs). What's left to cover fixed costs and profit.", "$18 shirt − $7 cost = $11."],
+  ["Contribution margin ratio", "Contribution margin ÷ price: the share of each sales dollar that's contribution.", "$11 ÷ $18 = 61%."],
+  ["Break-even point", "The volume where total contribution equals fixed costs, so profit is zero.", "$4,400 ÷ $11 = 400 shirts."],
+  ["Margin of safety", "How far sales can fall before you hit break-even, as units or a % of sales.", "(600 − 400) ÷ 600 = 33%."],
+  ["Operating leverage", "Total CM ÷ operating profit: how sensitive profit is to a change in sales.", "Leverage of 3 means a 10% sales rise lifts profit 30%."],
+  ["Relevant cost", "A future cost that differs between the options being compared. The only kind that should drive a decision.", "The supervisor salary that goes away if you outsource."],
+  ["Sunk cost", "A cost already incurred that no decision can change. Never relevant.", "Last year's market research."],
+  ["Opportunity cost", "The benefit given up by choosing one option over the next best one.", "$25,000 of rent forgone by using floor space yourself."],
+  ["Avoidable cost", "A cost that disappears if an option is chosen. Can be fixed or variable.", "The cupcake decorator's wages."],
+  ["Common (allocated) cost", "A shared cost spread across products or departments by some formula. Usually unavoidable at the segment level.", "Store rent allocated by sales share."],
+  ["Traceable fixed cost", "A fixed cost that exists only because of one segment.", "Camping department's dedicated staff."],
+  ["Segment margin", "Contribution margin minus traceable fixed costs: a segment's true contribution to shared costs.", "Camping: $40k CM − $30k traceable = $10k."],
+  ["Overhead", "Costs of making products that can't be traced directly to a unit: setups, supervision, factory rent, machine maintenance.", "Precision Parts' $110k."],
+  ["Cost driver", "The activity that causes a cost to be incurred, used to assign it.", "Number of setups drives setup cost."],
+  ["Cost pool", "A group of costs caused by the same activity, assigned using one driver.", "All machine setup costs: $50k."],
+  ["Activity-based costing (ABC)", "Assigning overhead to products through the activities they consume, instead of one volume-based rate.", "Custom brackets carry $69.70 of overhead, not $10."],
+  ["Full (absorption) cost", "Per-unit cost including a share of fixed overhead. Useful for pricing and reporting; dangerous for short-run decisions.", "$21 per board, including $6 of allocated overhead."],
+  ["Incremental (differential) analysis", "Comparing only the revenues and costs that change between options.", "Special order: extra revenue − extra variable cost − lost regular CM."],
+  ["Special order", "A one-off order, usually at a discount, outside normal sales.", "1,500 units at $36 with idle capacity."],
+  ["Constrained resource (bottleneck)", "A limited input; rank products by contribution per unit of it.", "Machine hours: B earns $20/hour versus A's $10."],
+  ["Make-or-buy (outsourcing)", "Choosing whether to produce internally or purchase from a supplier, using relevant costs.", "Northwave's crossover boards."]
+];
+function renderGloss(){
+  const q = $("#gloss-q").value.trim().toLowerCase();
+  $("#gloss").innerHTML = GLOSS.filter(g => !q || (g[0]+" "+g[1]).toLowerCase().includes(q)).map(g => `<dt>${esc(g[0])}</dt><dd>${esc(g[1])}<span class="ex">e.g. ${esc(g[2])}</span></dd>`).join("") || `<dd>No terms match “${esc(q)}”.</dd>`;
+}
+$("#gloss-q").addEventListener("input", renderGloss);
+
+/* ================= SHORTCUTS ================= */
+const SHORT = [
+  ["Editing", "Edit the active cell", "F2", "⌃ U"],
+  ["Editing", "Cycle $ in a reference ($B$1 → B$1 → $B1 → B1)", "F4", "⌘ T"],
+  ["Editing", "Fill down from the cell above", "Ctrl D", "⌘ D"],
+  ["Editing", "Fill right", "Ctrl R", "⌘ R"],
+  ["Editing", "Enter the same formula in every selected cell", "Ctrl Enter", "⌃ Return"],
+  ["Editing", "New line inside a cell", "Alt Enter", "⌥ Return"],
+  ["Editing", "AutoSum", "Alt =", "⌘ ⇧ T"],
+  ["Editing", "Undo / Redo", "Ctrl Z / Ctrl Y", "⌘ Z / ⌘ Y"],
+  ["Editing", "Paste Special (values only, etc.)", "Ctrl Alt V", "⌃ ⌘ V"],
+  ["Navigating", "Jump to the edge of the data", "Ctrl Arrow", "⌘ Arrow"],
+  ["Navigating", "Select to the edge of the data", "Ctrl Shift Arrow", "⌘ ⇧ Arrow"],
+  ["Navigating", "Go to a cell or named range", "F5 or Ctrl G", "⌃ G"],
+  ["Navigating", "Next / previous sheet", "Ctrl PgDn / Ctrl PgUp", "⌥ → / ⌥ ←"],
+  ["Navigating", "Select whole column / row", "Ctrl Space / Shift Space", "⌃ Space / ⇧ Space"],
+  ["Structure", "Insert rows or cells", "Ctrl Shift +", "⌃ I"],
+  ["Structure", "Delete rows or cells", "Ctrl −", "⌘ −"],
+  ["Structure", "Format cells dialog (number formats, colours)", "Ctrl 1", "⌘ 1"],
+  ["Structure", "Turn a range into a Table", "Ctrl T", "⌃ T"],
+  ["Structure", "Toggle filters", "Ctrl Shift L", "⌘ ⇧ F"],
+  ["Auditing", "Show all formulas instead of values", "Ctrl `", "⌃ `"],
+  ["Auditing", "Recalculate now", "F9", "⌘ ="],
+  ["Auditing", "Trace precedents (arrows to inputs)", "Formulas tab → Trace Precedents", "Formulas tab → Trace Precedents"],
+  ["File", "Save", "Ctrl S", "⌘ S"]
+];
+$("#shortcuts").innerHTML = `<thead><tr><th>Area</th><th>Action</th><th class="k-win">Windows</th><th class="k-mac">Mac</th></tr></thead><tbody>` +
+  SHORT.map(s => `<tr><td class="muted small">${s[0]}</td><td>${esc(s[1])}</td><td class="k-win">${s[2].includes("→ T") || s[2].includes("tab") ? esc(s[2]) : `<kbd>${esc(s[2])}</kbd>`}</td><td class="k-mac">${s[3].includes("tab") ? esc(s[3]) : `<kbd>${esc(s[3])}</kbd>`}</td></tr>`).join("") + `</tbody>`;
+/* the k-win / k-mac display rule uses inline; table cells need table-cell */
+const st = document.createElement("style"); st.textContent = "body.mac td.k-mac,body.mac th.k-mac,body.win td.k-win,body.win th.k-win{display:table-cell}"; document.head.append(st);
+
+/* ---------------- boot ---------------- */
+renderIS(); renderBS(); initSort(); renderDrop(); renderRC(); renderABC(); renderRef(); runLab(); renderGloss(); renderProgress(); route();
+})();
+</script>
