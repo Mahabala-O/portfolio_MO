@@ -1,4 +1,4 @@
-"""Add the top bar (Name / Projects / course / tool) and set the tab title on every
+"""Add the top bar (Name / Learning tools / course / tool) and set the tab title on every
 course tool page listed under "courses" in lib/data/projects.json.
 
     python3 scripts/tools/add-bars.py
@@ -32,7 +32,7 @@ BAR_CSS = """<style>
 
 def bar(course, item):
     sep = "<i>/</i>"
-    crumbs = [f'<a href="/">{E(SITE_NAME)}</a>', sep, '<a href="/projects#course-tools">Projects</a>', sep,
+    crumbs = [f'<a href="/">{E(SITE_NAME)}</a>', sep, '<a href="/projects/learning">Learning tools</a>', sep,
               f'<span>{E(course["code"])}</span>', sep, f'<b>{E(item["name"])}</b>']
     return f'{BAR_START}\n{BAR_CSS}\n<nav id="site-bar" aria-label="Site">{" ".join(crumbs)}</nav>\n{BAR_END}'
 
@@ -55,4 +55,5 @@ def add_bar(course, item):
 
 for c in cfg["courses"]:
     for it in c["items"]:
-        add_bar(c, it)
+        if "slug" in it:
+            add_bar(c, it)

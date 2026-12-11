@@ -8,7 +8,8 @@ import { LinkItem } from './link-list'
 // newest first. Each entry comes from the file's frontmatter: title, date,
 // highlight (or description), and tools. Set `draft: true` to hide one.
 // `kind` in frontmatter ("analysis" by default, or "tool") lets a page list
-// one kind only: <ProjectList kind="tool" />. `extra` adds entries that have
+// one kind only: <ProjectList kind="tool" />. Pages with `kind: folder`
+// (Learning tools) are never listed here; they're linked from `extra`. `extra` adds entries that have
 // no write-up page (see lib/data/projects.json).
 function collectProjects(pageMap, result = []) {
   for (const item of pageMap) {
@@ -27,6 +28,7 @@ function collectProjects(pageMap, result = []) {
 export default function ProjectList({ kind, extra = [] }) {
   const { opts } = useBlogContext()
   const projects = collectProjects(opts.pageMap)
+    .filter(p => p.frontMatter.kind !== 'folder')
     .filter(p => !kind || (p.frontMatter.kind || 'analysis') === kind)
     .sort((a, b) => new Date(b.frontMatter.date) - new Date(a.frontMatter.date))
 

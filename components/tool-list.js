@@ -1,8 +1,9 @@
 import data from '../lib/data/projects.json'
 import LinkList from './link-list'
 
-// Course tools from lib/data/projects.json, grouped by course. Each tool is a
-// standalone page in public/tools/<slug>/, served at /tools/<slug>.
+// The Learning tools page: `courses` in lib/data/projects.json, grouped by
+// course. A tool with a slug is a standalone page in public/tools/<slug>/,
+// served at /tools/<slug>; one with an href links there instead.
 export default function ToolList() {
   return (
     <div className="tool-groups">
@@ -13,7 +14,7 @@ export default function ToolList() {
             <span className="tool-group-topic">{course.topic}</span>
           </h3>
           <LinkList
-            items={course.items.map(item => ({ ...item, href: `/tools/${item.slug}` }))}
+            items={course.items.map(item => ({ ...item, href: item.href || `/tools/${item.slug}` }))}
           />
         </section>
       ))}
