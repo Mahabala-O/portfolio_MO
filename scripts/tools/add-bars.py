@@ -41,7 +41,7 @@ def add_bar(course, item):
     path = os.path.join(ROOT, "public", "tools", item["slug"], "index.html")
     page = open(path, encoding="utf-8").read()
     for start, end in OLD_BARS:
-        page = re.sub(re.escape(start) + r".*?" + re.escape(end) + r"\n?", "", page, flags=re.S)
+        page = re.sub(r"\n?" + re.escape(start) + r".*?" + re.escape(end) + r"\n?", "", page, flags=re.S)
     title = f'{item["name"]} · {course["code"]} – {SITE_NAME}'
     page, n = re.subn(r"<title>.*?</title>", lambda m: f"<title>{E(title)}</title>", page, count=1, flags=re.S)
     if not n:

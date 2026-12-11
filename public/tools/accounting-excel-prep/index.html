@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Accounting &amp; Excel Prep · 203B – Mikhail Orlov</title>
+<meta name="description" content="Managerial accounting and Excel prep for 203B: statements, cost behavior and break-even, Excel for Python and SQL users, and practice cases with workbooks.">
+<meta name="theme-color" content="#f3f5f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e131b" media="(prefers-color-scheme: dark)">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -35,19 +38,27 @@ h1{font-size:clamp(1.9rem,4vw,2.6rem);font-weight:800;font-stretch:88%;letter-sp
 h2{font-size:1.45rem;font-weight:750;font-stretch:92%}
 h3{font-size:1.08rem;font-weight:700}
 p{margin:0}
+p,li,dd{text-wrap:pretty}
 a{color:var(--input)}
 code,kbd,.mono{font-family:var(--f-mono);font-size:.88em}
 .num{font-variant-numeric:tabular-nums}
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--input);outline-offset:2px}
-@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+::selection{background:color-mix(in srgb,var(--input) 28%,transparent)}
+html{scrollbar-color:var(--line) var(--paper)}
+input{caret-color:var(--input)}
+.view h1:focus{outline:none}
+.skip{position:absolute;left:12px;top:-60px;z-index:10;background:var(--ink);color:var(--paper);padding:10px 14px;border-radius:var(--r);font-weight:600;text-decoration:none}
+.skip:focus{top:12px}
+/* keep colour feedback, drop movement */
+@media (prefers-reduced-motion: reduce){.bar i{transition:none}.chip.shake{animation:none}}
 
 /* shell */
 .shell{display:grid;grid-template-columns:268px minmax(0,1fr);min-height:100vh}
 .side{position:sticky;top:env(safe-area-inset-top,0px);height:100vh;overflow:auto;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:20px;padding-block:22px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:18px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
 .brand-cell{font-family:var(--f-mono);font-size:.72rem;border:1.5px solid var(--input);color:var(--input);background:var(--input-bg);padding:2px 6px;border-radius:3px;font-weight:600}
-.brand b{font-family:var(--f-display);font-size:1.25rem;font-weight:800;font-stretch:85%}
+.brand b{font-family:var(--f-display);font-size:1.12rem;font-weight:800;font-stretch:85%;line-height:1.15}
 .nav{display:flex;flex-direction:column;gap:2px}
 .nav a{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;padding:7px 8px;border-radius:var(--r);text-decoration:none;color:var(--ink);font-weight:500}
 .nav a:hover{background:var(--sunk)}
@@ -58,9 +69,10 @@ button{font:inherit;color:inherit}
 .nav hr{border:0;border-top:1px solid var(--line);margin:8px 0}
 .side-block{display:flex;flex-direction:column;gap:8px}
 .side-row{display:flex;flex-direction:column;gap:18px}
-.label{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--sunk)}
-.seg button{border:0;background:transparent;padding:5px 12px;cursor:pointer;font-size:.86rem;font-weight:500;color:var(--muted)}
+.label{font-size:.78rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.label .mono{font-size:1em;letter-spacing:0;margin-left:4px}
+.seg{display:inline-flex;align-self:flex-start;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--sunk)}
+.seg button{border:0;background:transparent;padding:5px 12px;min-height:34px;cursor:pointer;font-size:.86rem;font-weight:500;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
 .bar{height:6px;background:var(--sunk);border-radius:3px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--input);width:0;transition:width .3s}
@@ -69,8 +81,10 @@ main{min-width:0;padding-block:26px 90px;padding-left:max(16px,env(safe-area-ins
 @media (max-width:900px){
   .shell{grid-template-columns:1fr}
   .side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding-right:max(16px,env(safe-area-inset-right,0px));padding-left:max(16px,env(safe-area-inset-left,0px));gap:14px}
-  .nav{flex-direction:row;flex-wrap:wrap;gap:4px}
-  .nav a{grid-template-columns:auto auto;padding:5px 9px;border:1px solid var(--line);font-size:.9rem}
+  .nav{flex-direction:row;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:2px 16px}
+  .nav::-webkit-scrollbar{display:none}
+  .nav a{flex:none;grid-template-columns:auto auto;gap:7px;padding:6px 11px 6px 7px;border:1px solid var(--line);font-size:.9rem;white-space:nowrap}
+  .nav .col{padding:1px 5px}
   .nav .pct,.nav hr{display:none}
   .side-row{flex-direction:row;flex-wrap:wrap;gap:16px;align-items:end}
 }
@@ -79,9 +93,9 @@ main{min-width:0;padding-block:26px 90px;padding-left:max(16px,env(safe-area-ins
 .fx{display:flex;align-items:stretch;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);font-family:var(--f-mono);font-size:.9rem;overflow:hidden}
 .fx .nm{padding:7px 10px;border-right:1px solid var(--line);color:var(--muted);min-width:56px;text-align:center}
 .fx .ic{padding:7px 10px;border-right:1px solid var(--line);color:var(--muted);font-style:italic;font-weight:600}
-.fx .ex{padding:7px 12px;overflow-x:auto;white-space:nowrap;min-width:0}
+.fx .ex{padding:7px 12px;overflow-x:auto;white-space:nowrap;min-width:0;flex:1;display:block;border:0;border-radius:0;background:none;scrollbar-width:thin}
 .view-head{display:flex;flex-direction:column;gap:14px}
-.lede{font-size:1.06rem;color:var(--muted);max-width:66ch}
+.lede{font-size:1.06rem;color:var(--muted);max-width:56ch}
 .view{display:none}
 .view.on{display:flex}
 
@@ -90,15 +104,18 @@ main{min-width:0;padding-block:26px 90px;padding-left:max(16px,env(safe-area-ins
 .sec-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;border-top:2px solid var(--ink);padding-top:12px}
 .sec-h .t{display:flex;gap:12px;align-items:baseline}
 .sec-h .n{font-family:var(--f-mono);font-size:.8rem;color:var(--muted)}
-.done-btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 12px 4px 10px;font-size:.82rem;cursor:pointer;display:inline-flex;gap:6px;align-items:center;color:var(--muted)}
+.done-btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 12px 4px 10px;min-height:34px;font-size:.82rem;cursor:pointer;display:inline-flex;gap:6px;align-items:center;color:var(--muted)}
 .done-btn::before{content:"";width:12px;height:12px;border:1.5px solid currentColor;border-radius:3px}
 .done-btn[aria-pressed="true"]{color:var(--pos);border-color:var(--pos);background:var(--pos-bg)}
 .done-btn[aria-pressed="true"]::before{background:currentColor;box-shadow:inset 0 0 0 2px var(--pos-bg)}
-.prose{display:flex;flex-direction:column;gap:12px;max-width:68ch}
+.prose{display:flex;flex-direction:column;gap:12px;max-width:60ch}
 .prose ul,.prose ol{margin:0;padding-left:1.25em;display:flex;flex-direction:column;gap:6px}
-.callout{border-left:3px solid var(--input);background:var(--input-bg);padding:10px 14px;border-radius:0 var(--r) var(--r) 0;max-width:72ch}
-.callout.warn{border-color:var(--cost);background:color-mix(in srgb,var(--cost) 12%,var(--surface))}
+.callout{border:1px solid color-mix(in srgb,var(--input) 30%,var(--line));background:var(--input-bg);padding:11px 15px;border-radius:var(--r);max-width:60ch}
+.callout.warn{border-color:color-mix(in srgb,var(--cost) 40%,var(--line));background:color-mix(in srgb,var(--cost) 12%,var(--surface))}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+/* inside a panel, tables and KPI strips sit flat instead of stacking another card */
+.panel .tbl-wrap{border:0;border-radius:0;background:transparent}
+.panel .kpis{border:0;border-block:1px solid var(--line);border-radius:0;background:transparent}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
 .grid2>*{min-width:0}
 .muted{color:var(--muted)}
@@ -132,9 +149,12 @@ tr.sub td{color:var(--muted)}
 .ctl output{font-family:var(--f-mono);font-size:.88rem;color:var(--input);font-weight:600}
 .ctl input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--input)}
 .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px 22px}
-.btn{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:7px 14px;cursor:pointer;font-weight:500;font-size:.9rem}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:7px 14px;min-height:36px;cursor:pointer;font-weight:500;font-size:.9rem}
 .btn:hover{border-color:var(--muted)}
 .btn.primary{background:var(--input);border-color:var(--input);color:var(--surface)}
+.btn.primary:hover{background:color-mix(in srgb,var(--input) 86%,var(--ink));border-color:transparent}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:disabled:hover{border-color:var(--line)}
 .btn-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 input.cell{font-family:var(--f-mono);font-size:.9rem;border:1px solid var(--line);background:var(--input-bg);color:var(--input);border-radius:4px;padding:6px 8px;width:100%;min-width:0}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
@@ -152,20 +172,27 @@ details>div{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
 
 /* home */
 .hero{display:flex;flex-direction:column;gap:16px}
-.mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+.mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:620px){.mods{grid-template-columns:1fr}}
 .mod{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:10px;text-decoration:none;color:var(--ink)}
 .mod:hover{border-color:var(--input)}
-.mod .top{display:flex;justify-content:space-between;align-items:center}
-.mod .col{font-family:var(--f-mono);font-size:.75rem;border:1px solid var(--line);border-radius:3px;padding:1px 6px;color:var(--muted)}
+.mod .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.mod h2{font-size:1.1rem;font-weight:700;font-stretch:100%;display:flex;gap:10px;align-items:baseline}
+.mod .col{font-family:var(--f-mono);font-size:.75rem;font-weight:500;border:1px solid var(--line);border-radius:3px;padding:1px 6px;color:var(--muted);flex:none;position:relative;top:-1px}
+.mod:hover .col{border-color:var(--input);color:var(--input)}
+.mod .pill:empty{display:none}
 .mod p{color:var(--muted);font-size:.92rem}
 .mod .meta{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);font-family:var(--f-mono)}
 
 /* statements */
-.is-row{cursor:pointer;transition:opacity .2s}
-.is-row.later{opacity:.35}
+.is-row{cursor:pointer}
+.is-row:hover td{background:var(--sunk)}
+.is-row.later td{color:var(--muted);font-weight:400}
 .is-row.cur td{background:var(--input-bg)}
+.row-btn{border:0;background:none;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.is-row.cur .row-btn{color:var(--input);font-weight:600}
 .is-row .ind{padding-left:28px}
-.explain{min-height:120px}
+.explain{min-height:120px;align-self:start;position:sticky;top:16px;display:flex;flex-direction:column;gap:14px}
 .bs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:560px){.bs{grid-template-columns:1fr}}
 .delta{font-family:var(--f-mono);font-size:.78rem;margin-left:6px}
@@ -174,7 +201,7 @@ details>div{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
 
 /* sorter */
 .pool{display:flex;flex-wrap:wrap;gap:8px;min-height:44px;padding:10px;border:1px dashed var(--line);border-radius:var(--r);background:var(--surface)}
-.chip{border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:5px 10px;cursor:grab;font-size:.9rem;user-select:none}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:5px 10px;min-height:34px;cursor:grab;font-size:.9rem;user-select:none}
 .chip[aria-pressed="true"]{border-color:var(--input);background:var(--input-bg);color:var(--input)}
 .chip.placed{cursor:default;background:var(--pos-bg);border-color:transparent;color:var(--pos)}
 .chip.shake{animation:shake .35s;border-color:var(--neg);color:var(--neg)}
@@ -190,7 +217,9 @@ details>div{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
 .q:last-child{border-bottom:0}
 .q .opts{display:flex;flex-direction:column;gap:6px}
 .q .opt{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:8px 12px;cursor:pointer}
-.q .opt:hover{border-color:var(--muted)}
+.q .opt:hover:not(:disabled){border-color:var(--muted)}
+.q .opt:disabled{cursor:default}
+.q .opt:disabled:not(.right):not(.wrong){color:var(--muted)}
 .q .opt.right{border-color:var(--pos);background:var(--pos-bg);color:var(--pos)}
 .q .opt.wrong{border-color:var(--neg);background:var(--neg-bg);color:var(--neg)}
 .q .why{font-size:.92rem;color:var(--muted)}
@@ -200,6 +229,7 @@ details>div{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
 .fbar span{padding:8px 10px;font-family:var(--f-mono);font-style:italic;color:var(--muted);border-right:1px solid var(--line)}
 .fbar input{flex:1;min-width:0;border:0;background:transparent;font-family:var(--f-mono);font-size:.95rem;padding:8px 10px;color:var(--ink)}
 .fbar input:focus{outline:none}
+.fbar:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,var(--input) 30%,transparent)}
 .fres{font-family:var(--f-mono);padding:8px 12px;border-radius:var(--r);background:var(--sunk);min-height:40px}
 .ex-list{display:flex;flex-direction:column;gap:10px;counter-reset:ex}
 .ex{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
@@ -221,6 +251,8 @@ details>div{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
 kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 6px;background:var(--surface);white-space:nowrap}
 .k-mac,.k-win{display:none}
 body.mac .k-mac,body.win .k-win{display:inline}
+body.mac td.k-mac,body.mac th.k-mac,body.win td.k-win,body.win th.k-win{display:table-cell}
+@media (pointer:coarse){.btn,.done-btn,.seg button,.chip,.q .opt,.nav a,input.cell,input.search{min-height:44px}}
 .gloss dt{font-weight:600;font-family:var(--f-display);font-size:1.02rem}
 .gloss dd{margin:0 0 14px;color:var(--muted);max-width:68ch}
 .gloss dd .ex{display:block;margin-top:4px;padding:0;border:0;background:none;color:var(--ink);font-size:.92rem}
@@ -244,13 +276,10 @@ input.search{border:1px solid var(--line);background:var(--surface);color:var(--
 <nav id="site-bar" aria-label="Site"><a href="/">Mikhail Orlov</a> <i>/</i> <a href="/projects/learning">Learning tools</a> <i>/</i> <span>203B</span> <i>/</i> <b>Accounting &amp; Excel Prep</b></nav>
 <!-- site-bar:end -->
 
-
-
-
-
 <div class="shell">
+<a class="skip" href="#home" id="skip">Skip to content</a>
   <aside class="side">
-    <a class="brand" href="#home"><span class="brand-cell">B203</span><b>203B Prep</b></a>
+    <a class="brand" href="#home"><span class="brand-cell">203B</span><b>Accounting &amp; Excel Prep</b></a>
     <nav class="nav" aria-label="Modules">
       <a href="#home"><span class="col">A</span>Start here<span class="pct"></span></a>
       <a href="#statements"><span class="col">B</span>Statements<span class="pct" data-pct="statements"></span></a>
@@ -270,13 +299,13 @@ input.search{border:1px solid var(--line);background:var(--surface);color:var(--
         </div>
       </div>
       <div class="side-block" style="flex:1;min-width:160px">
-        <span class="label">Overall progress <span id="overall-txt" class="mono"></span></span>
-        <div class="bar"><i id="overall-bar"></i></div>
+        <span class="label" id="overall-label">Overall progress <span id="overall-txt" class="mono"></span></span>
+        <div class="bar" role="progressbar" aria-labelledby="overall-label" aria-valuemin="0" aria-valuemax="100" id="overall-pb"><i id="overall-bar"></i></div>
       </div>
     </div>
   </aside>
 
-  <main>
+  <main id="main">
   <!-- ============ HOME ============ -->
   <div class="wrap view" id="v-home">
     <div class="hero">
@@ -286,21 +315,21 @@ input.search{border:1px solid var(--line);background:var(--surface);color:var(--
     </div>
 
     <div class="mods">
-      <a class="mod" href="#statements"><div class="top"><span class="col">Module 1</span><span class="pill" data-pill="statements"></span></div><h3>Reading financial statements</h3><p>Income statement line by line, the balance sheet equation, and a sorting quiz.</p><div class="bar"><i data-bar="statements"></i></div><div class="meta"><span>≈ 1 hour</span><span data-count="statements"></span></div></a>
-      <a class="mod" href="#costs"><div class="top"><span class="col">Module 2</span><span class="pill" data-pill="costs"></span></div><h3>Cost behavior and decisions</h3><p>Fixed vs. variable, contribution margin, break-even, relevant costs, and activity-based costing.</p><div class="bar"><i data-bar="costs"></i></div><div class="meta"><span>≈ 2 hours</span><span data-count="costs"></span></div></a>
-      <a class="mod" href="#excel"><div class="top"><span class="col">Module 3</span><span class="pill" data-pill="excel"></span></div><h3>Excel for Python and SQL users</h3><p>References, the functions you'll actually use, a live formula lab, PivotTables, Goal Seek and model habits.</p><div class="bar"><i data-bar="excel"></i></div><div class="meta"><span>≈ 2–3 hours</span><span data-count="excel"></span></div></a>
-      <a class="mod" href="#cases"><div class="top"><span class="col">Module 4</span><span class="pill" data-pill="cases"></span></div><h3>Practice cases</h3><p>Three mini cases with starter workbooks, step-by-step guides, answer checks and solutions.</p><div class="bar"><i data-bar="cases"></i></div><div class="meta"><span>ongoing</span><span data-count="cases"></span></div></a>
+      <a class="mod" href="#statements"><div class="top"><h2><span class="col">B</span>Reading financial statements</h2><span class="pill" data-pill="statements"></span></div><p>Income statement line by line, the balance sheet equation, and a sorting quiz.</p><div class="bar"><i data-bar="statements"></i></div><div class="meta"><span>≈ 1 hour</span><span data-count="statements"></span></div></a>
+      <a class="mod" href="#costs"><div class="top"><h2><span class="col">C</span>Cost behavior and decisions</h2><span class="pill" data-pill="costs"></span></div><p>Fixed vs. variable, contribution margin, break-even, relevant costs, and activity-based costing.</p><div class="bar"><i data-bar="costs"></i></div><div class="meta"><span>≈ 2 hours</span><span data-count="costs"></span></div></a>
+      <a class="mod" href="#excel"><div class="top"><h2><span class="col">D</span>Excel for Python and SQL users</h2><span class="pill" data-pill="excel"></span></div><p>References, the functions you'll actually use, a live formula lab, PivotTables, Goal Seek and model habits.</p><div class="bar"><i data-bar="excel"></i></div><div class="meta"><span>≈ 2–3 hours</span><span data-count="excel"></span></div></a>
+      <a class="mod" href="#cases"><div class="top"><h2><span class="col">E</span>Practice cases</h2><span class="pill" data-pill="cases"></span></div><p>Three mini cases with starter workbooks, step-by-step guides, answer checks and solutions.</p><div class="bar"><i data-bar="cases"></i></div><div class="meta"><span>ongoing</span><span data-count="cases"></span></div></a>
     </div>
 
     <section class="sec">
       <div class="sec-h"><div class="t"><h2>Suggested order</h2></div></div>
       <div class="prose">
         <ol>
-          <li><b>Module 1 first</b>, quickly. You only need enough statement literacy to follow a case write-up.</li>
-          <li><b>Module 2 and Module 3 side by side.</b> Do a cost section, then the Excel section that builds it. The CVP explorer pairs with the Goal Seek section; relevant costs pair with SUMIFS and lookups.</li>
-          <li><b>Module 4 as a dress rehearsal.</b> Download the starter workbook, build it without peeking, then check your numbers in the app before opening the solution.</li>
+          <li><b>Statements first</b>, quickly. You only need enough statement literacy to follow a case write-up.</li>
+          <li><b>Cost behavior and Excel side by side.</b> Do a cost section, then the Excel section that builds it. The CVP explorer pairs with the Goal Seek section; relevant costs pair with SUMIFS and lookups.</li>
+          <li><b>Practice cases as a dress rehearsal.</b> Download the starter workbook, build it without peeking, then check your numbers in the app before opening the solution.</li>
         </ol>
-        <p class="muted small">Your progress and Mac/Windows choice are saved in this browser, so each device keeps its own. The topics follow the general shape of a managerial accounting course with Excel cases. If you share your 203B syllabus with Claude, the cases can be matched to your week-by-week schedule.</p>
+        <p class="muted small">Your progress and Mac/Windows choice are saved in this browser, so each device keeps its own. The topics follow the general shape of a managerial accounting course with Excel cases.</p>
       </div>
     </section>
 
@@ -345,9 +374,9 @@ input.search{border:1px solid var(--line);background:var(--surface);color:var(--
       </div>
       <div class="grid2">
         <div class="tbl-wrap"><table id="is-table" aria-label="Ridgeline Bikes income statement"></table></div>
-        <div class="panel explain" style="display:flex;flex-direction:column;gap:12px">
-          <div id="is-explain" class="prose"></div>
-          <div class="btn-row" style="margin-top:auto">
+        <div class="panel explain">
+          <div id="is-explain" class="prose" aria-live="polite"></div>
+          <div class="btn-row">
             <button class="btn" type="button" id="is-prev">Back</button>
             <button class="btn primary" type="button" id="is-next">Next line</button>
             <span class="status" id="is-step"></span>
@@ -779,21 +808,35 @@ function renderProgress(){
     $$(`[data-pill="${m}"]`).forEach(e => { e.textContent = n === list.length ? "Done" : n ? "In progress" : ""; e.className = "pill" + (n === list.length ? " good" : ""); });
   }
   $("#overall-bar").style.width = (got/all*100) + "%";
+  $("#overall-pb").setAttribute("aria-valuenow", Math.round(got/all*100));
   $("#overall-txt").textContent = `${got}/${all}`;
-  $$("[data-done]").forEach(b => { const on = done.has(b.dataset.done); b.setAttribute("aria-pressed", on); b.lastChild.textContent = on ? "Done" : "Mark done"; });
+  $$("[data-done]").forEach(b => { const on = done.has(b.dataset.done); b.setAttribute("aria-pressed", on); b.textContent = on ? "Done" : "Mark done"; });
 }
-$$("[data-done]").forEach(b => { b.textContent = ""; b.append(document.createTextNode("Mark done")); b.onclick = () => markDone(b.dataset.done, !done.has(b.dataset.done)); });
+/* delegated, so buttons rendered later (the cases) work too */
+document.addEventListener("click", e => { const b = e.target.closest("[data-done]"); if(b) markDone(b.dataset.done, !done.has(b.dataset.done)); });
 
 /* ---------------- routing ---------------- */
 const VIEWS = ["home","statements","costs","excel","cases","glossary","shortcuts"];
-function route(){
+const BASE_TITLE = document.title;
+const narrow = window.matchMedia("(max-width: 900px)");
+function focusView(){ const h = $(".view.on h1"); if(h){ h.setAttribute("tabindex", "-1"); h.focus({preventScroll:true}); } }
+function route(e){
   const h = (location.hash || "#home").slice(1);
   const v = VIEWS.includes(h) ? h : "home";
   VIEWS.forEach(x => $("#v-"+x).classList.toggle("on", x === v));
   $$(".nav a").forEach(a => a.getAttribute("href") === "#"+v ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
-  window.scrollTo(0, 0);
+  const cur = $(".nav a[aria-current]");
+  document.title = v === "home" ? BASE_TITLE : cur.textContent.replace(/^[A-G]|\d+%$/g, "").trim() + " · " + BASE_TITLE;
+  if(e){
+    focusView();
+    /* on phones the nav sits above the content, so land on the content */
+    if(narrow.matches) $("main").scrollIntoView(); else window.scrollTo(0, 0);
+  } else window.scrollTo(0, 0);
+  /* keep the current tab visible in the phone nav row */
+  if(narrow.matches){ const nav = $(".nav"); nav.scrollLeft = Math.max(0, cur.offsetLeft - nav.offsetLeft - 16); }
 }
 window.addEventListener("hashchange", route);
+$("#skip").onclick = e => { e.preventDefault(); focusView(); $("main").scrollIntoView(); };
 
 /* ================= MODULE 1 ================= */
 const IS = {
@@ -825,15 +868,16 @@ const IS = {
 };
 let isFmt = "func", isStep = 0;
 function renderIS(){
-  const rows = IS[isFmt];
+  const rows = IS[isFmt], keepFocus = $("#is-table").contains(document.activeElement);
   const rev = rows[0][1];
   $("#is-table").innerHTML = `<thead><tr><th>Ridgeline Bikes, year</th><th class="r">$</th><th class="r">% of rev.</th></tr></thead><tbody>` +
-    rows.map((r, i) => `<tr class="is-row ${i > isStep ? "later" : ""} ${i === isStep ? "cur" : ""} ${r[2] >= 2 ? "total" : ""}" data-i="${i}"><td class="${r[2]===1?"ind":""}">${esc(r[0])}</td><td class="r num ${sgnCls(r[1])}">${money(r[1])}</td><td class="r num muted">${pct(Math.abs(r[1])/rev)}</td></tr>`).join("") + `</tbody>`;
+    rows.map((r, i) => `<tr class="is-row ${i > isStep ? "later" : ""} ${i === isStep ? "cur" : ""} ${r[2] >= 2 ? "total" : ""}" data-i="${i}"><td class="${r[2]===1?"ind":""}"><button type="button" class="row-btn"${i === isStep ? ' aria-current="step"' : ""}>${esc(r[0])}</button></td><td class="r num ${sgnCls(r[1])}">${money(r[1])}</td><td class="r num muted">${pct(Math.abs(r[1])/rev)}</td></tr>`).join("") + `</tbody>`;
   $("#is-explain").innerHTML = `<h3>${esc(rows[isStep][0])}</h3><p>${esc(rows[isStep][3])}</p>`;
   $("#is-step").textContent = `Line ${isStep+1} of ${rows.length}`;
   $("#is-prev").disabled = isStep === 0;
   $("#is-next").textContent = isStep === rows.length-1 ? "Start over" : "Next line";
   $$("#is-table .is-row").forEach(tr => tr.onclick = () => { isStep = +tr.dataset.i; renderIS(); });
+  if(keepFocus) $(`#is-table .is-row[data-i="${isStep}"] .row-btn`).focus();
 }
 $("#is-next").onclick = () => { isStep = isStep >= IS[isFmt].length-1 ? 0 : isStep+1; renderIS(); };
 $("#is-prev").onclick = () => { isStep = Math.max(0, isStep-1); renderIS(); };
@@ -1060,6 +1104,7 @@ function renderRC(){
     $$(".opt", qe).forEach(b => b.onclick = () => {
       if(rcAns[i] != null) return;
       const j = +b.dataset.j, ok = j === RCQ[i][2]; rcAns[i] = ok;
+      $$(".opt", qe).forEach(o => o.disabled = true);
       b.classList.add(ok ? "right" : "wrong");
       if(!ok) $$(".opt", qe)[RCQ[i][2]].classList.add("right");
       const w = $(".why", qe); w.hidden = false; w.textContent = (ok ? "Right. " : "Not quite. ") + RCQ[i][3];
@@ -1695,11 +1740,11 @@ const SHORT = [
 ];
 $("#shortcuts").innerHTML = `<thead><tr><th>Area</th><th>Action</th><th class="k-win">Windows</th><th class="k-mac">Mac</th></tr></thead><tbody>` +
   SHORT.map(s => `<tr><td class="muted small">${s[0]}</td><td>${esc(s[1])}</td><td class="k-win">${s[2].includes("→ T") || s[2].includes("tab") ? esc(s[2]) : `<kbd>${esc(s[2])}</kbd>`}</td><td class="k-mac">${s[3].includes("tab") ? esc(s[3]) : `<kbd>${esc(s[3])}</kbd>`}</td></tr>`).join("") + `</tbody>`;
-/* the k-win / k-mac display rule uses inline; table cells need table-cell */
-const st = document.createElement("style"); st.textContent = "body.mac td.k-mac,body.mac th.k-mac,body.win td.k-win,body.win th.k-win{display:table-cell}"; document.head.append(st);
 
 /* ---------------- boot ---------------- */
 renderIS(); renderBS(); initSort(); renderDrop(); renderRC(); renderABC(); renderRef(); runLab(); renderGloss(); renderProgress(); route();
+/* announce status lines (quiz scores, answer checks, downloads) to screen readers */
+$$(".status:not(#is-step)").forEach(el => el.setAttribute("aria-live", "polite"));
 })();
 </script>
 
