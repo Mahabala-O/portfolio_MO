@@ -1,11 +1,37 @@
 {
-  "_readme": "Course tools on the Projects page. Each page lives at public/tools/<slug>/index.html and is served at /tools/<slug>. After editing, run: python3 scripts/tools/add-bars.py",
+  "_readme": "Entries without a write-up page. analyses and tools are added to those sections of the Projects page; courses are the course tools (each page lives at public/tools/<slug>/index.html, served at /tools/<slug>; after editing them run python3 scripts/tools/add-bars.py); side is the Side projects page. Optional links: [{label, href}] shown after the description.",
+  "analyses": [
+    {
+      "name": "Broadway Box Office Forecast",
+      "href": "https://broadway-box-office-forecast-rfdeuj6zxkws6vdrvmt3p4.streamlit.app",
+      "desc": "Seasonal patterns in Broadway grosses from 1985 to 2020 and next-week revenue forecasts, built as a planning app for producers. Team project for BANA 212.",
+      "tools": "Python, scikit-learn, Streamlit",
+      "links": [
+        {
+          "label": "Code",
+          "href": "https://github.com/Mahabala-O/broadway-box-office-forecast"
+        }
+      ]
+    }
+  ],
   "tools": [
     {
       "name": "Career Fair Employer Guide",
       "href": "/fair-guide",
       "desc": "The employers at UCI's fall career fairs, ranked by which ones hire analysts, with what to ask at each table.",
       "tools": "JavaScript"
+    },
+    {
+      "name": "Permit Clock",
+      "href": "https://permit-clock.streamlit.app/",
+      "desc": "Whether each Orange County city is keeping the permitting promises in its housing element, read from its own annual reports, with overdue ones flagged. Built at the Claude Impact Lab hackathon (UCI × SoCal Affordable Housing).",
+      "tools": "Python, Streamlit, Claude API",
+      "links": [
+        {
+          "label": "Code",
+          "href": "https://github.com/Mahabala-O/zero-gap"
+        }
+      ]
     }
   ],
   "courses": [
@@ -90,6 +116,32 @@
           "slug": "erd-normalization",
           "desc": "Turn business rules into ERDs, ERDs into tables, and tables into third normal form.",
           "tools": "JavaScript"
+        }
+      ]
+    }
+  ],
+  "side": [
+    {
+      "name": "Squint",
+      "href": "https://github.com/Mahabala-O/daily-puzzle-lab",
+      "desc": "Daily browser puzzles where near misses and unusual answers are part of the fun: How Early? (rarer answers score more), Close Enough (judge angles, lengths and routes by eye) and In Detail (name the car from a cropped photo).",
+      "tools": "TypeScript, Vite"
+    },
+    {
+      "name": "Signal",
+      "href": "https://would-you-block-it.vercel.app",
+      "desc": "A logic game about a hidden machine: flip its inputs, run experiments and work out the rule. Fewer experiments is better.",
+      "tools": "TypeScript, React"
+    },
+    {
+      "name": "Tried & Kept",
+      "href": "https://tried-kept-production.up.railway.app",
+      "desc": "A tennis gear guide: shoes, racquets and what the pros use, with sourced strengths and cautions for each product and side-by-side comparisons.",
+      "tools": "Next.js, TypeScript",
+      "links": [
+        {
+          "label": "Code",
+          "href": "https://github.com/Mahabala-O/Tried-Kept"
         }
       ]
     }

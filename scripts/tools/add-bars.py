@@ -1,5 +1,5 @@
 """Add the top bar (Name / Projects / course / tool) and set the tab title on every
-course tool page listed in lib/data/tools.json.
+course tool page listed under "courses" in lib/data/projects.json.
 
     python3 scripts/tools/add-bars.py
 
@@ -11,7 +11,7 @@ import os
 import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-cfg = json.load(open(os.path.join(ROOT, "lib", "data", "tools.json"), encoding="utf-8"))
+cfg = json.load(open(os.path.join(ROOT, "lib", "data", "projects.json"), encoding="utf-8"))
 SITE_NAME = re.search(r"name:\s*'([^']+)'", open(os.path.join(ROOT, "lib", "site.js"), encoding="utf-8").read()).group(1)
 E = html.escape
 

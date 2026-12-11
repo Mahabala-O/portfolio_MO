@@ -7,17 +7,17 @@ description: Analyses and tools by Mikhail Orlov, from churn and market-share st
 
 import ProjectList from '../../components/project-list'
 import ToolList from '../../components/tool-list'
-import tools from '../../lib/data/tools.json'
+import data from '../../lib/data/projects.json'
 
-Things I've built: analyses that answer a business question, and tools I made to study, practice, and learn how software and systems fit together. Code is on [GitHub](https://github.com/Mahabala-O).
+Things I've built: analyses that answer a business question, and tools I made to study, practice, and learn how software and systems fit together. Code is on [GitHub](https://github.com/Mahabala-O). Games and other things I make for fun are on [Side projects](/side-projects).
 
 ## Analyses
 
-<ProjectList kind="analysis" />
+<ProjectList kind="analysis" extra={data.analyses} />
 
 ## Tools
 
-<ProjectList kind="tool" extra={tools.tools} />
+<ProjectList kind="tool" extra={data.tools} />
 
 ## Course tools
 

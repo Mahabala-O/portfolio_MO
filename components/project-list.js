@@ -2,13 +2,14 @@ import Link from 'next/link'
 import { useBlogContext } from 'nextra-theme-blog'
 
 import { formatMonthYear } from '../lib/site'
+import { LinkItem } from './link-list'
 
 // Every Markdown file in pages/projects/ (except index) is listed here,
 // newest first. Each entry comes from the file's frontmatter: title, date,
 // highlight (or description), and tools. Set `draft: true` to hide one.
 // `kind` in frontmatter ("analysis" by default, or "tool") lets a page list
 // one kind only: <ProjectList kind="tool" />. `extra` adds entries that have
-// no write-up page, each { name, href, desc, tools }.
+// no write-up page (see lib/data/projects.json).
 function collectProjects(pageMap, result = []) {
   for (const item of pageMap) {
     if (item.children) collectProjects(item.children, result)
@@ -43,13 +44,7 @@ export default function ProjectList({ kind, extra = [] }) {
         </li>
       ))}
       {extra.map(item => (
-        <li key={item.href}>
-          <a href={item.href}>{item.name}</a>
-          <span className="project-list-summary">{item.desc}</span>
-          {item.tools && (
-            <span className="project-list-meta">{item.tools}</span>
-          )}
-        </li>
+        <LinkItem key={item.href} item={item} />
       ))}
     </ul>
   )

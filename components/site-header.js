@@ -9,6 +9,7 @@ import { SITE } from '../lib/site'
 const NAV = [
   { href: '/', label: 'About' },
   { href: '/projects', label: 'Projects' },
+  { href: '/side-projects', label: 'Side projects' },
   { href: '/resume', label: 'Resume' }
 ]
 
