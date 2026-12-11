@@ -13,10 +13,10 @@ HAVING fun is the SQL practice site I built for my own interview prep, named aft
 
 ## Summary
 
-- **Diagnose, then practice.** The diagnostic combines 14 query tasks with 11 concept checks and ends in a skill report. The practice set is organized by topic, and each topic opens with a lesson and moves from Easy to Hard. The four topics so far cover ranking within groups, the growth, retention, and funnel metrics analysts report every week, the NULL mistakes interviewers look for, and consecutive runs: streaks, gaps, sessions, and merged coverage periods.
+- **Diagnose, then practice.** The diagnostic combines 14 query tasks with 11 concept checks and ends in a skill report. The practice set is organized by topic, and each topic opens with a lesson and moves from Easy to Hard. The five topics cover ranking within groups, the growth, retention, and funnel metrics analysts report every week, the NULL mistakes interviewers look for, consecutive runs (streaks, gaps, sessions, and merged coverage periods), and window-function details such as default frames, rolling calendar windows, and percentiles with ties.
 - **Graded like an interview.** Column names must match the prompt, a requested sort order requires an `ORDER BY`, and missing rounding counts as wrong. Hidden tests target the edge cases that trip up medium-level answers: ties, NULLs, duplicate rows, and month and leap-year boundaries. Every problem also runs against a generated dataset of hundreds to thousands of rows, as on LeetCode.
 - **Built to be reused.** The project is an open-source template. Anyone can copy it, take the diagnostic, and add topics for their own gaps, using an AI assistant for the first draft and the built-in checks to verify it.
-- **Every requirement is tested.** An automated check confirms that each requirement in every prompt is enforced by at least one test: 342 requirements across 45 problems.
+- **Every requirement is tested.** An automated check confirms that each requirement in every prompt is enforced by at least one test: 416 requirements across 53 problems.
 
 ## The problem
 
@@ -56,7 +56,7 @@ I replaced that manual audit with an automated one. For every problem, the check
 - removes each `ROUND`
 - applies problem-specific changes, such as dropping a date filter, changing `>=` to `>`, swapping `DENSE_RANK` for `RANK`, or grouping by name instead of ID
 
-If no test catches a change, the check fails, and the problem doesn't ship until the data exercises that requirement. All 342 requirements across 45 problems now pass, and the check runs on GitHub with every change.
+If no test catches a change, the check fails, and the problem doesn't ship until the data exercises that requirement. All 416 requirements across 53 problems now pass, and the check runs on GitHub with every change.
 
 Large datasets add a second risk: ties the prompt never settles. A query that returns a different but equally valid answer would fail unfairly. A separate check rebuilds every table with its rows stored in reverse order and confirms that each reference solution still gives the same answer. Where it didn't, I added a tie-break to the prompt.
 
@@ -75,4 +75,4 @@ The [repository](https://github.com/Mahabala-O/sql-lab) is a GitHub template. Co
 
 ## What's next
 
-The next topic covers window-function details such as default frames. After that, I plan to add a visualization of how window functions partition, order, and frame rows, along with a re-test to measure progress.
+Next, I plan to add a visualization of how window functions partition, order, and frame rows, along with a re-test to measure progress.

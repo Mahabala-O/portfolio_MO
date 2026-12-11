@@ -90,7 +90,7 @@ function renderHome() {
       <div class="legend"><span><i class="pip solved"></i>Solved</span><span><i class="pip next"></i>Next up</span><span><i class="pip tried"></i>In progress</span><span><i class="pip seen"></i>Saw solution</span><span><i class="pip todo"></i>Not started</span></div></div>
   </div>
   ${TOPICS.map(topicHTML).join('')}
-  <div class="card topic upcoming"><h2>Coming next</h2><ul class="tight">${UPCOMING.map(u => `<li><b>${esc(u.title)}.</b> <span class="muted">${esc(u.blurb)}</span></li>`).join('')}</ul></div>
+  ${UPCOMING.length ? `<div class="card topic upcoming"><h2>Coming next</h2><ul class="tight">${UPCOMING.map(u => `<li><b>${esc(u.title)}.</b> <span class="muted">${esc(u.blurb)}</span></li>`).join('')}</ul></div>` : ''}
   <div class="card about prompt">
     <p>Problems are grouped by topic and go from easy to hard. Start each topic with its lesson. A solved problem stays here, so you can come back and solve it again; your times are kept.</p>
     <p>Checked the way LeetCode and interviewers check: column names and order must match the prompt, a requested order needs an <code>ORDER BY</code>, and rounding counts. Every requirement in a prompt has a test behind it. Engine notes (MySQL functions, integer division) are on the <a href="sql-lab.html">diagnostic's start page</a>.</p>

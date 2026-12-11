@@ -110,7 +110,12 @@ const MACROS = {
   // The JavaScript helper returns a float (see above), so the cast keeps TIME_TO_SEC an integer.
   TIME_TO_SEC: [1, a => int(`mysql_time_to_sec(${a[0]})`)],
   GREATEST: [0, a => `max(${a.join(', ')})`],
-  LEAST: [0, a => `min(${a.join(', ')})`]
+  LEAST: [0, a => `min(${a.join(', ')})`],
+  // SQLite has CEIL but not MySQL's CEILING. Its % truncates both operands to integers, so it serves MOD only when both are
+  // integers (exact at any size); other operands go to a JavaScript remainder. Either way MOD(7.5, 2) = 1.5 and MOD(-7, 3) = -1
+  // as in MySQL (the sign follows the dividend), and MOD(x, 0) is NULL.
+  CEILING: [1, a => `ceil(${a[0]})`],
+  MOD: [2, a => `(CASE WHEN typeof((${a[0]})) = 'integer' AND typeof((${a[1]})) = 'integer' THEN (${a[0]}) % (${a[1]}) ELSE mysql_mod((${a[0]}), (${a[1]})) END)`]
 };
 // Index just past a string literal, quoted identifier or comment starting at i, or -1.
 function skipQuoted(s, i) {
@@ -168,6 +173,57 @@ function expandMacros(sql) {
   }
   return out;
 }
+// MySQL's date-interval frames (RANGE BETWEEN INTERVAL 6 DAY PRECEDING AND CURRENT ROW over a DATE or DATETIME key) have no
+// SQLite form, because SQLite stores dates as text. Inside a window spec whose RANGE frame uses INTERVAL, the single ORDER BY key
+// becomes whole seconds since 1970 and each INTERVAL n unit becomes n times that unit's seconds: the same rows, as a numeric RANGE.
+const FRAME_SECS = { SECOND: 1, MINUTE: 60, HOUR: 3600, DAY: 86400, WEEK: 604800 };
+function intervalFrames(sql) {
+  if (!/\bINTERVAL\b/i.test(sql) || !/\bRANGE\b/i.test(sql)) return sql;
+  let out = '', i = 0;
+  while (i < sql.length) {
+    const k = skipQuoted(sql, i);
+    if (k >= 0) { out += sql.slice(i, k); i = k; continue; }
+    if (sql[i] !== '(') { out += sql[i++]; continue; }
+    const j = closeParen(sql, i);
+    if (j < 0) { out += sql.slice(i); break; }
+    out += '(' + intervalSpec(intervalFrames(sql.slice(i + 1, j))) + ')';
+    i = j + 1;
+  }
+  return out;
+}
+function intervalSpec(spec) {
+  // Comments in the spec go first, so a -- comment after the ORDER BY key can't swallow the rewrite's closing parens.
+  const bare = stripComments(spec);
+  const m = /^([\s\S]*?\bORDER\s+BY\s+)([\s\S]+?)(\s+(?:ASC|DESC))?(\s+RANGE\s+)([\s\S]*\bINTERVAL\b[\s\S]*)$/i.exec(bare);
+  if (!m || /\b(SELECT|FROM)\b/i.test(topLevel(bare)) || splitArgs(m[2]).length !== 1) return spec;
+  // MySQL allows an INTERVAL bound only over a DATE, DATETIME or TIME key, so numbers and strings are refused as it refuses them.
+  const key = m[2].trim();
+  if (/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(key) || /^(TO_DAYS|TO_SECONDS|UNIX_TIMESTAMP|DATEDIFF|TIMESTAMPDIFF|YEAR|MONTH|DAY|DAYOFMONTH|DAYOFYEAR|WEEK|QUARTER)\s*\(/i.test(key))
+    throw new Error(`RANGE frame has ORDER BY expression of numeric type, INTERVAL bound value not allowed (${key}). Order by the date itself with INTERVAL 6 DAY PRECEDING, or by a day number such as TO_DAYS(d) with 6 PRECEDING.`);
+  if (/^(DATE_FORMAT|CONCAT|LEFT|SUBSTRING|SUBSTR|LPAD|MONTHNAME|DAYNAME)\s*\(/i.test(key))
+    throw new Error(`RANGE frame with INTERVAL bound needs a DATE, DATETIME or TIME ORDER BY key, got the string ${key}. Order by the date itself.`);
+  const frame = m[5].replace(/\bINTERVAL\s+([\s\S]+?)\s+([A-Za-z]+)\s+(PRECEDING|FOLLOWING)\b/gi, (all, n, unit, dir) => {
+    const u = unit.toUpperCase(), secs = FRAME_SECS[u];
+    if (!secs && FRAME_SECS[u.replace(/S$/, '')]) throw new Error(`Interval units are singular in MySQL: write INTERVAL ${n} ${u.replace(/S$/, '')}, not ${u}.`);
+    if (!secs) throw new Error(`A RANGE frame over dates runs here with SECOND, MINUTE, HOUR, DAY or WEEK intervals, got ${unit}. For months, order by a month number such as YEAR(d) * 12 + MONTH(d).`);
+    // MySQL rounds a fractional count of minutes, hours, days or weeks to a whole number (INTERVAL 1.5 DAY is 2 days); seconds keep fractions.
+    const lit = /^'?\s*(\d+(?:\.\d*)?|\.\d+)\s*'?$/.exec(n.trim());
+    if (lit && u !== 'SECOND') return `${Math.round(+lit[1]) * secs} ${dir}`;
+    return `(${n}) * ${secs} ${dir}`;
+  });
+  return m[1] + `CAST(strftime('%s', ${key}) AS INTEGER)` + (m[3] || '') + m[4] + frame;
+}
+// The SQL with each comment outside quotes replaced by a space.
+function stripComments(sql) {
+  let out = '', i = 0;
+  while (i < sql.length) {
+    const k = skipQuoted(sql, i);
+    if (k < 0) { out += sql[i++]; continue; }
+    out += sql[i] === '-' || sql[i] === '/' ? ' ' : sql.slice(i, k);
+    i = k;
+  }
+  return out;
+}
 // String-returning helpers can stay as JavaScript functions.
 function addCompat(db) {
   const f = (name, fn) => db.create_function(name, fn);
@@ -180,6 +236,10 @@ function addCompat(db) {
     return String(fmt).replace(/%(.)/g, (m, k) => (k in map ? map[k] : m)); });
   f('TIMEDIFF', (a, b) => { const x = timeSecs(a), y = timeSecs(b); return x === null || y === null ? null : secsToTime(x - y); });
   f('mysql_time_to_sec', v => timeSecs(v, true));
+  // MOD for non-integers: a floating-point remainder whose sign follows the dividend, NULL for a zero divisor, as in MySQL.
+  // Binary floats keep their noise (MOD(5.5, 2.2) is 1.0999999999999996, where MySQL's exact decimals give 1.1); ROUND removes it.
+  f('mysql_mod', (a, b) => { if (a === null || b === null) return null; const num = v => (typeof v === 'number' ? v : parseFloat(v) || 0);
+    const x = num(a), y = num(b); return y === 0 ? null : x % y; });
   f('STR_TO_DATE', strToDate);
 }
 // Seconds in a time ('[-]HHH:MM:SS') or a datetime (from 1970, or from midnight when timeOfDay is set), or null.
@@ -343,7 +403,7 @@ function makeDb(task, extra) {
 }
 function runQuery(db, sql) {
   let last = null;
-  for (const st of db.iterateStatements(expandMacros(aliasQualifiedColumns(sql)))) {
+  for (const st of db.iterateStatements(expandMacros(intervalFrames(aliasQualifiedColumns(sql))))) {
     const columns = st.getColumnNames();
     const rows = [];
     while (st.step()) rows.push(st.get());
@@ -723,7 +783,7 @@ function load() {
   });
 }
 
-const api = { load, ready: () => !!SQL, setSQL: S => { SQL = S; }, expandMacros, aliasQualifiedColumns, addCompat, splitArgs, closeParen, skipQuoted, hasTopLevelOrderBy, cteSteps,
+const api = { intervalFrames, load, ready: () => !!SQL, setSQL: S => { SQL = S; }, expandMacros, aliasQualifiedColumns, addCompat, splitArgs, closeParen, skipQuoted, hasTopLevelOrderBy, cteSteps,
   makeDb, runQuery, compare, judge, casesOf, makeGen, cleanMysqlScript, expectedFor, userFor, esc, inl, gridHTML, tablesHTML, mount, blankState, isDone, STATUS, clock, fmtMin };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SQLLab = api;
 })(typeof window !== 'undefined' ? window : globalThis);
