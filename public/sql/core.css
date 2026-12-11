@@ -1,4 +1,4 @@
-/* SQL Lab: Cell Grid.
+/* HAVING fun: Cell Grid.
    Everything sits on a 24px cell. One accent, orange, marks what needs attention: the problem's title plane,
    failed tests, and the exact cells where an output differs from the expected one. */
 :root {
