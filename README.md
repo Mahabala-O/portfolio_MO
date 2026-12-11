@@ -13,10 +13,11 @@ Personal portfolio at [portfolio-mo.vercel.app](https://portfolio-mo.vercel.app)
 | Colors for light and dark mode | CSS variables at the top of `styles/main.css` |
 | Career-fair guide at `/fair-guide` | `public/fair-guide.html`, a standalone page outside the site layout. Each fair is an employer list plus an entry in `FAIRS` at the top of its script; the comment there lists the fields. Link to one fair with `/fair-guide#<fair id>`; `/talent-expo` is a short link (in `next.config.mjs`) to the Merage Fall Talent Expo. |
 | SQL diagnostic at `/sql-lab`, practice problems at `/sql-practice` and a playground at `/sql-playground` | Standalone pages (`public/sql-lab.html`, `public/sql-practice.html`), not linked from the site and `noindex`, that run SQLite in the browser via sql.js. They share `public/sql/`: `core.js` (engine, answer checking, the task workspace), `core.css`, `lab-bank.js` (diagnostic tasks) and `practice-bank.js` (topics and problems). The same files are published as a standalone template at [github.com/Mahabala-O/sql-lab](https://github.com/Mahabala-O/sql-lab) (its `checks/` folder is `scripts/sql-lab/` here); keep the two in sync. Rules for writing problems are in `docs/sql-lab-v2-plan.md`. After changing a problem, run the checks in `scripts/sql-lab/` (commands are in that doc). The write-up is `pages/projects/sql-lab.mdx`. |
+| Course tools at `/tools/<slug>` | Standalone pages in `public/tools/<slug>/index.html`, listed on the Projects page from `lib/data/tools.json` (name, slug, description, course). After adding or renaming one, run `python3 scripts/tools/add-bars.py`: it adds the top bar (name / Projects / course / tool) and sets the tab title. Two are built from source in `scripts/tools/`: Accounting & Excel Prep (`accounting-excel-prep/`: edit `template.html` or `make_xlsx.py`, then run `python3 make_xlsx.py ../../../public/tools/accounting-excel-prep/files` and `python3 build.py` there) and the Statistics Formula & Problem Guide (`stats-guide/`: edit the Markdown, `pip install markdown`, run `python3 build.py`). Run `add-bars.py` after either. The `tools` list in the same file adds entries without a write-up (the career-fair guide) to the Tools section. |
 
 ### Adding a project
 
-Add a Markdown file to `pages/projects/`. It shows up automatically in the project list on the homepage and the Projects page, newest first.
+Add a Markdown file to `pages/projects/`. It shows up automatically in the project list on the homepage and the Projects page, newest first. On the Projects page, analyses and tools are listed separately: add `kind: tool` for a tool.
 
 ```yaml
 ---
@@ -25,6 +26,7 @@ date: 2026/5/6 # sets the order; shown as "May 2026"
 description: One or two sentences (used for search results and link previews)
 highlight: The headline result, e.g. "Cut forecast error 18%" # optional, shown in the list instead of the description
 tools: Python, SQL, Tableau # optional
+kind: tool # optional; the default is analysis
 draft: true # optional, hides the project
 ---
 ```

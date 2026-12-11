@@ -24,7 +24,9 @@ export default withNextra({
       // Standalone SQL pages, not linked from the site and not indexed. They share the files in public/sql/.
       { source: '/sql-lab', destination: '/sql-lab.html' },
       { source: '/sql-practice', destination: '/sql-practice.html' },
-      { source: '/sql-playground', destination: '/sql-playground.html' }
+      { source: '/sql-playground', destination: '/sql-playground.html' },
+      // Course tools (public/tools/<slug>/index.html, listed in lib/data/tools.json), served without the site layout.
+      { source: '/tools/:slug', destination: '/tools/:slug/index.html' }
     ]
   }
 })

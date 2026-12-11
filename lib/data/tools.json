@@ -1,0 +1,97 @@
+{
+  "_readme": "Course tools on the Projects page. Each page lives at public/tools/<slug>/index.html and is served at /tools/<slug>. After editing, run: python3 scripts/tools/add-bars.py",
+  "tools": [
+    {
+      "name": "Career Fair Employer Guide",
+      "href": "/fair-guide",
+      "desc": "The employers at UCI's fall career fairs, ranked by which ones hire analysts, with what to ask at each table.",
+      "tools": "JavaScript"
+    }
+  ],
+  "courses": [
+    {
+      "code": "BANA 201A",
+      "topic": "Business statistics",
+      "items": [
+        {
+          "name": "Statistics Formula & Problem Guide",
+          "slug": "stats-guide",
+          "desc": "Figure out which test or formula a problem needs, then work it: chapter 2–10 formulas with Excel steps, and the final exam reference.",
+          "tools": "Python, Markdown"
+        }
+      ]
+    },
+    {
+      "code": "203B",
+      "topic": "Managerial accounting",
+      "items": [
+        {
+          "name": "Accounting & Excel Prep",
+          "slug": "accounting-excel-prep",
+          "desc": "Statements, cost behavior and break-even, Excel for Python and SQL users with a working formula sandbox, and three practice cases with Excel workbooks.",
+          "tools": "JavaScript, Excel"
+        }
+      ]
+    },
+    {
+      "code": "BANA 205",
+      "topic": "Marketing strategy",
+      "items": [
+        {
+          "name": "Blue Simulation Playbook",
+          "slug": "blue-simulation-playbook",
+          "desc": "Both runs of the Blue detergent simulation, year by year: the decisions, the results, and what changed between them.",
+          "tools": "JavaScript"
+        }
+      ]
+    },
+    {
+      "code": "BANA 212",
+      "topic": "Python for business analytics",
+      "items": [
+        {
+          "name": "Pandas Quiz Practice",
+          "slug": "pandas-quiz",
+          "desc": "Lambda and apply, map, groupby and aggregation, reshaping, and reading error messages.",
+          "tools": "JavaScript, Python"
+        }
+      ]
+    },
+    {
+      "code": "BANA 273",
+      "topic": "Machine learning",
+      "items": [
+        {
+          "name": "Model Evaluation Practice",
+          "slug": "model-evaluation",
+          "desc": "Validation, metrics, ROC and profit curves, trees, naive Bayes, logistic regression and ensembles, with hand calculations.",
+          "tools": "JavaScript"
+        },
+        {
+          "name": "Hotel Cancellations Project Quiz",
+          "slug": "hotel-project-quiz",
+          "desc": "A practice quiz on the hotel booking cancellation prediction project.",
+          "tools": "JavaScript"
+        }
+      ]
+    },
+    {
+      "code": "BANA 279",
+      "topic": "Business data management",
+      "items": [
+        {
+          "name": "Data Management Midterm Practice",
+          "slug": "data-management-midterm",
+          "desc": "Entities, keys, ERDs, normalization and data warehouses, with practice that adapts as you go.",
+          "tools": "JavaScript"
+        },
+        {
+          "name": "ERD & Normalization Practice",
+          "slug": "erd-normalization",
+          "desc": "Turn business rules into ERDs, ERDs into tables, and tables into third normal form.",
+          "tools": "JavaScript"
+        }
+      ]
+    }
+  ]
+}
