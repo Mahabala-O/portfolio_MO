@@ -230,6 +230,210 @@ article [aria-label='Toggle Dark Mode'] {
   font-size: 0.875rem;
 }
 
+/* Project accents (components/project-cover.js). A project's accent colors
+   only its frame: the cover, the stat row rule, and its project-list entry.
+   Charts keep the house palette so colors mean the same thing on every page.
+   Each accent passes 4.5:1 as text on the page background in both themes. */
+.pt-broadway,
+article:has(.pt-broadway) {
+  --project-accent: #a8262f;
+  --project-accent-ink: #ffffff;
+}
+html.dark .pt-broadway,
+html.dark article:has(.pt-broadway) {
+  --project-accent: #f4646b;
+  --project-accent-ink: #111111;
+}
+article:has(.project-cover[class*='pt-']) .viz-stats {
+  border-top: 2px solid var(--project-accent);
+}
+
+/* Project cover: the first screen of a write-up */
+.project-cover {
+  margin: 1.25rem 0 0;
+}
+.project-cover p {
+  margin: 0;
+}
+.project-cover-eyebrow {
+  color: var(--project-accent, var(--muted));
+  font-size: 0.8125rem;
+  font-variation-settings: 'wght' 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.project-cover .project-cover-outcome {
+  margin-top: 0.5rem;
+  font-size: 1.1875rem;
+  line-height: 1.5;
+  font-variation-settings: 'wght' 550;
+  color: var(--tw-prose-headings, inherit);
+}
+.project-cover .project-cover-role {
+  margin-top: 0.875rem;
+  font-size: 0.9375rem;
+}
+.project-cover-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 0.875rem;
+  margin: 0.875rem 0 0;
+  font-size: 0.875rem;
+}
+.project-cover-facts div {
+  display: contents;
+}
+.project-cover-facts dt {
+  margin: 0;
+  color: var(--muted);
+  font-variation-settings: 'wght' 450;
+}
+.project-cover-facts dd {
+  margin: 0;
+  padding: 0;
+}
+.project-cover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.125rem;
+}
+.project-cover-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  color: inherit;
+  font-size: 0.9375rem;
+  font-variation-settings: 'wght' 600;
+  text-decoration: none;
+}
+.project-cover-action:hover {
+  border-color: var(--project-accent, var(--link));
+}
+.project-cover-action.primary {
+  border-color: var(--project-accent, var(--link));
+  background: var(--project-accent, var(--link));
+  color: var(--project-accent-ink, #ffffff);
+}
+.project-cover-action.primary:hover {
+  filter: brightness(1.08);
+}
+
+/* The Broadway playbook: one move per month */
+.playbook {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.playbook li.playbook-month {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.625rem 0.75rem 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+.playbook li.playbook-month::before {
+  display: none;
+}
+.playbook-name {
+  font-size: 0.75rem;
+  font-variation-settings: 'wght' 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.playbook-headline {
+  font-size: 0.875rem;
+  line-height: 1.3;
+  font-variation-settings: 'wght' 650;
+}
+.playbook-detail {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+.playbook-move {
+  align-self: flex-start;
+  padding: 0.0625rem 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-variation-settings: 'wght' 650;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.playbook-move.move-up {
+  border-color: var(--project-accent, var(--link));
+  background: var(--project-accent, var(--link));
+  color: var(--project-accent-ink, #ffffff);
+}
+.playbook-move.move-promo {
+  border-color: var(--viz-ink);
+  background: var(--viz-ink);
+  color: var(--viz-bg);
+}
+.playbook-move.move-stand {
+  border-color: var(--project-accent, var(--link));
+  color: var(--project-accent, var(--link));
+}
+.playbook-move.move-test,
+.playbook-move.move-hold {
+  border-color: var(--viz-axis);
+}
+.playbook-move.move-std {
+  color: var(--muted);
+}
+.playbook-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1rem;
+  margin: 0.875rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.playbook-key li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+}
+.playbook-key li::before {
+  display: none;
+}
+
+/* Badges on the project list */
+.project-list-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+}
+.project-badge {
+  padding: 0 0.4375rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-variation-settings: 'wght' 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.project-list li[class*='pt-'] {
+  padding-left: 0.875rem;
+  border-left: 3px solid var(--project-accent);
+}
+
 /* Images in project write-ups open full size */
 .zoomable {
   display: block;
@@ -751,6 +955,12 @@ html.dark {
     grid-template-columns: 6.75rem 1fr;
     column-gap: 0.5rem;
     font-size: 0.8125rem;
+  }
+  .playbook {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .project-cover .project-cover-outcome {
+    font-size: 1.0625rem;
   }
   .viz-stats {
     grid-template-columns: repeat(2, 1fr);
