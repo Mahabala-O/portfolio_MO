@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="A SQL skills check: 14 LeetCode-style query tasks with hidden edge-case tests and 11 concept checks, run in the browser, ending in a skill map.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<title>SQL Skills Check</title>
+<title>Skills check · HAVING fun</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap">
@@ -13,7 +13,7 @@
 </head>
 <body>
 <div class="page">
-  <div class="top"><span class="mark">SQL LAB</span><nav aria-label="SQL Lab tools"><a href="sql-lab.html" aria-current="page">diagnostic</a><a href="sql-practice.html">practice</a><a href="sql-playground.html">playground</a></nav><p class="engine" id="engine">Loading the SQL engine…</p></div>
+  <div class="top"><span class="mark">HAVING fun</span><nav aria-label="HAVING fun tools"><a href="sql-lab.html" aria-current="page">diagnostic</a><a href="sql-practice.html">practice</a><a href="sql-playground.html">playground</a></nav><p class="engine" id="engine">Loading the SQL engine…</p></div>
   <header class="head"><h1>SQL skills check</h1></header>
   <nav class="steps" id="steps" aria-label="Sections"></nav>
   <main id="view"></main>
@@ -221,7 +221,7 @@ function renderReport(v) {
 }
 function exportText() {
   const AB = 'ABCD';
-  const lines = [`# SQL Lab diagnostic (version 2) results, ${new Date().toISOString().slice(0, 10)}`, '', '## Skills', '', '| Skill | Solved / tried | Hidden tests passed first time | Concepts right | Score | Verdict |', '|---|---|---|---|---|---|'];
+  const lines = [`# HAVING fun diagnostic (version 2) results, ${new Date().toISOString().slice(0, 10)}`, '', '## Skills', '', '| Skill | Solved / tried | Hidden tests passed first time | Concepts right | Score | Verdict |', '|---|---|---|---|---|---|'];
   skillRows().forEach(r => lines.push(`| ${r.name} | ${r.tasks} | ${r.tests} | ${r.concepts} | ${r.score === null ? '–' : r.score.toFixed(2)} | ${VERDICT[r.verdict]} |`));
   lines.push('', '## Tasks', '');
   TASKS.forEach((t, i) => {
