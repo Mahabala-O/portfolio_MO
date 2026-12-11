@@ -225,6 +225,75 @@ export function BarChart({
   )
 }
 
+// Bars that grow left or right from zero (above or below an average).
+// `ghost` names an optional second value shown as a thin marker on the same
+// row (e.g. the figure before an adjustment).
+export function DivergingBars({ data, domain, ticks, format, ghost, tip }) {
+  const t = useTip()
+  const x = (v) => ((v - domain[0]) / (domain[1] - domain[0])) * 100
+  const zero = x(0)
+  const color = (v) => (v >= 0 ? 'var(--viz-1)' : 'var(--viz-2)')
+  // Put the value label past the ghost mark when the mark sticks out further.
+  const labelAt = (d) => {
+    const g = ghost ? d[ghost] : null
+    return g != null && Math.sign(g) === Math.sign(d.value) && Math.abs(g) > Math.abs(d.value)
+      ? g
+      : d.value
+  }
+
+  return (
+    <div className="viz-div">
+      {data.map((d) => {
+        const left = Math.min(zero, x(d.value))
+        const width = Math.abs(x(d.value) - zero)
+        return (
+          <div className="viz-bar-row" key={d.label}>
+            <span className="viz-bar-label">{d.label}</span>
+            <span
+              className="viz-bar-track"
+              onPointerMove={tip ? (e) => t.show(e, tip(d)) : undefined}
+              onPointerLeave={tip ? t.hide : undefined}
+            >
+              {ticks.map((v) => (
+                <span key={v} className="viz-grid" style={{ left: `${x(v)}%` }} />
+              ))}
+              <span className="viz-div-zero" style={{ left: `${zero}%` }} />
+              <span
+                className={`viz-div-bar ${d.value >= 0 ? 'pos' : 'neg'}`}
+                style={{ left: `${left}%`, width: `${width}%`, background: color(d.value) }}
+              />
+              {ghost && d[ghost] != null && (
+                <span className="viz-div-ghost" style={{ left: `${x(d[ghost])}%` }} />
+              )}
+              <span
+                className={`viz-div-value ${d.value >= 0 ? 'pos' : 'neg'}`}
+                style={{ left: `${x(labelAt(d))}%` }}
+              >
+                {format(d.value)}
+              </span>
+            </span>
+          </div>
+        )
+      })}
+      <div className="viz-bar-row viz-axis-row" aria-hidden="true">
+        <span />
+        <span className="viz-dot-track">
+          {ticks.map((v, i) => (
+            <span
+              key={v}
+              // Every other label (counting from zero) is hidden on phones.
+              className={`viz-tick${(i - ticks.indexOf(0)) % 2 ? ' viz-tick-minor' : ''}`}
+              style={{ left: `${x(v)}%` }}
+            >
+              {format(v)}
+            </span>
+          ))}
+        </span>
+      </div>
+    </div>
+  )
+}
+
 // Two values per row on one scale (e.g. monthly vs annual), joined by a line.
 export function DotPlot({
   data,
@@ -358,20 +427,35 @@ export function StackedBars({ data, series, tip }) {
   )
 }
 
-function niceTicks(max, count = 4) {
-  const raw = max / count
+function niceStep(span, count) {
+  const raw = span / count
   const mag = 10 ** Math.floor(Math.log10(raw))
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw)
+  return [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw)
+}
+
+function niceTicks(max, count = 4) {
+  const step = niceStep(max, count)
   return Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => i * step)
 }
 
+// Ticks for an axis that doesn't start at zero (values can be negative).
+function niceRange(min, max, count = 4) {
+  const step = niceStep(max - min, count)
+  const start = Math.floor(min / step) * step
+  const n = Math.ceil((max - start) / step - 1e-9)
+  return Array.from({ length: n + 1 }, (_, i) => +(start + i * step).toFixed(6))
+}
+
 // Time series on one y-axis. The pointer snaps to the nearest month and the
-// tooltip lists every series at that point.
+// tooltip lists every series at that point. `yMin` lets the axis start below
+// (or above) zero; `baseline` is the value drawn as the solid rule.
 export function LineChart({
   labels,
   series,
   height = 220,
   yMax,
+  yMin = 0,
+  baseline = 0,
   yFormat = (v) => v,
   xTicks,
   xFormat = (l) => l,
@@ -388,10 +472,11 @@ export function LineChart({
   const top =
     yMax ??
     Math.max(...series.flatMap((s) => s.values.filter((v) => v != null)))
-  const ticks = niceTicks(top)
+  const ticks = yMin === 0 ? niceTicks(top) : niceRange(yMin, top)
   const yTop = ticks[ticks.length - 1] >= top ? ticks[ticks.length - 1] : top
+  const yBottom = ticks[0]
   const x = (i) => pad.left + (i / (labels.length - 1)) * w
-  const y = (v) => pad.top + h - (v / yTop) * h
+  const y = (v) => pad.top + h - ((v - yBottom) / (yTop - yBottom)) * h
 
   const path = (values) =>
     values
@@ -476,7 +561,7 @@ export function LineChart({
               x2={pad.left + w}
               y1={y(v)}
               y2={y(v)}
-              className={v ? 'viz-gridline' : 'viz-baseline'}
+              className={v === baseline ? 'viz-baseline' : 'viz-gridline'}
             />
             <text
               x={pad.left - 8}
