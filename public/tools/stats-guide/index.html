@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Statistics Formula &amp; Problem Guide · BANA 201A – Mikhail Orlov</title>
+<meta name="theme-color" content="#f3f5f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e131b" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
@@ -20,6 +22,12 @@
   --paper:#0e131b; --surface:#151c27; --sunk:#1b2432; --ink:#e5e9f0; --muted:#9aa6b8; --line:#2a3445; --accent:#86a7ff; --accent-bg:#1b2849; color-scheme:dark }}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6}
+p,li{text-wrap:pretty}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+::selection{background:color-mix(in srgb,var(--accent) 28%,transparent)}
+html{scrollbar-color:var(--line) var(--paper)}
+input{caret-color:var(--accent)}
+article [tabindex="-1"]:focus{outline:none}
 .wrap{max-width:1180px;margin:0 auto;padding-block:28px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .head{display:flex;flex-direction:column;gap:6px;margin-bottom:18px}
 .head h1{font-family:var(--f-display);font-weight:800;font-stretch:88%;font-size:clamp(1.9rem,4vw,2.5rem);line-height:1.05;margin:0}
@@ -30,34 +38,37 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body)
 .layout>*{min-width:0}
 .layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:32px;align-items:start}
 nav.toc{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;font-size:.86rem;padding-right:6px}
-nav.toc p{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 8px}
+nav.toc p{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 8px}
 nav.toc button{display:block;width:100%;text-align:left;font:inherit;border:0;background:none;color:var(--ink);padding:4px 8px;border-radius:4px;cursor:pointer;line-height:1.35}
 nav.toc button.l2{padding-left:20px;color:var(--muted)}
 nav.toc button:hover{background:var(--sunk);color:var(--accent)}
 input.find{width:100%;font:inherit;font-size:.86rem;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);padding:6px 9px;margin-bottom:10px}
 article{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:clamp(18px,3vw,40px);min-width:0}
-article h1,article h2,article h3,article h4{font-family:var(--f-display);line-height:1.2;text-wrap:balance;scroll-margin-top:16px}
-article h1{font-size:1.7rem;font-weight:800;font-stretch:90%;margin:1.6em 0 .5em;padding-top:.8em;border-top:2px solid var(--ink)}
-article h1:first-child{margin-top:0;padding-top:0;border-top:0}
-article h2{font-size:1.3rem;font-weight:700;margin:1.6em 0 .4em}
-article h3{font-size:1.08rem;font-weight:700;margin:1.3em 0 .3em}
-article h4{font-size:.98rem;margin:1.1em 0 .3em}
-article p,article li{max-width:75ch}
+article h2,article h3,article h4,article h5{font-family:var(--f-display);line-height:1.2;text-wrap:balance;scroll-margin-top:16px}
+article h2{font-size:1.7rem;font-weight:800;font-stretch:90%;margin:1.6em 0 .5em;padding-top:.8em;border-top:2px solid var(--ink)}
+article h2:first-child{margin-top:0;padding-top:0;border-top:0}
+article h3{font-size:1.3rem;font-weight:700;margin:1.6em 0 .4em}
+article h4{font-size:1.08rem;font-weight:700;margin:1.3em 0 .3em}
+article h5{font-size:.98rem;margin:1.1em 0 .3em}
+article p,article li{max-width:64ch}
 article ul,article ol{padding-left:1.3em}
 article code{font-family:var(--f-mono);font-size:.86em;background:var(--sunk);padding:1px 5px;border-radius:3px}
 article pre{background:var(--sunk);padding:12px 14px;border-radius:6px;overflow-x:auto}
 article pre code{background:none;padding:0}
-article blockquote{margin:1em 0;padding:8px 14px;border-left:3px solid var(--accent);background:var(--accent-bg);border-radius:0 6px 6px 0}
+article blockquote{margin:1em 0;padding:10px 15px;border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));background:var(--accent-bg);border-radius:6px;max-width:64ch}
+article blockquote p{margin:.4em 0}
 article hr{border:0;border-top:1px solid var(--line);margin:2em 0}
-.tw{overflow-x:auto;margin:1em 0;border:1px solid var(--line);border-radius:6px}
+/* tables sit flat inside the document card rather than in a second card */
+.tw{overflow-x:auto;margin:1em 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
 th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{background:var(--sunk);font-weight:600}
 tr:last-child td{border-bottom:0}
 mark{background:var(--accent-bg);color:inherit}
+@media (pointer:coarse){.tabs button,input.find{min-height:44px} nav.toc button{padding-block:11px}}
 @media (max-width:880px){.layout{grid-template-columns:1fr} nav.toc{position:static;max-height:260px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--surface)}}
 </style>
-</head>
+<meta name="description" content="Figure out which test or formula a problem needs, then work it: chapter 2–10 formulas with Excel steps, and the final exam reference."></head>
 <body>
 <!-- site-bar:start -->
 <style>
@@ -69,22 +80,21 @@ mark{background:var(--accent-bg);color:inherit}
 #site-bar a:focus-visible{outline:2px solid #0068c9;outline-offset:2px;border-radius:2px}
 #site-bar b{all:unset;color:#111;font-weight:600}
 #site-bar i{all:unset;color:#b0b7c3}
+@media (pointer:coarse){#site-bar{padding-block:0}#site-bar a{display:inline-block;padding-block:12px}}
 @media (prefers-color-scheme:dark){#site-bar{color:#9aa5b4;background:#111;border-bottom-color:#2a2f36}#site-bar a{color:#9aa5b4}#site-bar a:hover{color:#6cb6ff}#site-bar b{color:#f3f4f6}#site-bar i{color:#4b5563}}
 </style>
 <nav id="site-bar" aria-label="Site"><a href="/">Mikhail Orlov</a> <i>/</i> <a href="/projects/learning">Learning tools</a> <i>/</i> <span>BANA 201A</span> <i>/</i> <b>Statistics Formula &amp; Problem Guide</b></nav>
 <!-- site-bar:end -->
-
-
 
 <div class="wrap">
   <div class="head">
     <h1>Statistics Formula &amp; Problem Guide</h1>
     <p>Start with <b>Problem routes</b> to work out what kind of question you're facing, then use the formulas and Excel steps it points to.</p>
   </div>
-  <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="routes" aria-selected="false">Problem routes &amp; formulas</button><button type="button" role="tab" data-tab="final" aria-selected="false">Final exam reference</button><button type="button" role="tab" data-tab="formulas" aria-selected="false">Formulas by chapter</button></div>
+  <div class="tabs" role="tablist"><button type="button" role="tab" id="tab-routes" aria-controls="doc-routes" data-tab="routes" aria-selected="false" tabindex="-1">Problem routes &amp; formulas</button><button type="button" role="tab" id="tab-final" aria-controls="doc-final" data-tab="final" aria-selected="false" tabindex="-1">Final exam reference</button><button type="button" role="tab" id="tab-formulas" aria-controls="doc-formulas" data-tab="formulas" aria-selected="false" tabindex="-1">Formulas by chapter</button></div>
   <div class="layout">
     <nav class="toc" aria-label="Contents"><p>Contents</p><input class="find" id="find" type="search" placeholder="Filter sections" aria-label="Filter sections"><div id="toc"></div></nav>
-    <div><article id="doc-routes" data-doc="routes" hidden><h1 id="bana-201a--problem-routing--key-formulas-ch-210">BANA 201A — Problem Routing &amp; Key Formulas (Ch. 2–10)</h1>
+    <div><article id="doc-routes" data-doc="routes" role="tabpanel" aria-labelledby="tab-routes" hidden><h2 id="bana-201a--problem-routing--key-formulas-ch-210">BANA 201A — Problem Routing &amp; Key Formulas (Ch. 2–10)</h2>
 <p><em>Two halves of one workflow. <strong>Part I</strong> takes you from the wording of a problem to the formula numbers you need. <strong>Part II</strong> is the annotated formula reference those numbers point to, with Excel functions. <strong>Part III</strong> holds the shared lookups and end-of-problem checks. Textbook formula numbers are preserved throughout.</em></p>
 <p><strong>How to use it:</strong> start at <a href="#gate-0--triage-by-wording">Gate 0</a>, follow the questions to an endpoint, then jump to the chapter that endpoint names. Every route heading links to its chapter in Part II.</p>
 <p><strong>Notation conventions used here</strong>
@@ -93,7 +103,7 @@ mark{background:var(--accent-bg);color:inherit}
 - Greek = population parameter, Latin = sample statistic. A bar or a hat on a Latin letter means "computed from the sample."
 - Several letters are reused with different meanings across chapters — see <a href="#symbol-collisions-to-watch">Symbol Collisions to Watch</a> before trusting a letter out of context.</p>
 <hr />
-<h2 id="contents">Contents</h2>
+<h3 id="contents">Contents</h3>
 <p><strong>Part I — Problem Decision Tree</strong>
 - <a href="#master-map">Master Map</a>
 - <a href="#gate-0--triage-by-wording">Gate 0 — Triage by wording</a>
@@ -120,8 +130,8 @@ mark{background:var(--accent-bg);color:inherit}
 - <a href="#traps--reminders">Traps &amp; Reminders</a>
 - <a href="#sanity-check-before-submitting">Sanity Check Before Submitting</a></p>
 <hr />
-<h1 id="part-i--problem-decision-tree">Part I — Problem Decision Tree</h1>
-<h2 id="master-map">Master Map</h2>
+<h2 id="part-i--problem-decision-tree">Part I — Problem Decision Tree</h2>
+<h3 id="master-map">Master Map</h3>
 <pre><code>What is the question asking me to do?
 │
 ├─ Summarize data I already have ─────────────────── ROUTE D  (Ch. 2–3)
@@ -140,7 +150,7 @@ mark{background:var(--accent-bg);color:inherit}
 </code></pre>
 <p><strong>Fastest tell:</strong> does the problem hand you a <strong>claim</strong> ("the manager believes…", "is it still 900?") or a <strong>question about magnitude</strong> ("estimate…", "how much…")? Claim → Route T. Magnitude → Route C.</p>
 <hr />
-<h2 id="gate-0--triage-by-wording">Gate 0 — Triage by wording</h2>
+<h3 id="gate-0--triage-by-wording">Gate 0 — Triage by wording</h3>
 <div class="tw"><table>
 <thead>
 <tr>
@@ -188,7 +198,7 @@ mark{background:var(--accent-bg);color:inherit}
 </tbody>
 </table></div>
 <hr />
-<h2 id="route-d--describing-data">ROUTE D — Describing data</h2>
+<h3 id="route-d--describing-data">ROUTE D — Describing data</h3>
 <p><em>Formulas: <a href="#chapter-2--frequency--classes">Ch. 2</a> · <a href="#chapter-3--descriptive-measures--relationships">Ch. 3</a></em></p>
 <p><strong>D1. One variable or two?</strong>
 - <strong>Two</strong> → covariance <code>3.13</code> / <code>3.14</code>, then correlation <code>3.15</code> / <code>3.16</code>. <em>(Report correlation; covariance alone isn't interpretable.)</em>
@@ -231,7 +241,7 @@ mark{background:var(--accent-bg);color:inherit}
 - Otherwise → ordinary mean <code>3.1</code></p>
 <p><strong>D4. Sample or population?</strong> Sample (<code>n − 1</code>, Latin letters, Excel <code>.S</code>) unless the problem says you have <em>every</em> member. Coursework is almost always sample.</p>
 <hr />
-<h2 id="route-p--probability">ROUTE P — Probability</h2>
+<h3 id="route-p--probability">ROUTE P — Probability</h3>
 <p><em>Formulas: <a href="#chapter-4--counting--basic-probability">Ch. 4</a> · <a href="#chapter-5--discrete-random-variables">Ch. 5</a> · <a href="#chapter-6--continuous-distributions">Ch. 6</a> · <a href="#chapter-7--sampling-distributions">Ch. 7</a></em></p>
 <p><strong>P1. Is there a random variable, or just events?</strong>
 - <strong>Just events</strong> (A, B, defective/not, categories) → Ch. 4 laws, go to P2.
@@ -335,7 +345,7 @@ mark{background:var(--accent-bg);color:inherit}
 - "probability that <strong>one randomly selected</strong> item…" → use σ directly: <code>z = (x − μ)/σ</code>  <code>6.3</code>
 - "probability that the <strong>sample mean of n</strong> items…" → first get the standard error <code>7.2</code> (<code>σ/√n</code>), then use it in place of σ. Same for proportions with <code>7.5</code>.</p>
 <hr />
-<h2 id="route-c--confidence-intervals">ROUTE C — Confidence intervals</h2>
+<h3 id="route-c--confidence-intervals">ROUTE C — Confidence intervals</h3>
 <p><em>Formulas: <a href="#chapter-8--confidence-intervals--sample-size">Ch. 8</a> · <a href="#chapter-10--two-sample-procedures">Ch. 10</a></em></p>
 <p><strong>C1. One group or two?</strong>
 - Two → jump to <code>10.4</code> / <code>10.6</code> (means) or <code>10.13</code> (proportions)
@@ -350,7 +360,7 @@ mark{background:var(--accent-bg);color:inherit}
 <p>Every interval is <code>estimate ± (critical value × standard error)</code>. If you can name those three pieces, you have the formula.</p>
 </blockquote>
 <hr />
-<h2 id="route-t--hypothesis-tests">ROUTE T — Hypothesis tests</h2>
+<h3 id="route-t--hypothesis-tests">ROUTE T — Hypothesis tests</h3>
 <p><em>Formulas: <a href="#chapter-9--hypothesis-tests-single-sample">Ch. 9</a> · <a href="#chapter-10--two-sample-procedures">Ch. 10</a></em></p>
 <p><strong>T1. How many populations?</strong>
 - One → T2 · Two → T4</p>
@@ -395,7 +405,7 @@ mark{background:var(--accent-bg);color:inherit}
 - <strong>Yes</strong> → z <code>10.5</code>
 - <strong>No</strong> → t <code>10.8</code>, df from Welch <code>10.7</code> (or Excel <code>T.TEST(...,3)</code>)</p>
 <hr />
-<h2 id="route-n--sample-size">ROUTE N — Sample size</h2>
+<h3 id="route-n--sample-size">ROUTE N — Sample size</h3>
 <div class="tw"><table>
 <thead>
 <tr>
@@ -420,7 +430,7 @@ mark{background:var(--accent-bg);color:inherit}
 </table></div>
 <p>Always round <strong>up</strong>.</p>
 <hr />
-<h2 id="the-z-or-t-question">The z-or-t Question</h2>
+<h3 id="the-z-or-t-question">The z-or-t Question</h3>
 <p><em>(asked constantly)</em></p>
 <p>This is <strong>one</strong> decision, and it applies identically to intervals and tests:</p>
 <pre><code>Is the POPULATION standard deviation σ given in the problem?
@@ -430,7 +440,7 @@ mark{background:var(--accent-bg);color:inherit}
 <p>It does <strong>not</strong> depend on: whether it's a CI or a test, sample size, or one vs two tails.
 <strong>Proportions always use z</strong> — there's no σ to estimate separately, since p determines the spread.</p>
 <hr />
-<h2 id="reading-the-givens">Reading the Givens</h2>
+<h3 id="reading-the-givens">Reading the Givens</h3>
 <p>What the problem hands you often settles the route before you finish reading:</p>
 <div class="tw"><table>
 <thead>
@@ -479,9 +489,9 @@ mark{background:var(--accent-bg);color:inherit}
 </tbody>
 </table></div>
 <hr />
-<h1 id="part-ii--key-formulas-by-chapter">Part II — Key Formulas by Chapter</h1>
+<h2 id="part-ii--key-formulas-by-chapter">Part II — Key Formulas by Chapter</h2>
 <p><em>Each chapter opens with what it's for and any new symbols. Excel functions are listed wherever one exists, so you can work by hand or by spreadsheet.</em></p>
-<h2 id="chapter-2--frequency--classes">Chapter 2 — Frequency &amp; Classes</h2>
+<h3 id="chapter-2--frequency--classes">Chapter 2 — Frequency &amp; Classes</h3>
 <p><strong>For:</strong> organizing raw data into tables/histograms before analyzing it.</p>
 <p><strong>New symbols</strong>
 - <code>n</code> — sample size (number of observations)
@@ -499,7 +509,7 @@ mark{background:var(--accent-bg);color:inherit}
 </li>
 </ul>
 <hr />
-<h2 id="chapter-3--descriptive-measures--relationships">Chapter 3 — Descriptive Measures &amp; Relationships</h2>
+<h3 id="chapter-3--descriptive-measures--relationships">Chapter 3 — Descriptive Measures &amp; Relationships</h3>
 <p><strong>For:</strong> summarizing one variable (center, spread, position) or the relationship between two.</p>
 <p><strong>New symbols</strong>
 - <code>xᵢ</code> — the i-th observation; <code>Σ</code> — "sum of"
@@ -547,7 +557,7 @@ In Excel, <code>.S</code> = sample, <code>.P</code> = population. Same distincti
 Fast route to most of this section: <strong>Data → Data Analysis → Descriptive Statistics</strong> (check "Summary statistics").</p>
 </blockquote>
 <hr />
-<h2 id="chapter-4--counting--basic-probability">Chapter 4 — Counting &amp; Basic Probability</h2>
+<h3 id="chapter-4--counting--basic-probability">Chapter 4 — Counting &amp; Basic Probability</h3>
 <p><strong>For:</strong> probability of events, before any random variable is defined.</p>
 <p><strong>New symbols</strong>
 - <code>P(A)</code> — probability of event A
@@ -577,7 +587,7 @@ Fast route to most of this section: <strong>Data → Data Analysis → Descripti
   <code>P(Ai | B) = P(Ai)·P(B | Ai) / Σ_j [P(Aj)·P(B | Aj)]</code>
   → in Excel, build a table of columns: prior <code>P(Aj)</code>, likelihood <code>P(B|Aj)</code>, joint = product, then posterior = joint / <code>SUM(joint column)</code></p>
 <hr />
-<h2 id="chapter-5--discrete-random-variables">Chapter 5 — Discrete Random Variables</h2>
+<h3 id="chapter-5--discrete-random-variables">Chapter 5 — Discrete Random Variables</h3>
 <p><strong>For:</strong> countable outcomes (0, 1, 2, … successes/arrivals/defectives).</p>
 <p><strong>New symbols</strong>
 - <code>X</code> — a random variable; <code>x</code> — a specific value it can take
@@ -620,7 +630,7 @@ Fast route to most of this section: <strong>Data → Data Analysis → Descripti
 - Expectation (5.17) — <code>E(X) = μ = n · (r / N)</code>
 - Variance (5.18) — <code>Var(X) = n·(r/N)·(1 − r/N)·[(N − n) / (N − 1)]</code></p>
 <hr />
-<h2 id="chapter-6--continuous-distributions">Chapter 6 — Continuous Distributions</h2>
+<h3 id="chapter-6--continuous-distributions">Chapter 6 — Continuous Distributions</h3>
 <p><strong>For:</strong> variables measured on a scale (time, weight, dollars). Probability = <strong>area</strong> under the curve, so P(X = any exact value) = 0.</p>
 <p><strong>New symbols</strong>
 - <code>f(x)</code> — now a probability <strong>density</strong> function (height, not probability)
@@ -650,7 +660,7 @@ Fast route to most of this section: <strong>Data → Data Analysis → Descripti
 <p>Poisson and exponential are the same process from two angles: Poisson counts events per interval, exponential measures the gap between them. If the Poisson mean is μ = 5 arrivals per hour, the exponential mean is 1/5 hour between arrivals. <em>(Some sources call the Poisson rate λ; ASW uses μ for both, so watch which one a given formula wants.)</em></p>
 </blockquote>
 <hr />
-<h2 id="chapter-7--sampling-distributions">Chapter 7 — Sampling Distributions</h2>
+<h3 id="chapter-7--sampling-distributions">Chapter 7 — Sampling Distributions</h3>
 <p><strong>For:</strong> how a statistic (x̄ or p̄) varies from sample to sample. The bridge from descriptive stats to inference.</p>
 <p><strong>New symbols</strong>
 - <code>p̄</code> — sample proportion (the statistic), written <code>p̂</code> in many non-ASW sources · <code>p</code> — population proportion (the parameter)
@@ -674,7 +684,7 @@ Fast route to most of this section: <strong>Data → Data Analysis → Descripti
 Note the √n in the denominator — quadrupling the sample size only halves the standard error.</p>
 </blockquote>
 <hr />
-<h2 id="chapter-8--confidence-intervals--sample-size">Chapter 8 — Confidence Intervals &amp; Sample Size</h2>
+<h3 id="chapter-8--confidence-intervals--sample-size">Chapter 8 — Confidence Intervals &amp; Sample Size</h3>
 <p><strong>For:</strong> estimating an unknown parameter with a range instead of a single number.</p>
 <p><strong>New symbols</strong>
 - <code>α</code> — significance level; confidence level = <code>1 − α</code> (95% CI → α = 0.05)
@@ -706,7 +716,7 @@ Note the √n in the denominator — quadrupling the sample size only halves the
 ToolPak shortcut: <strong>Data → Data Analysis → Descriptive Statistics</strong> with "Confidence Level for Mean" checked returns the t-based margin of error.</p>
 </blockquote>
 <hr />
-<h2 id="chapter-9--hypothesis-tests-single-sample">Chapter 9 — Hypothesis Tests (single-sample)</h2>
+<h3 id="chapter-9--hypothesis-tests-single-sample">Chapter 9 — Hypothesis Tests (single-sample)</h3>
 <p><strong>For:</strong> testing a <em>claim</em> about one parameter, rather than estimating it.</p>
 <p><strong>New symbols</strong>
 - <code>H₀</code> — null hypothesis (status quo; assumed true unless the data contradicts it)
@@ -767,7 +777,7 @@ A two-tailed test at level α and a (1−α) CI always agree: reject H₀ exactl
 If you have the raw data column rather than summary stats, <code>=Z.TEST(data, μ0, σ)</code> returns the <strong>upper-tail</strong> p-value directly (double it for two-tailed).</p>
 </blockquote>
 <hr />
-<h2 id="chapter-10--two-sample-procedures">Chapter 10 — Two-Sample Procedures</h2>
+<h3 id="chapter-10--two-sample-procedures">Chapter 10 — Two-Sample Procedures</h3>
 <p><strong>For:</strong> comparing two populations rather than testing one against a fixed number.</p>
 <p><strong>New symbols</strong>
 - Subscripts <code>1</code>, <code>2</code> — which population/sample (<code>x̄₁</code>, <code>n₁</code>, <code>s₁</code>, <code>p̄₁</code>)
@@ -812,8 +822,8 @@ Matched = each observation in sample 1 is naturally tied to one in sample 2 (sam
 <p><strong>Proportions: CI uses unpooled, hypothesis test uses pooled.</strong> The most commonly missed distinction in the chapter.</p>
 </blockquote>
 <hr />
-<h1 id="part-iii--reference--checks">Part III — Reference &amp; Checks</h1>
-<h2 id="symbol-collisions-to-watch">Symbol Collisions to Watch</h2>
+<h2 id="part-iii--reference--checks">Part III — Reference &amp; Checks</h2>
+<h3 id="symbol-collisions-to-watch">Symbol Collisions to Watch</h3>
 <p>The same letter is reused across chapters with different meanings. Check this before trusting a letter out of context:</p>
 <div class="tw"><table>
 <thead>
@@ -970,7 +980,7 @@ Matched = each observation in sample 1 is naturally tied to one in sample 2 (sam
 <p>Two that cause the most trouble: <code>E</code> (expected value in Ch. 5, margin of error in Ch. 8) and <code>p̄</code> (one group's proportion vs. the pooled proportion in Ch. 10).</p>
 </blockquote>
 <hr />
-<h2 id="excel-cheat-sheet">Excel Cheat Sheet</h2>
+<h3 id="excel-cheat-sheet">Excel Cheat Sheet</h3>
 <p><strong>Naming conventions that save you lookup time</strong>
 - <code>.S</code> = sample (divide by n−1) · <code>.P</code> = population (divide by N)
 - <code>.DIST</code> = you have the value, want the probability · <code>.INV</code> = you have the probability, want the value
@@ -988,7 +998,7 @@ Matched = each observation in sample 1 is naturally tied to one in sample 2 (sam
 - t-Test: Two-Sample Assuming Equal Variances — only if variances are assumed equal
 - t-Test: Paired Two Sample for Means — Ch. 10 matched pairs (10.9)</p>
 <hr />
-<h2 id="traps--reminders">Traps &amp; Reminders</h2>
+<h3 id="traps--reminders">Traps &amp; Reminders</h3>
 <p><em>Everything that costs points, in one place.</em></p>
 <p><strong>Choosing the procedure</strong>
 - <strong>Sample vs. single observation</strong> — if n appears in a probability question, you likely need <code>σ/√n</code>, not σ.
@@ -1009,18 +1019,18 @@ Matched = each observation in sample 1 is naturally tied to one in sample 2 (sam
 - In real formulas, replace <code>μ</code>, <code>σ</code>, <code>x̄</code>, <code>p̄</code> with cell references — Excel won't accept the symbols themselves.
 - Finite population correction <code>√((N − n)/(N − 1))</code> applies when sampling without replacement and <code>n/N &gt; 0.05</code>. <em>(Skipped in BANA 201A — included for textbook completeness.)</em></p>
 <hr />
-<h2 id="sanity-check-before-submitting">Sanity Check Before Submitting</h2>
+<h3 id="sanity-check-before-submitting">Sanity Check Before Submitting</h3>
 <ol>
 <li>Does the answer sit in a possible range? (probabilities 0–1, correlations −1 to 1, variances ≥ 0)</li>
 <li>Does a CI actually contain the point estimate, and is it symmetric around it?</li>
 <li>Do the test conclusion and the CI agree? (a two-tailed test at α and a 1−α CI always match)</li>
 <li>Did you answer the question that was asked — reject/don't reject, plus what that means in the problem's own words?</li>
-</ol></article><article id="doc-final" data-doc="final" hidden><h1 id="bana-201a--final-exam-reference">BANA 201A — Final Exam Reference</h1>
-<h3 id="worked-problems--step-by-step-spss--excel">Worked problems + step-by-step SPSS / Excel</h3>
+</ol></article><article id="doc-final" data-doc="final" role="tabpanel" aria-labelledby="tab-final" hidden><h2 id="bana-201a--final-exam-reference">BANA 201A — Final Exam Reference</h2>
+<h4 id="worked-problems--step-by-step-spss--excel">Worked problems + step-by-step SPSS / Excel</h4>
 <p>Built from HW#4, HW#5, and the Final Review questions. Every problem below has
 the <strong>answer</strong>, then the <strong>exact clicks</strong> to reproduce it, then the <strong>traps</strong>.</p>
 <hr />
-<h1 id="part-0--what-kind-of-problem-is-this-decision-table">PART 0 — "What kind of problem is this?" decision table</h1>
+<h2 id="part-0--what-kind-of-problem-is-this-decision-table">PART 0 — "What kind of problem is this?" decision table</h2>
 <p>Read the question stem, find the row, jump to the section.</p>
 <div class="tw"><table>
 <thead>
@@ -1132,13 +1142,13 @@ review problem indexed by technique, with a coverage check showing which
 topics you've had the fewest reps on.</p>
 </blockquote>
 <hr />
-<h1 id="part-1--simple-linear-regression">PART 1 — SIMPLE LINEAR REGRESSION</h1>
-<h2 id="worked-problem-final-review-q1-edison-electricity">Worked problem: Final Review Q1 (Edison electricity)</h2>
+<h2 id="part-1--simple-linear-regression">PART 1 — SIMPLE LINEAR REGRESSION</h2>
+<h3 id="worked-problem-final-review-q1-edison-electricity">Worked problem: Final Review Q1 (Edison electricity)</h3>
 <blockquote>
 <p>Max temperature (°F) is used to forecast daytime electricity consumption
 (1000 KWH) over a 20-day period. Worksheet <strong>Edison</strong>.</p>
 </blockquote>
-<h3 id="answers">Answers</h3>
+<h4 id="answers">Answers</h4>
 <div class="tw"><table>
 <thead>
 <tr>
@@ -1170,7 +1180,7 @@ topics you've had the fewest reps on.</p>
 </tbody>
 </table></div>
 <hr />
-<h2 id="11-spss--running-the-regression">1.1 SPSS — running the regression</h2>
+<h3 id="11-spss--running-the-regression">1.1 SPSS — running the regression</h3>
 <ol>
 <li>Paste the two columns into <strong>Data View</strong>. Name them in <strong>Variable View</strong>
    (e.g. <code>Temp</code>, <code>Usage</code>). Measure = Scale.</li>
@@ -1185,7 +1195,7 @@ topics you've had the fewest reps on.</p>
    → <strong>Continue</strong></li>
 <li><strong>OK</strong></li>
 </ol>
-<h3 id="reading-the-spss-output">Reading the SPSS output</h3>
+<h4 id="reading-the-spss-output">Reading the SPSS output</h4>
 <ul>
 <li><strong>Model Summary</strong> box → <code>R Square</code> = .781 → part (b)</li>
 <li><strong>ANOVA</strong> box → <code>F</code> = 64.17, <code>Sig.</code> = .000 → part (b) significance
@@ -1197,7 +1207,7 @@ topics you've had the fewest reps on.</p>
 <li><code>Sig.</code> on the Temp row is the t-test for the slope. In <em>simple</em> regression
     this p-value is <strong>identical</strong> to the ANOVA F p-value.</li>
 </ul>
-<h2 id="12-excel--running-the-regression">1.2 Excel — running the regression</h2>
+<h3 id="12-excel--running-the-regression">1.2 Excel — running the regression</h3>
 <ol>
 <li><strong>Data</strong> tab → <strong>Data Analysis</strong> → <strong>Regression</strong> → OK
    <em>(If Data Analysis isn't there: File → Options → Add-ins → Manage: Excel
@@ -1209,14 +1219,14 @@ topics you've had the fewest reps on.</p>
 <li>Check <strong>Residuals</strong>, <strong>Residual Plots</strong>, <strong>Normal Probability Plots</strong></li>
 <li>Pick an Output Range or New Worksheet Ply → <strong>OK</strong></li>
 </ol>
-<h3 id="reading-the-excel-output">Reading the Excel output</h3>
+<h4 id="reading-the-excel-output">Reading the Excel output</h4>
 <ul>
 <li><code>R Square</code> in the top <em>Regression Statistics</em> block</li>
 <li><code>Significance F</code> in the ANOVA block = the model p-value</li>
 <li>Bottom <em>Coefficients</em> block: <code>Intercept</code> = b₀, the X row = b₁,
   and <code>Lower 95% / Upper 95%</code> on the X row = the slope CI</li>
 </ul>
-<h2 id="13-the-f-test-written-out">1.3 The F test, written out</h2>
+<h3 id="13-the-f-test-written-out">1.3 The F test, written out</h3>
 <blockquote>
 <p>H₀: β₁ = 0 (no linear relationship)
 Hₐ: β₁ ≠ 0
@@ -1229,7 +1239,7 @@ temperature is a useful predictor of electricity consumption.</p>
 <p>H₀: β₁ = β₂ = … = β_k = 0
 Hₐ: at least one βᵢ ≠ 0</p>
 </blockquote>
-<h2 id="14-the-four-error-term-assumptions-memorize-this-list">1.4 The four error-term assumptions (memorize this list)</h2>
+<h3 id="14-the-four-error-term-assumptions-memorize-this-list">1.4 The four error-term assumptions (memorize this list)</h3>
 <ol>
 <li>The error term ε is <strong>normally distributed</strong></li>
 <li>E(ε) = 0 — the mean of the errors is zero</li>
@@ -1250,14 +1260,14 @@ plots and describe them</em>. Credit comes from the description, not the verdict
 scatter randomly around zero with no funnel or curvature, so the normality and
 constant-variance assumptions appear reasonable. There is a slight departure
 but nothing serious."</em></p>
-<h2 id="15-r-vs-r²--say-it-right">1.5 R vs R² — say it right</h2>
+<h3 id="15-r-vs-r²--say-it-right">1.5 R vs R² — say it right</h3>
 <ul>
 <li><strong>R</strong> = correlation. Sign = direction, magnitude = strength.</li>
 <li><strong>R²</strong> = "<strong>X explains ___% of the variation in Y</strong>."
   Never say "explains the variance of the model."</li>
 </ul>
 <hr />
-<h1 id="part-2--confidence-interval-vs-prediction-interval">PART 2 — CONFIDENCE INTERVAL vs PREDICTION INTERVAL</h1>
+<h2 id="part-2--confidence-interval-vs-prediction-interval">PART 2 — CONFIDENCE INTERVAL vs PREDICTION INTERVAL</h2>
 <p><strong>This is the single most commonly missed distinction on the exam.</strong></p>
 <div class="tw"><table>
 <thead>
@@ -1285,7 +1295,7 @@ but nothing serious."</em></p>
 </table></div>
 <p>The individual interval is always wider — predicting one person carries the
 extra ε on top of the uncertainty in the line.</p>
-<h3 id="picture-it">Picture it</h3>
+<h4 id="picture-it">Picture it</h4>
 <pre><code>                    at x* close to x̄            at x* far from x̄
 
  INDIVIDUAL (PI)   ├────────●────────┤      ├──────────●──────────┤
@@ -1308,7 +1318,7 @@ PI  (individual):  ŷ ± t · s · √( 1 + 1/n + (x*−x̄)²/Σ(x−x̄)² )
 <p>So as n → ∞ the <strong>mean</strong> band collapses onto the line, but the <strong>individual</strong>
 band never gets narrower than about ±t·s. If an exam answer has the individual
 interval <em>narrower</em> than the mean interval, you read the wrong SPSS columns.</p>
-<h2 id="21-spss--getting-either-interval-the-row-trick">2.1 SPSS — getting either interval (the row-trick)</h2>
+<h3 id="21-spss--getting-either-interval-the-row-trick">2.1 SPSS — getting either interval (the row-trick)</h3>
 <p>SPSS only computes intervals for rows that exist in the data. So:</p>
 <ol>
 <li>Go to the <strong>bottom of Data View</strong> and add a new row.</li>
@@ -1327,7 +1337,7 @@ interval <em>narrower</em> than the mean interval, you read the wrong SPSS colum
 <blockquote>
 <p>Q1(e): row with Temp = 80 → LMCI_1 = 13.088, UMCI_1 = 13.668 → <strong>(13.09, 13.67)</strong></p>
 </blockquote>
-<h2 id="22-excel-does-not-give-you-these">2.2 Excel does NOT give you these</h2>
+<h3 id="22-excel-does-not-give-you-these">2.2 Excel does NOT give you these</h3>
 <p>Excel's Regression tool gives you the slope CI and nothing else. If you're
 forced to do it in Excel, compute by hand from the output:</p>
 <pre><code>ŷ ± t(.025, n−2) · s · sqrt( 1/n + (x*−x̄)² / Σ(x−x̄)² )       ← mean (CI)
@@ -1339,7 +1349,7 @@ forced to do it in Excel, compute by hand from the output:</p>
 <li><code>Σ(x−x̄)²</code> = <code>=DEVSQ(x_range)</code></li>
 </ul>
 <p><strong>On the exam: use SPSS for these. Three clicks vs ten minutes.</strong></p>
-<h3 id="a-fully-worked-numeric-example">A fully worked numeric example</h3>
+<h4 id="a-fully-worked-numeric-example">A fully worked numeric example</h4>
 <p>Small enough to check by hand, so you can see exactly where each number goes.</p>
 <div class="tw"><table>
 <thead>
@@ -1432,7 +1442,7 @@ the output):</p>
 <pre><code>=t_crit * s * SQRT( 1/n + (H1-AVERAGE(A2:A7))^2 / DEVSQ(A2:A7) )        ← CI margin
 =t_crit * s * SQRT( 1 + 1/n + (H1-AVERAGE(A2:A7))^2 / DEVSQ(A2:A7) )    ← PI margin
 </code></pre>
-<h2 id="23-worked-example--hw4-1465-studying-and-grades">2.3 Worked example — HW#4, 14.65 Studying and Grades</h2>
+<h3 id="23-worked-example--hw4-1465-studying-and-grades">2.3 Worked example — HW#4, 14.65 Studying and Grades</h3>
 <blockquote>
 <p>10 students, hours studied vs total points. Mark Sweeney studied 95 hours.</p>
 </blockquote>
@@ -1464,7 +1474,7 @@ the output):</p>
 </table></div>
 <p>Note the wording — <em>"a 95% prediction interval for the total points earned by
 Mark Sweeney"</em> → a named individual → <strong>Individual</strong>, not Mean.</p>
-<h2 id="24-worked-example--hw4-bus-maintenance-all-four-parts">2.4 Worked example — HW#4, Bus Maintenance (all four parts)</h2>
+<h3 id="24-worked-example--hw4-bus-maintenance-all-four-parts">2.4 Worked example — HW#4, Bus Maintenance (all four parts)</h3>
 <blockquote>
 <p>A transit authority wants to know whether bus age is related to annual
 maintenance cost. Sample of 10 buses.</p>
@@ -1510,14 +1520,14 @@ closest thing in the homework to a full exam Question 1.</p>
 maintenance cost of all four-year-old buses,"</em> you'd use <code>LMCI_1</code> / <code>UMCI_1</code>
 and the interval would be much narrower.</p>
 <hr />
-<h1 id="part-3--multiple-regression--dummy-variables">PART 3 — MULTIPLE REGRESSION + DUMMY VARIABLES</h1>
-<h2 id="worked-problem-final-review-q2-tv-news">Worked problem: Final Review Q2 (TV News)</h2>
+<h2 id="part-3--multiple-regression--dummy-variables">PART 3 — MULTIPLE REGRESSION + DUMMY VARIABLES</h2>
+<h3 id="worked-problem-final-review-q2-tv-news">Worked problem: Final Review Q2 (TV News)</h3>
 <blockquote>
 <p>Predict interest in public affairs from TV viewing (hrs/week),
 newspaper/magazine reading (min/day), and network watched (ABC / CBS / NBC).
 Worksheet <strong>TV News</strong>.</p>
 </blockquote>
-<h3 id="answers_1">Answers</h3>
+<h4 id="answers_1">Answers</h4>
 <p><strong>a)</strong> With NBC as the baseline:</p>
 <blockquote>
 <p><strong>Ŷ = 81.076 − 1.133 X₁ + 0.286 X₂ − 0.534 D_ABC + 7.193 D_CBS</strong>
@@ -1538,13 +1548,13 @@ being pushed well beyond where there is any data. The resulting interval
 (12.7 to 61.7) is so wide it carries almost no practical information.
 Secondary reason: only 12 observations with 4 predictors, so there is very
 little data to check the error assumptions or estimate anything precisely.</p>
-<h2 id="31-spss--excel-steps">3.1 SPSS / Excel steps</h2>
+<h3 id="31-spss--excel-steps">3.1 SPSS / Excel steps</h3>
 <p><strong>SPSS:</strong> identical to §1.1 — just drag <strong>all</strong> predictors into the
 Independent(s) box. Dummies go in as ordinary variables.</p>
 <p><strong>Excel:</strong> the <strong>Input X Range must be one contiguous block of columns</strong>, so
 build your dummy columns physically next to the numeric X's before running
 Data Analysis → Regression.</p>
-<h2 id="32-dummy-variables--the-rules">3.2 Dummy variables — the rules</h2>
+<h3 id="32-dummy-variables--the-rules">3.2 Dummy variables — the rules</h3>
 <p><strong>A categorical variable with k levels needs k − 1 dummies.</strong>
 3 networks → 2 dummies. 3 terms → 2 dummies. 12 hours → 11 dummies.
 Using all k causes perfect multicollinearity (the "dummy variable trap") and
@@ -1552,7 +1562,7 @@ the software will drop one or fail.</p>
 <p><strong>Creating them in Excel:</strong> new column, <code>=IF($C2="ABC",1,0)</code>, fill down.
 <strong>Creating them in SPSS:</strong> Transform → Compute Variable → Target <code>ABC</code>,
 Numeric Expression <code>Network = 1</code> (using whatever code you gave ABC).</p>
-<h3 id="the-omitted-level-is-the-baseline--and-it-changes-your-intercept">The omitted level is the baseline — and it changes your intercept</h3>
+<h4 id="the-omitted-level-is-the-baseline--and-it-changes-your-intercept">The omitted level is the baseline — and it changes your intercept</h4>
 <p>The official solution used <strong>ABC as baseline</strong>:</p>
 <blockquote>
 <p>Ŷ = 80.542 − 1.133X₁ + 0.286X₂ + 7.727 D_CBS + 0.534 D_NBC</p>
@@ -1565,19 +1575,19 @@ Numeric Expression <code>Network = 1</code> (using whatever code you gave ABC).<
 80.542 + 7.727 = 88.269 one way, and 81.076 + 7.193 = 88.269 the other. Both
 are fully correct — but you <strong>must state which level is the baseline</strong>, or the
 equation can't be read.</p>
-<h3 id="interpreting-a-dummy-coefficient">Interpreting a dummy coefficient</h3>
+<h4 id="interpreting-a-dummy-coefficient">Interpreting a dummy coefficient</h4>
 <blockquote>
 <p>"Holding TV viewing and reading constant, CBS viewers score <strong>7.193 points
 higher</strong> in interest in public affairs <strong>than NBC viewers</strong> (the baseline)."</p>
 </blockquote>
 <p>Always end with "<strong>than [baseline]</strong>." A dummy coefficient is a <em>difference
 from the omitted category</em>, never a standalone level.</p>
-<h3 id="substituting-to-get-a-sub-model-part-c">Substituting to get a sub-model (part c)</h3>
+<h4 id="substituting-to-get-a-sub-model-part-c">Substituting to get a sub-model (part c)</h4>
 <p>Set the dummies to that group's values and fold the constants into the intercept:
 - NBC: D_ABC = 0, D_CBS = 0 → intercept stays 81.076
 - ABC: D_ABC = 1, D_CBS = 0 → intercept 81.076 − 0.534 = 80.542
 - CBS: D_ABC = 0, D_CBS = 1 → intercept 81.076 + 7.193 = 88.269</p>
-<h2 id="33-testing-one-predictor-vs-the-whole-model">3.3 Testing ONE predictor vs the WHOLE model</h2>
+<h3 id="33-testing-one-predictor-vs-the-whole-model">3.3 Testing ONE predictor vs the WHOLE model</h3>
 <div class="tw"><table>
 <thead>
 <tr>
@@ -1606,7 +1616,7 @@ Hₐ: β₃ ≠ 0, given the others are in the model
 t = −3.253, p = .001 &lt; .05 → reject H₀; zoo membership is significant.</p>
 </blockquote>
 <p><em>(HW#4, 15.55 Zoo — worked in full at §3.4.)</em></p>
-<h2 id="34-worked-example--hw4-1555-zoo-spending-all-four-parts">3.4 Worked example — HW#4, 15.55 Zoo Spending (all four parts)</h2>
+<h3 id="34-worked-example--hw4-1555-zoo-spending-all-four-parts">3.4 Worked example — HW#4, 15.55 Zoo Spending (all four parts)</h3>
 <blockquote>
 <p>125 family visits to the Cincinnati Zoo. Predict amount spent from family
 size, distance lived from the zoo, and whether the family has a membership.</p>
@@ -1652,7 +1662,7 @@ is statistically significant.</p>
 the software's number, not your hand-rounded one.)</em></p>
 <p>Note this is a <strong>point estimate</strong>, not an interval. If the question had asked
 for a range, you'd need §2.1 and the wording would tell you which kind.</p>
-<h2 id="35-more-dummy-variable-practice-from-hw4">3.5 More dummy-variable practice from HW#4</h2>
+<h3 id="35-more-dummy-variable-practice-from-hw4">3.5 More dummy-variable practice from HW#4</h3>
 <p><strong>15.37 Refrigerators</strong> — ŷ = −1579.018 + 129.897(cu ft) + 78.924(ice/water).
 The ice-and-water dummy has t = 0.323, p = .751 &gt; .05 → <strong>not</strong> significant
 once cubic feet is accounted for.</p>
@@ -1662,10 +1672,10 @@ once cubic feet is accounted for.</p>
 - On repair <em>person</em>: ŷ = 4.620 − 1.600x₃. R = −.782, R² = .611,
   F = 12.561, p = .008 → <strong>good fit</strong>, significant.</p>
 <hr />
-<h1 id="part-4--logistic-regression">PART 4 — LOGISTIC REGRESSION</h1>
+<h2 id="part-4--logistic-regression">PART 4 — LOGISTIC REGRESSION</h2>
 <p><strong>Use when Y is binary (0/1). Excel cannot do this — SPSS only.</strong></p>
 <blockquote>
-<h3 id="-read-this-before-doing-any-algebra">⚠️ READ THIS BEFORE DOING ANY ALGEBRA</h3>
+<h4 id="-read-this-before-doing-any-algebra">⚠️ READ THIS BEFORE DOING ANY ALGEBRA</h4>
 <p><strong>Asked for a probability? Use SPSS → Save → Probabilities. Do not compute
 by hand.</strong></p>
 <p>Add a row with the given X values, leave Y blank, re-run, read <code>PRE_1</code>.
@@ -1677,8 +1687,8 @@ sign or a decimal, and SPSS gives the exact answer for free.</p>
 <p>The one case you genuinely must do by hand: <strong>solving backwards</strong> for the X
 that produces a given probability (§4.5). SPSS won't do that one for you.</p>
 </blockquote>
-<h2 id="worked-problem-final-review-q3-cellphone-cancellation">Worked problem: Final Review Q3 (Cellphone cancellation)</h2>
-<h3 id="spss-output">SPSS output</h3>
+<h3 id="worked-problem-final-review-q3-cellphone-cancellation">Worked problem: Final Review Q3 (Cellphone cancellation)</h3>
+<h4 id="spss-output">SPSS output</h4>
 <div class="tw"><table>
 <thead>
 <tr>
@@ -1748,7 +1758,7 @@ that produces a given probability (§4.5). SPSS won't do that one for you.</p>
 </tr>
 </tbody>
 </table></div>
-<h3 id="answers_2">Answers</h3>
+<h4 id="answers_2">Answers</h4>
 <p><strong>a) The equation.</strong> Logit form:</p>
 <blockquote>
 <p><strong>ĝ(x) = −1.189 − 0.004·AccountWeeks − 2.556·ContractRenewal
@@ -1777,7 +1787,7 @@ p = e^0.811 / (1 + e^0.811) = 2.2503 / 3.2503 = 0.692
 <blockquote>
 <p><strong>≈ 0.690 — about a 69% chance of cancelling.</strong></p>
 </blockquote>
-<h2 id="41-spss--running-binary-logistic-regression">4.1 SPSS — running binary logistic regression</h2>
+<h3 id="41-spss--running-binary-logistic-regression">4.1 SPSS — running binary logistic regression</h3>
 <ol>
 <li><strong>Analyze → Regression → Binary Logistic</strong></li>
 <li>The 0/1 outcome (<code>Cancel</code>) → <strong>Dependent</strong></li>
@@ -1789,7 +1799,7 @@ p = e^0.811 / (1 + e^0.811) = 2.2503 / 3.2503 = 0.692
 <p>The saved column <code>PRE_1</code> in Data View is the predicted probability for every
 case — that's how you answer "estimate the probability that a customer
 with … would cancel" <strong>without doing any algebra</strong>.</p>
-<h2 id="42--the-row-trick--the-default-way-to-answer-any-probability-part">4.2 ⭐ The row-trick — THE default way to answer any "probability" part</h2>
+<h3 id="42--the-row-trick--the-default-way-to-answer-any-probability-part">4.2 ⭐ The row-trick — THE default way to answer any "probability" part</h3>
 <ol>
 <li>Add a new row at the bottom of Data View with
    AccountWeeks = 140, ContractRenewal = 1, CustServCalls = 4, DayMins = 200,
@@ -1799,7 +1809,7 @@ with … would cancel" <strong>without doing any algebra</strong>.</p>
 </ol>
 <p>This is what the official solution means by <em>"From SPSS (using the 'save'
 option), probability = 0.690."</em></p>
-<h2 id="43-reading-expb--the-odds-ratio">4.3 Reading Exp(B) — the odds ratio</h2>
+<h3 id="43-reading-expb--the-odds-ratio">4.3 Reading Exp(B) — the odds ratio</h3>
 <p>Odds = p / (1 − p). Exp(B) = what happens to the odds per <strong>one-unit</strong> increase.</p>
 <div class="tw"><table>
 <thead>
@@ -1862,7 +1872,7 @@ option), probability = 0.690."</em></p>
 </table></div>
 <p><strong>Multi-unit change:</strong> raise it to a power. A 10-unit increase with
 Exp(B) = 1.246 → 1.246¹⁰ ≈ 9.1× the odds.</p>
-<h2 id="44-the-two-significance-tests-in-logistic-regression">4.4 The two significance tests in logistic regression</h2>
+<h3 id="44-the-two-significance-tests-in-logistic-regression">4.4 The two significance tests in logistic regression</h3>
 <div class="tw"><table>
 <thead>
 <tr>
@@ -1890,7 +1900,7 @@ Exp(B) = 1.246 → 1.246¹⁰ ≈ 9.1× the odds.</p>
 <p>H₀: β₁ = β₂ = 0; Hₐ: at least one βᵢ ≠ 0.
 Omnibus χ² = 47.869, df = 2, p &lt; .001 → reject H₀; the model is significant.</p>
 </blockquote>
-<h2 id="45-solving-backwards-for-a-threshold-hw4-1546-direct-deposit">4.5 Solving backwards for a threshold (HW#4, 15.46 Direct Deposit)</h2>
+<h3 id="45-solving-backwards-for-a-threshold-hw4-1546-direct-deposit">4.5 Solving backwards for a threshold (HW#4, 15.46 Direct Deposit)</h3>
 <blockquote>
 <p>ĝ(x) = −2.633 + 0.220x. "What balance gives probability ≥ 0.50?"</p>
 </blockquote>
@@ -1906,7 +1916,7 @@ just setting the logit to zero.</p>
 - Odds ratio = e^0.220 = <strong>1.246</strong> → each extra $100 of average balance raises
   the odds of signing up by a factor of 1.246 (~25%). A $1,000 increase
   (10 units) multiplies the odds by 1.246¹⁰ ≈ 9.1.</p>
-<h2 id="46-more-logistic-practice-hw4-1547-lakeland-retention">4.6 More logistic practice (HW#4, 15.47 Lakeland retention)</h2>
+<h3 id="46-more-logistic-practice-hw4-1547-lakeland-retention">4.6 More logistic practice (HW#4, 15.47 Lakeland retention)</h3>
 <p>ĝ(x₁, x₂) = −6.893 + 2.539·GPA + 1.561·Program
 - 2.5 GPA, no program: logit = −0.5455 → p = <strong>0.367</strong>
 - 2.5 GPA, program: logit = 1.0155 → p = <strong>0.734</strong>
@@ -1917,8 +1927,8 @@ just setting the logit to zero.</p>
 - When x₂ = 0, E(y) is the probability that a student <strong>who did not attend
   orientation</strong> returns for sophomore year, given their first-semester GPA.</p>
 <hr />
-<h1 id="part-5--chi-square-test-counts-in-a-table">PART 5 — CHI-SQUARE TEST (counts in a table)</h1>
-<h2 id="worked-problem-final-review-q4-big-4-appliance-in-store-credit">Worked problem: Final Review Q4 (Big-4 Appliance, in-store credit)</h2>
+<h2 id="part-5--chi-square-test-counts-in-a-table">PART 5 — CHI-SQUARE TEST (counts in a table)</h2>
+<h3 id="worked-problem-final-review-q4-big-4-appliance-in-store-credit">Worked problem: Final Review Q4 (Big-4 Appliance, in-store credit)</h3>
 <div class="tw"><table>
 <thead>
 <tr>
@@ -1961,7 +1971,7 @@ just setting the logit to zero.</p>
 </tr>
 </tbody>
 </table></div>
-<h3 id="full-write-up-reproduce-this-shape-on-the-exam">Full write-up (reproduce this shape on the exam)</h3>
+<h4 id="full-write-up-reproduce-this-shape-on-the-exam">Full write-up (reproduce this shape on the exam)</h4>
 <p><strong>Notation:</strong> Let pᵢ = the population proportion of appliance buyers in age
 group i who use in-store credit, i = 1, …, 5.</p>
 <blockquote>
@@ -2017,7 +2027,7 @@ differ across age groups at the 0.05 significance level.</p>
 <p>It's a close call — at α = .10 you <em>would</em> reject. Don't round the
 conclusion; compare to the α you were given.</p>
 </blockquote>
-<h2 id="51-spss--the-weight-cases-method">5.1 SPSS — the Weight Cases method</h2>
+<h3 id="51-spss--the-weight-cases-method">5.1 SPSS — the Weight Cases method</h3>
 <p>The data arrives as a summary table, not raw rows, so SPSS has to be told the
 counts are frequencies:</p>
 <ol>
@@ -2034,14 +2044,14 @@ counts are frequencies:</p>
 </ol>
 <p>Read the <strong>Chi-Square Tests</strong> box → the <strong>Pearson Chi-Square</strong> row gives
 Value = 8.631, df = 4, Asymptotic Sig. (2-sided) = .071.</p>
-<h2 id="52-excel">5.2 Excel</h2>
+<h3 id="52-excel">5.2 Excel</h3>
 <p>Lay out the observed table, then build the expected table with
 <code>=row_total*column_total/grand_total</code> in each cell.</p>
 <pre><code>p-value         =CHISQ.TEST(observed_range, expected_range)
 critical value  =CHISQ.INV.RT(0.05, 4)
 statistic       =SUMPRODUCT((obs_range-exp_range)^2/exp_range)
 </code></pre>
-<h2 id="53-traps">5.3 Traps</h2>
+<h3 id="53-traps">5.3 Traps</h3>
 <ul>
 <li><strong>df = (r−1)(c−1)</strong>, not n−1. A 2×5 table → 4, not 9.</li>
 <li>Expected counts are <strong>row × column / grand total</strong> — not "n divided by the
@@ -2050,13 +2060,13 @@ statistic       =SUMPRODUCT((obs_range-exp_range)^2/exp_range)
 <li>Every expected count should be ≥ 5 for the test to be valid.</li>
 </ul>
 <hr />
-<h1 id="part-6--anova-comparing-3-means">PART 6 — ANOVA (comparing 3+ means)</h1>
-<h2 id="worked-problem-final-review-q7-facebook-hours-by-season">Worked problem: Final Review Q7 (Facebook hours by season)</h2>
+<h2 id="part-6--anova-comparing-3-means">PART 6 — ANOVA (comparing 3+ means)</h2>
+<h3 id="worked-problem-final-review-q7-facebook-hours-by-season">Worked problem: Final Review Q7 (Facebook hours by season)</h3>
 <blockquote>
 <p>Does the season of the year affect hours/week spent on Facebook?
 Worksheet <strong>Facebook</strong>, four seasons.</p>
 </blockquote>
-<h3 id="a-which-test-and-its-assumptions">a) Which test, and its assumptions</h3>
+<h4 id="a-which-test-and-its-assumptions">a) Which test, and its assumptions</h4>
 <p><strong>Use one-way ANOVA</strong> — comparing means across more than two groups; a t-test
 only handles two.</p>
 <p>Assumptions, stated <strong>in context</strong>:
@@ -2064,7 +2074,7 @@ only handles two.</p>
 2. The <strong>variances are equal</strong> across the four seasons
 3. The samples were <strong>collected independently</strong> — students were selected
    randomly and each student appears in only one season</p>
-<h3 id="b-conclusion-at-α--05">b) Conclusion at α = .05</h3>
+<h4 id="b-conclusion-at-α--05">b) Conclusion at α = .05</h4>
 <p><strong>Notation:</strong> Let μⱼ = the average hours per week students spend on Facebook
 in season j, j = 1, 2, 3, 4.</p>
 <blockquote>
@@ -2074,14 +2084,14 @@ in season j, j = 1, 2, 3, 4.</p>
 <p>From the Excel ANOVA output, <strong>p-value = 0.038</strong>.
 Since .038 &lt; .05 → <strong>reject H₀</strong>. The professor can conclude that season does
 affect the time students spend on Facebook at the 0.05 significance level.</p>
-<h3 id="c-conclusion-at-α--01">c) Conclusion at α = .01</h3>
+<h4 id="c-conclusion-at-α--01">c) Conclusion at α = .01</h4>
 <p>p = .038 &gt; .01 → <strong>do not reject H₀</strong>. At the 0.01 level the evidence does not
 show any difference between seasons.</p>
 <blockquote>
 <p><strong>The point of the two-part question:</strong> the same p-value flips the
 conclusion depending on α. Always compare p to the α you were handed.</p>
 </blockquote>
-<h2 id="61-excel--anova-single-factor-easiest-route">6.1 Excel — ANOVA: Single Factor (easiest route)</h2>
+<h3 id="61-excel--anova-single-factor-easiest-route">6.1 Excel — ANOVA: Single Factor (easiest route)</h3>
 <p>Works directly on side-by-side columns, which is how the data usually arrives.</p>
 <ol>
 <li>Arrange the data with <strong>one column per group</strong> (Winter, Spring, Summer, Fall)</li>
@@ -2093,7 +2103,7 @@ conclusion depending on α. Always compare p to the α you were handed.</p>
 </ol>
 <p>Output gives <code>F</code>, <code>P-value</code>, and <code>F crit</code>. Reject H₀ if <strong>P-value &lt; α</strong>
 (equivalently if F &gt; F crit).</p>
-<h2 id="62-spss--one-way-anova-needs-stacked-data">6.2 SPSS — One-Way ANOVA (needs stacked data)</h2>
+<h3 id="62-spss--one-way-anova-needs-stacked-data">6.2 SPSS — One-Way ANOVA (needs stacked data)</h3>
 <p>SPSS wants <strong>two</strong> columns, not four: one grouping column and one value column.</p>
 <ol>
 <li>Restack: <code>Season</code> (1–4) and <code>Hours</code> — every observation on its own row.
@@ -2104,7 +2114,7 @@ conclusion depending on α. Always compare p to the α you were handed.</p>
    (Levene's — this tests assumption #2) → Continue → <strong>OK</strong></li>
 </ol>
 <p>If the data is already side-by-side, <strong>Excel is faster.</strong> Use it.</p>
-<h2 id="63-anova-table-structure">6.3 ANOVA table structure</h2>
+<h3 id="63-anova-table-structure">6.3 ANOVA table structure</h3>
 <div class="tw"><table>
 <thead>
 <tr>
@@ -2141,8 +2151,8 @@ conclusion depending on α. Always compare p to the α you were handed.</p>
 </table></div>
 <p>k = number of groups, n = total observations. With 4 seasons: df = 3 and n − 4.</p>
 <hr />
-<h1 id="part-7--forecasting-smoothing--moving-averages">PART 7 — FORECASTING: SMOOTHING &amp; MOVING AVERAGES</h1>
-<h2 id="worked-problem-final-review-q5-six-pack-bud-light-13-weeks">Worked problem: Final Review Q5 (Six-pack Bud Light, 13 weeks)</h2>
+<h2 id="part-7--forecasting-smoothing--moving-averages">PART 7 — FORECASTING: SMOOTHING &amp; MOVING AVERAGES</h2>
+<h3 id="worked-problem-final-review-q5-six-pack-bud-light-13-weeks">Worked problem: Final Review Q5 (Six-pack Bud Light, 13 weeks)</h3>
 <p>Last four weeks of sales: 22, 12, 16, 22.</p>
 <div class="tw"><table>
 <thead>
@@ -2167,7 +2177,7 @@ conclusion depending on α. Always compare p to the α you were handed.</p>
 </tbody>
 </table></div>
 <p>Check on (a): F₁₄ = 0.8(22) + 0.2(15.6) = 17.6 + 3.12 = <strong>20.72</strong></p>
-<h2 id="71-the-formulas">7.1 The formulas</h2>
+<h3 id="71-the-formulas">7.1 The formulas</h3>
 <p><strong>Exponential smoothing:</strong></p>
 <pre><code>F_{t+1} = α·Y_t + (1 − α)·F_t
 </code></pre>
@@ -2185,7 +2195,7 @@ conclusion depending on α. Always compare p to the α you were handed.</p>
 MAE = Σ|e_t| / n        MSE = Σe_t² / n        RMSE = √MSE
 </code></pre>
 <p><strong>Lower is better. Whichever method has the lower MAE/MSE wins.</strong></p>
-<h2 id="72-excel--the-safe-way-build-it-by-formula">7.2 Excel — the safe way (build it by formula)</h2>
+<h3 id="72-excel--the-safe-way-build-it-by-formula">7.2 Excel — the safe way (build it by formula)</h3>
 <p>Faster and less error-prone than the Data Analysis tool, and it gives you
 MAE/MSE, which you need for part (c).</p>
 <p>With sales in <strong>B2:B14</strong> (weeks 1–13):</p>
@@ -2237,7 +2247,7 @@ MAE/MSE, which you need for part (c).</p>
 </table></div>
 <p><strong>4-week moving average:</strong> <code>C6</code> = <code>=AVERAGE(B2:B5)</code>, fill down.
 The Week-14 forecast is <code>=AVERAGE(B11:B14)</code>.</p>
-<h2 id="73-excel--using-the-data-analysis-tools">7.3 Excel — using the Data Analysis tools</h2>
+<h3 id="73-excel--using-the-data-analysis-tools">7.3 Excel — using the Data Analysis tools</h3>
 <p><strong>Exponential Smoothing:</strong>
 1. <strong>Data → Data Analysis → Exponential Smoothing</strong>
 2. <strong>Input Range</strong> = the sales column
@@ -2254,7 +2264,7 @@ The Week-14 forecast is <code>=AVERAGE(B11:B14)</code>.</p>
 If your forecasts look like they're tracking the data too slowly, you
 inverted it.</p>
 </blockquote>
-<h2 id="74-worked-example--hw5-commodity-futures-index">7.4 Worked example — HW#5, Commodity Futures Index</h2>
+<h3 id="74-worked-example--hw5-commodity-futures-index">7.4 Worked example — HW#5, Commodity Futures Index</h3>
 <p>10 weeks: 7.35, 7.40, 7.55, 7.56, 7.60, 7.52, 7.52, 7.70, 7.62, 7.55</p>
 <div class="tw"><table>
 <thead>
@@ -2281,7 +2291,7 @@ inverted it.</p>
 Week 11 forecast = <strong>7.5737</strong>.</p>
 <p>Pattern in the plot: a <strong>horizontal / stationary pattern with random
 fluctuation</strong> — no strong trend, no seasonality.</p>
-<h3 id="naming-the-pattern-they-ask-this">Naming the pattern (they ask this)</h3>
+<h4 id="naming-the-pattern-they-ask-this">Naming the pattern (they ask this)</h4>
 <ul>
 <li><strong>Horizontal</strong> — fluctuates around a constant level</li>
 <li><strong>Trend</strong> — sustained drift up or down</li>
@@ -2290,13 +2300,13 @@ fluctuation</strong> — no strong trend, no seasonality.</p>
 <li><strong>Cyclical</strong> — long multi-year swings</li>
 </ul>
 <hr />
-<h1 id="part-8--time-series-with-seasonality--trend">PART 8 — TIME SERIES WITH SEASONALITY + TREND</h1>
-<h2 id="worked-problem-final-review-q6-statistics-course-enrolments">Worked problem: Final Review Q6 (Statistics course enrolments)</h2>
+<h2 id="part-8--time-series-with-seasonality--trend">PART 8 — TIME SERIES WITH SEASONALITY + TREND</h2>
+<h3 id="worked-problem-final-review-q6-statistics-course-enrolments">Worked problem: Final Review Q6 (Statistics course enrolments)</h3>
 <blockquote>
 <p>Enrolments by term over several years. Worksheet <strong>Statistics</strong>.
 3 terms per year → <strong>2 dummies</strong> (Term 3 is the baseline), plus t.</p>
 </blockquote>
-<h3 id="answers_3">Answers</h3>
+<h4 id="answers_3">Answers</h4>
 <p><strong>a) The model:</strong></p>
 <blockquote>
 <p><strong>Ŷ = 795.5 − 8.667·t + 106.167·Q1 + 58.333·Q2</strong>
@@ -2348,7 +2358,7 @@ after removing the seasonal effect.</p>
 </tr>
 </tbody>
 </table></div>
-<h2 id="81-how-to-build-this--step-by-step">8.1 How to build this — step by step</h2>
+<h3 id="81-how-to-build-this--step-by-step">8.1 How to build this — step by step</h3>
 <ol>
 <li><strong>Sort the data in time order</strong> and add a column <code>t</code> = 1, 2, 3, … through
    the end of the series. <strong>Never restart t each year.</strong></li>
@@ -2364,14 +2374,14 @@ after removing the seasonal effect.</p>
 <p><strong>SPSS:</strong> Analyze → Regression → Linear; Enrolment → Dependent;
 t, Q1, Q2 → Independent(s).</p>
 <p><strong>Excel:</strong> Data Analysis → Regression, X Range spanning the t + dummy columns.</p>
-<h2 id="82-interpretation-phrasing">8.2 Interpretation phrasing</h2>
+<h3 id="82-interpretation-phrasing">8.2 Interpretation phrasing</h3>
 <ul>
 <li><strong>Trend coefficient</strong> → "enrolment changes by [b_t] students <strong>per period</strong>,
   holding season constant." Negative = declining.</li>
 <li><strong>Seasonal coefficient</strong> → "Term 1 averages [b] students <strong>more than
   Term 3, the baseline</strong>, after accounting for trend."</li>
 </ul>
-<h2 id="83-worked-example--hw5-1731-air-pollution">8.3 Worked example — HW#5, 17.31 Air Pollution</h2>
+<h3 id="83-worked-example--hw5-1731-air-pollution">8.3 Worked example — HW#5, 17.31 Air Pollution</h3>
 <p>12 hours × 3 days = 36 observations. <strong>11 dummies</strong> (Hour 1 … Hour 11), with
 the 5–6 p.m. hour as baseline.</p>
 <p><strong>Seasonal only:</strong></p>
@@ -2425,8 +2435,8 @@ the 5–6 p.m. hour as baseline.</p>
 <p>The trend-model forecasts run about 10.5 higher — that's 0.4375 × 24 periods
 of accumulated trend.</p>
 <hr />
-<h1 id="part-9--cheat-card">PART 9 — CHEAT CARD</h1>
-<h2 id="spss-menu-paths">SPSS menu paths</h2>
+<h2 id="part-9--cheat-card">PART 9 — CHEAT CARD</h2>
+<h3 id="spss-menu-paths">SPSS menu paths</h3>
 <div class="tw"><table>
 <thead>
 <tr>
@@ -2473,7 +2483,7 @@ of accumulated trend.</p>
 </tr>
 </tbody>
 </table></div>
-<h2 id="excel-data-analysis-tools">Excel Data Analysis tools</h2>
+<h3 id="excel-data-analysis-tools">Excel Data Analysis tools</h3>
 <div class="tw"><table>
 <thead>
 <tr>
@@ -2525,7 +2535,7 @@ of accumulated trend.</p>
 </tr>
 </tbody>
 </table></div>
-<h2 id="spss-output--what-to-grab">SPSS output → what to grab</h2>
+<h3 id="spss-output--what-to-grab">SPSS output → what to grab</h3>
 <div class="tw"><table>
 <thead>
 <tr>
@@ -2582,7 +2592,7 @@ of accumulated trend.</p>
 </tr>
 </tbody>
 </table></div>
-<h2 id="degrees-of-freedom">Degrees of freedom</h2>
+<h3 id="degrees-of-freedom">Degrees of freedom</h3>
 <div class="tw"><table>
 <thead>
 <tr>
@@ -2621,7 +2631,7 @@ of accumulated trend.</p>
 </tr>
 </tbody>
 </table></div>
-<h2 id="formula-quick-list">Formula quick list</h2>
+<h3 id="formula-quick-list">Formula quick list</h3>
 <pre><code>R² = SSR/SST = proportion of variation in Y explained by the X's
 
 CI for mean Y:  ŷ ± t(.025, n−2)·s·√( 1/n + (x*−x̄)²/Σ(x−x̄)² )
@@ -2635,7 +2645,7 @@ Logistic:  ĝ(x) = b₀ + b₁x₁ + …       p = e^ĝ / (1 + e^ĝ)
 F_{t+1} = α·Y_t + (1−α)·F_t     MAE = Σ|e|/n     MSE = Σe²/n
 </code></pre>
 <hr />
-<h1 id="part-10--things-that-cost-points">PART 10 — THINGS THAT COST POINTS</h1>
+<h2 id="part-10--things-that-cost-points">PART 10 — THINGS THAT COST POINTS</h2>
 <ol>
 <li><strong>"CI for the mean" vs "PI for an individual."</strong> A name or the word
    <em>individual/specific</em> → the wider interval. §2</li>
@@ -2659,7 +2669,7 @@ F_{t+1} = α·Y_t + (1−α)·F_t     MAE = Σ|e|/n     MSE = Σe²/n
 <li><strong>Don't round mid-calculation.</strong> Carry the coefficients as SPSS gives them.</li>
 </ol>
 <hr />
-<h1 id="part-11--answer-templates-fill-in-the-blanks">PART 11 — ANSWER TEMPLATES (fill in the blanks)</h1>
+<h2 id="part-11--answer-templates-fill-in-the-blanks">PART 11 — ANSWER TEMPLATES (fill in the blanks)</h2>
 <p><strong>Overall model significance</strong></p>
 <blockquote>
 <p>H₀: β₁ = … = β_k = 0 · Hₐ: at least one βᵢ ≠ 0
@@ -2700,11 +2710,11 @@ ____ ____ the odds of ____ by a factor of ____ (about ____%), holding the
 other variables constant.</p>
 </blockquote>
 <hr />
-<h1 id="part-12--practice-problem-index">PART 12 — PRACTICE PROBLEM INDEX</h1>
+<h2 id="part-12--practice-problem-index">PART 12 — PRACTICE PROBLEM INDEX</h2>
 <p>Every problem from HW#4, HW#5 and the Final Review, mapped to the section that
 teaches it. Use this two ways: <strong>before</strong> the exam, work a problem then check
 the section; <strong>during</strong> the exam, recognize the shape and jump.</p>
-<h2 id="by-source">By source</h2>
+<h3 id="by-source">By source</h3>
 <div class="tw"><table>
 <thead>
 <tr>
@@ -2813,7 +2823,7 @@ the section; <strong>during</strong> the exam, recognize the shape and jump.</p>
 </tr>
 </tbody>
 </table></div>
-<h2 id="by-technique--how-much-practice-you-actually-have">By technique — how much practice you actually have</h2>
+<h3 id="by-technique--how-much-practice-you-actually-have">By technique — how much practice you actually have</h3>
 <div class="tw"><table>
 <thead>
 <tr>
@@ -2871,7 +2881,7 @@ appears once in the review and nowhere in the homework, so they're the two
 you've had the least reps on — and both are heavily <em>write-up</em> graded
 (notation, hypotheses, conclusion), which is exactly what Part 11 templates.</p>
 </blockquote>
-<h2 id="self-test-can-you-do-these-without-looking">Self-test: can you do these without looking?</h2>
+<h3 id="self-test-can-you-do-these-without-looking">Self-test: can you do these without looking?</h3>
 <ol>
 <li>Given a question stem, name the tool in under 10 seconds → <strong>Part 0</strong></li>
 <li>Which SPSS checkbox gives a <strong>mean</strong> interval vs an <strong>individual</strong> one? → §2.1</li>
@@ -2883,7 +2893,7 @@ you've had the least reps on — and both are heavily <em>write-up</em> graded
 <li>Write H₀ and Hₐ for a chi-square test, with notation defined → Part 11</li>
 <li>Does t reset at the start of each year in a trend model? → §8.1</li>
 <li>p = .04, α = .01 — what's your conclusion sentence? → §6c, §10 item 6</li>
-</ol></article><article id="doc-formulas" data-doc="formulas" hidden><h1 id="key-formulas--chapters-210-annotated--excel">Key Formulas — Chapters 2–10 (annotated + Excel)</h1>
+</ol></article><article id="doc-formulas" data-doc="formulas" role="tabpanel" aria-labelledby="tab-formulas" hidden><h2 id="key-formulas--chapters-210-annotated--excel">Key Formulas — Chapters 2–10 (annotated + Excel)</h2>
 <p><em>Textbook formula numbers preserved. Each chapter opens with what it's for and any new symbols. Excel functions are listed wherever one exists, so you can work by hand or by spreadsheet.</em></p>
 <p>Table of contents
 - <a href="#chapter-2--frequency--classes">Chapter 2 — Frequency &amp; Classes</a>
@@ -2899,7 +2909,7 @@ you've had the least reps on — and both are heavily <em>write-up</em> graded
 - <a href="#excel-cheat-sheet">Excel Cheat Sheet</a>
 - <a href="#notes--quick-reminders">Notes &amp; Quick Reminders</a></p>
 <hr />
-<h2 id="chapter-2--frequency--classes">Chapter 2 — Frequency &amp; Classes</h2>
+<h3 id="chapter-2--frequency--classes">Chapter 2 — Frequency &amp; Classes</h3>
 <p><strong>For:</strong> organizing raw data into tables/histograms before analyzing it.</p>
 <p><strong>New symbols</strong>
 - <code>n</code> — sample size (number of observations)
@@ -2917,7 +2927,7 @@ you've had the least reps on — and both are heavily <em>write-up</em> graded
 </li>
 </ul>
 <hr />
-<h2 id="chapter-3--descriptive-measures--relationships">Chapter 3 — Descriptive Measures &amp; Relationships</h2>
+<h3 id="chapter-3--descriptive-measures--relationships">Chapter 3 — Descriptive Measures &amp; Relationships</h3>
 <p><strong>For:</strong> summarizing one variable (center, spread, position) or the relationship between two.</p>
 <p><strong>New symbols</strong>
 - <code>xᵢ</code> — the i-th observation; <code>Σ</code> — "sum of"
@@ -2965,7 +2975,7 @@ In Excel, <code>.S</code> = sample, <code>.P</code> = population. Same distincti
 Fast route to most of this section: <strong>Data → Data Analysis → Descriptive Statistics</strong> (check "Summary statistics").</p>
 </blockquote>
 <hr />
-<h2 id="chapter-4--counting--basic-probability">Chapter 4 — Counting &amp; Basic Probability</h2>
+<h3 id="chapter-4--counting--basic-probability">Chapter 4 — Counting &amp; Basic Probability</h3>
 <p><strong>For:</strong> probability of events, before any random variable is defined.</p>
 <p><strong>New symbols</strong>
 - <code>P(A)</code> — probability of event A
@@ -2995,7 +3005,7 @@ Fast route to most of this section: <strong>Data → Data Analysis → Descripti
   <code>P(Ai | B) = P(Ai)·P(B | Ai) / Σ_j [P(Aj)·P(B | Aj)]</code>
   → in Excel, build a table of columns: prior <code>P(Aj)</code>, likelihood <code>P(B|Aj)</code>, joint = product, then posterior = joint / <code>SUM(joint column)</code></p>
 <hr />
-<h2 id="chapter-5--discrete-random-variables">Chapter 5 — Discrete Random Variables</h2>
+<h3 id="chapter-5--discrete-random-variables">Chapter 5 — Discrete Random Variables</h3>
 <p><strong>For:</strong> countable outcomes (0, 1, 2, … successes/arrivals/defectives).</p>
 <p><strong>New symbols</strong>
 - <code>X</code> — a random variable; <code>x</code> — a specific value it can take
@@ -3038,7 +3048,7 @@ Fast route to most of this section: <strong>Data → Data Analysis → Descripti
 - Expectation (5.17) — <code>E(X) = μ = n · (r / N)</code>
 - Variance (5.18) — <code>Var(X) = n·(r/N)·(1 − r/N)·[(N − n) / (N − 1)]</code></p>
 <hr />
-<h2 id="chapter-6--continuous-distributions">Chapter 6 — Continuous Distributions</h2>
+<h3 id="chapter-6--continuous-distributions">Chapter 6 — Continuous Distributions</h3>
 <p><strong>For:</strong> variables measured on a scale (time, weight, dollars). Probability = <strong>area</strong> under the curve, so P(X = any exact value) = 0.</p>
 <p><strong>New symbols</strong>
 - <code>f(x)</code> — now a probability <strong>density</strong> function (height, not probability)
@@ -3068,7 +3078,7 @@ Fast route to most of this section: <strong>Data → Data Analysis → Descripti
 <p>Poisson and exponential are the same process from two angles: Poisson counts events per interval, exponential measures the gap between them. If Poisson mean is λ per hour, exponential mean is μ = 1/λ hours.</p>
 </blockquote>
 <hr />
-<h2 id="chapter-7--sampling-distributions">Chapter 7 — Sampling Distributions</h2>
+<h3 id="chapter-7--sampling-distributions">Chapter 7 — Sampling Distributions</h3>
 <p><strong>For:</strong> how a statistic (x̄ or p̂) varies from sample to sample. The bridge from descriptive stats to inference.</p>
 <p><strong>New symbols</strong>
 - <code>p̂</code> — sample proportion (the statistic) · <code>p</code> — population proportion (the parameter)
@@ -3092,7 +3102,7 @@ Fast route to most of this section: <strong>Data → Data Analysis → Descripti
 Note the √n in the denominator — quadrupling the sample size only halves the standard error.</p>
 </blockquote>
 <hr />
-<h2 id="chapter-8--confidence-intervals--sample-size">Chapter 8 — Confidence Intervals &amp; Sample Size</h2>
+<h3 id="chapter-8--confidence-intervals--sample-size">Chapter 8 — Confidence Intervals &amp; Sample Size</h3>
 <p><strong>For:</strong> estimating an unknown parameter with a range instead of a single number.</p>
 <p><strong>New symbols</strong>
 - <code>α</code> — significance level; confidence level = <code>1 − α</code> (95% CI → α = 0.05)
@@ -3123,7 +3133,7 @@ Note the √n in the denominator — quadrupling the sample size only halves the
 ToolPak shortcut: <strong>Data → Data Analysis → Descriptive Statistics</strong> with "Confidence Level for Mean" checked returns the t-based margin of error.</p>
 </blockquote>
 <hr />
-<h2 id="chapter-9--hypothesis-tests-single-sample">Chapter 9 — Hypothesis Tests (single-sample)</h2>
+<h3 id="chapter-9--hypothesis-tests-single-sample">Chapter 9 — Hypothesis Tests (single-sample)</h3>
 <p><strong>For:</strong> testing a <em>claim</em> about one parameter, rather than estimating it.</p>
 <p><strong>New symbols</strong>
 - <code>H₀</code> — null hypothesis (status quo; assumed true unless the data contradicts it)
@@ -3184,7 +3194,7 @@ A two-tailed test at level α and a (1−α) CI always agree: reject H₀ exactl
 If you have the raw data column rather than summary stats, <code>=Z.TEST(data, μ0, σ)</code> returns the <strong>upper-tail</strong> p-value directly (double it for two-tailed).</p>
 </blockquote>
 <hr />
-<h2 id="chapter-10--two-sample-procedures">Chapter 10 — Two-Sample Procedures</h2>
+<h3 id="chapter-10--two-sample-procedures">Chapter 10 — Two-Sample Procedures</h3>
 <p><strong>For:</strong> comparing two populations rather than testing one against a fixed number.</p>
 <p><strong>New symbols</strong>
 - Subscripts <code>1</code>, <code>2</code> — which population/sample (<code>x̄₁</code>, <code>n₁</code>, <code>s₁</code>, <code>p̂₁</code>)
@@ -3228,7 +3238,7 @@ Matched = each observation in sample 1 is naturally tied to one in sample 2 (sam
 <p><strong>Proportions: CI uses unpooled, hypothesis test uses pooled.</strong> The most commonly missed distinction in the chapter.</p>
 </blockquote>
 <hr />
-<h2 id="symbol-collisions-to-watch">Symbol Collisions to Watch</h2>
+<h3 id="symbol-collisions-to-watch">Symbol Collisions to Watch</h3>
 <p>The same letter is reused across chapters with different meanings:</p>
 <div class="tw"><table>
 <thead>
@@ -3302,7 +3312,7 @@ Matched = each observation in sample 1 is naturally tied to one in sample 2 (sam
 </tbody>
 </table></div>
 <hr />
-<h2 id="excel-cheat-sheet">Excel Cheat Sheet</h2>
+<h3 id="excel-cheat-sheet">Excel Cheat Sheet</h3>
 <p><strong>Naming conventions that save you lookup time</strong>
 - <code>.S</code> = sample (divide by n−1) · <code>.P</code> = population (divide by N)
 - <code>.DIST</code> = you have the value, want the probability · <code>.INV</code> = you have the probability, want the value
@@ -3320,7 +3330,7 @@ Matched = each observation in sample 1 is naturally tied to one in sample 2 (sam
 - t-Test: Two-Sample Assuming Equal Variances — only if variances are assumed equal
 - t-Test: Paired Two Sample for Means — Ch. 10 matched pairs (10.9)</p>
 <hr />
-<h2 id="notes--quick-reminders">Notes &amp; Quick Reminders</h2>
+<h3 id="notes--quick-reminders">Notes &amp; Quick Reminders</h3>
 <ul>
 <li><code>D0</code> is the hypothesized difference (commonly 0).</li>
 <li>Use pooled-proportion formulas only when H₀ assumes <code>p1 = p2</code>.</li>
@@ -3349,11 +3359,17 @@ function renderToc(){
     b.onclick = () => go(id); tocEl.append(b);
   }
 }
-function go(id){ const a = document.getElementById("doc-" + cur); const t = a && a.querySelector('[id="' + CSS.escape(id) + '"]'); if(t) t.scrollIntoView({behavior:"smooth", block:"start"}); }
+const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+function go(id){
+  const a = document.getElementById("doc-" + cur); const t = a && a.querySelector('[id="' + CSS.escape(id) + '"]'); if(!t) return;
+  t.scrollIntoView({behavior: still.matches ? "auto" : "smooth", block:"start"});
+  /* move keyboard focus with the jump */
+  if(!t.hasAttribute("tabindex")) t.setAttribute("tabindex", "-1"); t.focus({preventScroll:true});
+}
 function show(k){
   cur = k; try { localStorage.setItem("bana201a.tab", k); } catch(e) {}
   document.querySelectorAll("article").forEach(a => a.hidden = a.dataset.doc !== k);
-  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === k));
+  document.querySelectorAll(".tabs button").forEach(b => { const on = b.dataset.tab === k; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
   find.value = ""; renderToc();
 }
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { show(b.dataset.tab); window.scrollTo(0, 0); });
@@ -3361,6 +3377,12 @@ document.querySelectorAll("article").forEach(a => a.addEventListener("click", e 
   const l = e.target.closest('a[href^="#"]'); if(!l) return; e.preventDefault(); go(decodeURIComponent(l.getAttribute("href").slice(1)));
 }));
 find.addEventListener("input", renderToc);
+const tabBtns = [...document.querySelectorAll(".tabs button")];
+document.querySelector(".tabs").addEventListener("keydown", e => {
+  const i = tabBtns.indexOf(document.activeElement); if(i < 0) return;
+  const j = e.key === "ArrowRight" ? (i + 1) % tabBtns.length : e.key === "ArrowLeft" ? (i - 1 + tabBtns.length) % tabBtns.length : e.key === "Home" ? 0 : e.key === "End" ? tabBtns.length - 1 : -1;
+  if(j < 0) return; e.preventDefault(); tabBtns[j].focus(); tabBtns[j].click();
+});
 show(cur);
 })();
 </script>

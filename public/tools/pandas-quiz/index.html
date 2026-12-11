@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><meta name="description" content="Lambda and apply, map, groupby and aggregation, reshaping, and reading error messages."></head><body>
 <!-- site-bar:start -->
 <style>
 #site-bar{all:initial;display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline;box-sizing:border-box;width:100%;position:relative;z-index:60;
@@ -9,6 +9,7 @@
 #site-bar a:focus-visible{outline:2px solid #0068c9;outline-offset:2px;border-radius:2px}
 #site-bar b{all:unset;color:#111;font-weight:600}
 #site-bar i{all:unset;color:#b0b7c3}
+@media (pointer:coarse){#site-bar{padding-block:0}#site-bar a{display:inline-block;padding-block:12px}}
 @media (prefers-color-scheme:dark){#site-bar{color:#9aa5b4;background:#111;border-bottom-color:#2a2f36}#site-bar a{color:#9aa5b4}#site-bar a:hover{color:#6cb6ff}#site-bar b{color:#f3f4f6}#site-bar i{color:#4b5563}}
 </style>
 <nav id="site-bar" aria-label="Site"><a href="/">Mikhail Orlov</a> <i>/</i> <a href="/projects/learning">Learning tools</a> <i>/</i> <span>BANA 212</span> <i>/</i> <b>Pandas Quiz Practice</b></nav>
@@ -119,7 +120,7 @@ section.view > *, .cell > *, .today > * { min-width: 0; }
 .map > div { min-width: 0; }
 .crow { display: grid; grid-template-columns: 1fr 92px 84px; gap: 10px; align-items: center; padding: 8px 6px; border-bottom: 1px solid var(--line); background: none; border-left: 0; border-right: 0; border-top: 0; width: 100%; text-align: left; }
 .crow:hover { background: var(--sunk); }
-.crow .nm { font-weight: 700; font-size: 0.93rem; line-height: 1.25; }
+.crow .nm { font-weight: 700; font-size: 0.93rem; line-height: 1.35; }
 .crow .nm small { display: block; font-weight: 400; color: var(--muted); font-size: 0.78rem; }
 .bar { height: 6px; background: var(--sunk); border-radius: 3px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
@@ -247,6 +248,17 @@ details.pat summary { cursor: pointer; font-weight: 700; font-size: 0.93rem; }
   .score { font-size: 2.4rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* Polish pass: readable small labels, no side-stripe boxes, touch sizes */
+p, li { text-wrap: pretty; }
+::selection { background: color-mix(in srgb, var(--accent) 26%, transparent); }
+.label, .lv, .st, .sync, .ai, nav .badge { font-size: 0.78rem; }
+.stat { border-left: 0; border-top: 2px solid var(--line); padding: 10px 2px 0; }
+.fb, .fb.ok, .fb.no { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.fb.ok { border-color: color-mix(in srgb, var(--good) 45%, var(--line)); background: color-mix(in srgb, var(--good-soft) 55%, var(--surface)); }
+.fb.no { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); background: color-mix(in srgb, var(--bad-soft) 55%, var(--surface)); }
+.day.past { opacity: 1; }
+.day.past h3, .day.past p { color: var(--muted); }
+@media (pointer: coarse) { nav button, .btn, .opt, .crow, .trow, select, .grp > summary, .item summary { min-height: 44px; } }
 </style>
 
 <div class="wrap">
@@ -4767,7 +4779,7 @@ function renderPractice() {
       <div class="row"><button class="btn small" id="endS">End session</button></div></div>
     <div class="progress"><i style="width:${pct}%"></i></div>
     ${cellHTML(cur, n)}
-    <div id="after"></div>
+    <div id="after" aria-live="polite"></div>
     <p class="keys"><kbd>1</kbd>–<kbd>4</kbd> choose · <kbd>G</kbd> mark as a guess · <kbd>Enter</kbd> check / next</p>`;
   el.querySelectorAll(".opt").forEach(b => b.addEventListener("click", () => { if (cur.checked) return; cur.sel = +b.dataset.oi; renderPractice(); }));
   $("#endS").addEventListener("click", () => { S.finished = true; renderPractice(); });
@@ -5153,18 +5165,21 @@ function loadPy() {
   if (pyLoading) return pyLoading;
   pyState = "loading"; pyMsg = "Starting Python"; paintPy();
   pyLoading = (async () => {
-    const base = new URL("py/", document.baseURI).href;
-    // Artifacts serve .wasm but not .whl/.zip, so the archives are stored as name.whl.wasm; point Pyodide's fetches there.
+    // On the website Pyodide comes from its CDN; the original artifact bundled a copy under py/.
+    const CDN = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/", local = new URL("py/", document.baseURI).href;
+    // Artifacts serve .wasm but not .whl/.zip, so the bundled archives are stored as name.whl.wasm; point Pyodide's fetches there.
     const realFetch = window.fetch.bind(window);
     window.fetch = (u, o) => {
       const s = typeof u === "string" ? u : u instanceof URL ? u.href : "";
-      return realFetch(s.startsWith(base) && /\.(whl|zip)$/.test(s) ? s + ".wasm" : u, o);
+      return realFetch(s.startsWith(local) && /\.(whl|zip)$/.test(s) ? s + ".wasm" : u, o);
     };
-    if (!window.loadPyodide) await new Promise((ok, no) => {
-      const s = document.createElement("script"); s.src = base + "pyodide.js";
-      s.onload = ok; s.onerror = () => no(new Error("pyodide.js didn't load")); document.head.appendChild(s);
+    const addScript = src => new Promise((ok, no) => {
+      const s = document.createElement("script"); s.src = src;
+      s.onload = ok; s.onerror = () => { s.remove(); no(new Error("pyodide.js didn't load")); }; document.head.appendChild(s);
     });
-    const py = await window.loadPyodide({ indexURL: base, stdLibURL: base + "python_stdlib.zip.wasm" });
+    let base = CDN;
+    if (!window.loadPyodide) await addScript(CDN + "pyodide.js").catch(() => { base = local; return addScript(local + "pyodide.js"); });
+    const py = await window.loadPyodide(base === CDN ? { indexURL: CDN } : { indexURL: local, stdLibURL: local + "python_stdlib.zip.wasm" });
     pyMsg = "Loading pandas"; paintPy();
     await py.loadPackage("pandas", { messageCallback: () => {} });
     py.runPython(document.getElementById("pyharness").textContent);
@@ -5275,7 +5290,7 @@ function renderTask(el) {
       <p class="keys"><kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>Enter</kbd> run & check · <kbd>Tab</kbd> indents · <kbd>Esc</kbd> then <kbd>Tab</kbd> leaves the editor</p>
       <p class="pystat" data-s="${pyState}">${pyText()}</p>
       <div class="hints" id="chints"></div>
-      <div id="cout"></div>
+      <div id="cout" aria-live="polite"></div>
     </div>
     ${patternsHTML(true)}`;
   const ed = $("#editor");

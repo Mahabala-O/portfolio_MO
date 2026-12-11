@@ -30,6 +30,8 @@ def render(fname):
     md = markdown.Markdown(extensions=["tables", "fenced_code", "sane_lists", "toc"],
                            extension_configs={"toc": {"slugify": gh_slug, "toc_depth": "1-2"}})
     body = md.convert(open(os.path.join(HERE, fname), encoding="utf-8").read())
+    # the page title is the only h1; each document's headings move down one level
+    body = re.sub(r"<(/?)h([1-5])\b", lambda m: f"<{m.group(1)}h{int(m.group(2)) + 1}", body)
     body = re.sub(r"<table>", '<div class="tw"><table>', body).replace("</table>", "</table></div>")
     toc = []
     def walk(tokens):
@@ -43,10 +45,10 @@ def render(fname):
 articles, tocs = [], {}
 for key, label, fname in DOCS:
     body, toc = render(fname)
-    articles.append(f'<article id="doc-{key}" data-doc="{key}" hidden>{body}</article>')
+    articles.append(f'<article id="doc-{key}" data-doc="{key}" role="tabpanel" aria-labelledby="tab-{key}" hidden>{body}</article>')
     tocs[key] = toc
 
-tabs = "".join(f'<button type="button" role="tab" data-tab="{k}" aria-selected="false">{html.escape(l)}</button>' for k, l, _ in DOCS)
+tabs = "".join(f'<button type="button" role="tab" id="tab-{k}" aria-controls="doc-{k}" data-tab="{k}" aria-selected="false" tabindex="-1">{html.escape(l)}</button>' for k, l, _ in DOCS)
 
 page = f"""<!doctype html>
 <html lang="en">
@@ -54,6 +56,8 @@ page = f"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Statistics Formula &amp; Problem Guide</title>
+<meta name="theme-color" content="#f3f5f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e131b" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
@@ -70,6 +74,12 @@ page = f"""<!doctype html>
   --paper:#0e131b; --surface:#151c27; --sunk:#1b2432; --ink:#e5e9f0; --muted:#9aa6b8; --line:#2a3445; --accent:#86a7ff; --accent-bg:#1b2849; color-scheme:dark }}}}
 *{{box-sizing:border-box}}
 body{{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6}}
+p,li{{text-wrap:pretty}}
+:focus-visible{{outline:2px solid var(--accent);outline-offset:2px}}
+::selection{{background:color-mix(in srgb,var(--accent) 28%,transparent)}}
+html{{scrollbar-color:var(--line) var(--paper)}}
+input{{caret-color:var(--accent)}}
+article [tabindex="-1"]:focus{{outline:none}}
 .wrap{{max-width:1180px;margin:0 auto;padding-block:28px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}}
 .head{{display:flex;flex-direction:column;gap:6px;margin-bottom:18px}}
 .head h1{{font-family:var(--f-display);font-weight:800;font-stretch:88%;font-size:clamp(1.9rem,4vw,2.5rem);line-height:1.05;margin:0}}
@@ -80,31 +90,34 @@ body{{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body
 .layout>*{{min-width:0}}
 .layout{{display:grid;grid-template-columns:250px minmax(0,1fr);gap:32px;align-items:start}}
 nav.toc{{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;font-size:.86rem;padding-right:6px}}
-nav.toc p{{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 8px}}
+nav.toc p{{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 8px}}
 nav.toc button{{display:block;width:100%;text-align:left;font:inherit;border:0;background:none;color:var(--ink);padding:4px 8px;border-radius:4px;cursor:pointer;line-height:1.35}}
 nav.toc button.l2{{padding-left:20px;color:var(--muted)}}
 nav.toc button:hover{{background:var(--sunk);color:var(--accent)}}
 input.find{{width:100%;font:inherit;font-size:.86rem;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);padding:6px 9px;margin-bottom:10px}}
 article{{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:clamp(18px,3vw,40px);min-width:0}}
-article h1,article h2,article h3,article h4{{font-family:var(--f-display);line-height:1.2;text-wrap:balance;scroll-margin-top:16px}}
-article h1{{font-size:1.7rem;font-weight:800;font-stretch:90%;margin:1.6em 0 .5em;padding-top:.8em;border-top:2px solid var(--ink)}}
-article h1:first-child{{margin-top:0;padding-top:0;border-top:0}}
-article h2{{font-size:1.3rem;font-weight:700;margin:1.6em 0 .4em}}
-article h3{{font-size:1.08rem;font-weight:700;margin:1.3em 0 .3em}}
-article h4{{font-size:.98rem;margin:1.1em 0 .3em}}
-article p,article li{{max-width:75ch}}
+article h2,article h3,article h4,article h5{{font-family:var(--f-display);line-height:1.2;text-wrap:balance;scroll-margin-top:16px}}
+article h2{{font-size:1.7rem;font-weight:800;font-stretch:90%;margin:1.6em 0 .5em;padding-top:.8em;border-top:2px solid var(--ink)}}
+article h2:first-child{{margin-top:0;padding-top:0;border-top:0}}
+article h3{{font-size:1.3rem;font-weight:700;margin:1.6em 0 .4em}}
+article h4{{font-size:1.08rem;font-weight:700;margin:1.3em 0 .3em}}
+article h5{{font-size:.98rem;margin:1.1em 0 .3em}}
+article p,article li{{max-width:64ch}}
 article ul,article ol{{padding-left:1.3em}}
 article code{{font-family:var(--f-mono);font-size:.86em;background:var(--sunk);padding:1px 5px;border-radius:3px}}
 article pre{{background:var(--sunk);padding:12px 14px;border-radius:6px;overflow-x:auto}}
 article pre code{{background:none;padding:0}}
-article blockquote{{margin:1em 0;padding:8px 14px;border-left:3px solid var(--accent);background:var(--accent-bg);border-radius:0 6px 6px 0}}
+article blockquote{{margin:1em 0;padding:10px 15px;border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));background:var(--accent-bg);border-radius:6px;max-width:64ch}}
+article blockquote p{{margin:.4em 0}}
 article hr{{border:0;border-top:1px solid var(--line);margin:2em 0}}
-.tw{{overflow-x:auto;margin:1em 0;border:1px solid var(--line);border-radius:6px}}
+/* tables sit flat inside the document card rather than in a second card */
+.tw{{overflow-x:auto;margin:1em 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}}
 table{{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}}
 th,td{{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}}
 th{{background:var(--sunk);font-weight:600}}
 tr:last-child td{{border-bottom:0}}
 mark{{background:var(--accent-bg);color:inherit}}
+@media (pointer:coarse){{.tabs button,input.find{{min-height:44px}} nav.toc button{{padding-block:11px}}}}
 @media (max-width:880px){{.layout{{grid-template-columns:1fr}} nav.toc{{position:static;max-height:260px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--surface)}}}}
 </style>
 </head>
@@ -136,11 +149,17 @@ function renderToc(){{
     b.onclick = () => go(id); tocEl.append(b);
   }}
 }}
-function go(id){{ const a = document.getElementById("doc-" + cur); const t = a && a.querySelector('[id="' + CSS.escape(id) + '"]'); if(t) t.scrollIntoView({{behavior:"smooth", block:"start"}}); }}
+const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+function go(id){{
+  const a = document.getElementById("doc-" + cur); const t = a && a.querySelector('[id="' + CSS.escape(id) + '"]'); if(!t) return;
+  t.scrollIntoView({{behavior: still.matches ? "auto" : "smooth", block:"start"}});
+  /* move keyboard focus with the jump */
+  if(!t.hasAttribute("tabindex")) t.setAttribute("tabindex", "-1"); t.focus({{preventScroll:true}});
+}}
 function show(k){{
   cur = k; try {{ localStorage.setItem("bana201a.tab", k); }} catch(e) {{}}
   document.querySelectorAll("article").forEach(a => a.hidden = a.dataset.doc !== k);
-  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === k));
+  document.querySelectorAll(".tabs button").forEach(b => {{ const on = b.dataset.tab === k; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; }});
   find.value = ""; renderToc();
 }}
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {{ show(b.dataset.tab); window.scrollTo(0, 0); }});
@@ -148,6 +167,12 @@ document.querySelectorAll("article").forEach(a => a.addEventListener("click", e 
   const l = e.target.closest('a[href^="#"]'); if(!l) return; e.preventDefault(); go(decodeURIComponent(l.getAttribute("href").slice(1)));
 }}));
 find.addEventListener("input", renderToc);
+const tabBtns = [...document.querySelectorAll(".tabs button")];
+document.querySelector(".tabs").addEventListener("keydown", e => {{
+  const i = tabBtns.indexOf(document.activeElement); if(i < 0) return;
+  const j = e.key === "ArrowRight" ? (i + 1) % tabBtns.length : e.key === "ArrowLeft" ? (i - 1 + tabBtns.length) % tabBtns.length : e.key === "Home" ? 0 : e.key === "End" ? tabBtns.length - 1 : -1;
+  if(j < 0) return; e.preventDefault(); tabBtns[j].focus(); tabBtns[j].click();
+}});
 show(cur);
 }})();
 </script>

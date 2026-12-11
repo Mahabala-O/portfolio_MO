@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><meta name="description" content="Validation, metrics, ROC and profit curves, trees, naive Bayes, logistic regression and ensembles, with hand calculations."></head><body>
 <!-- site-bar:start -->
 <style>
 #site-bar{all:initial;display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline;box-sizing:border-box;width:100%;position:relative;z-index:60;
@@ -9,6 +9,7 @@
 #site-bar a:focus-visible{outline:2px solid #0068c9;outline-offset:2px;border-radius:2px}
 #site-bar b{all:unset;color:#111;font-weight:600}
 #site-bar i{all:unset;color:#b0b7c3}
+@media (pointer:coarse){#site-bar{padding-block:0}#site-bar a{display:inline-block;padding-block:12px}}
 @media (prefers-color-scheme:dark){#site-bar{color:#9aa5b4;background:#111;border-bottom-color:#2a2f36}#site-bar a{color:#9aa5b4}#site-bar a:hover{color:#6cb6ff}#site-bar b{color:#f3f4f6}#site-bar i{color:#4b5563}}
 </style>
 <nav id="site-bar" aria-label="Site"><a href="/">Mikhail Orlov</a> <i>/</i> <a href="/projects/learning">Learning tools</a> <i>/</i> <span>BANA 273</span> <i>/</i> <b>Model Evaluation Practice</b></nav>
@@ -139,13 +140,20 @@ textarea{width:100%;padding:12px;background:var(--card);border:1.5px solid var(-
 .fc{padding:24px 26px;margin-bottom:22px;border-color:var(--accent)}.fc .lede{margin-bottom:14px}
 .fclist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .fcstep{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-.fcstep h3{margin:0 0 2px;font:700 17px/1.25 var(--disp)}.fcstep p{margin:0}.fcstep p+p{margin-top:4px}
-.fcstep.cur{border-color:var(--accent);background:var(--accent-soft)}.fcstep.done{background:var(--sunk)}.fcstep.done h3{color:var(--muted)}
+.fcstep h2,.fcstep h3{margin:0 0 2px;font:700 17px/1.25 var(--disp)}.fcstep p{margin:0}.fcstep p+p{margin-top:4px}
+.fcstep.cur{border-color:var(--accent);background:var(--accent-soft)}.fcstep.done{background:var(--sunk)}.fcstep.done h2{color:var(--muted)}
 .fcn{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 15px var(--mono);background:var(--sunk);color:var(--muted)}
 .fcstep.cur .fcn{background:var(--accent);color:var(--accent-ink)}.fcstep.done .fcn{background:var(--good-soft);color:var(--good)}
 .fcrules{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.fcrules summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .fcrules ol{margin:6px 0 8px;padding-left:22px;display:grid;gap:6px}
 @media (max-width:620px){.fc{padding:18px}.fcstep{grid-template-columns:28px minmax(0,1fr);gap:10px}.fcstep .btn{grid-column:2;justify-self:start}.fcn{width:28px;height:28px}}
+/* Polish pass */
+p,li{text-wrap:pretty}::selection{background:color-mix(in srgb,var(--accent) 26%,transparent)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#app h1:focus{outline:none}
+.qsec{font-size:12px}@media (max-width:440px){.hc{font-size:12px}}
+.mine{border-left:0;border:1px solid var(--line);border-radius:9px}
+@media (pointer:coarse){.hc{min-height:44px}.nav a,.qgrid button,.icon,.tabs button,.popt,.link{min-height:44px}.qgrid button{width:44px;height:44px}.icon{width:44px;height:44px}.nav a{display:inline-flex;align-items:center}}
 </style>
 <header class="top"><div class="topin"><a class="brand" href="#today">BANA 273 <span>Model Evaluation Practice</span></a>
 <nav class="nav" aria-label="Main"><a href="#today">Today</a><a href="#practice">Practice</a><a href="#cases">Cases</a><a href="#exam"><span class="lg">Exam prep</span><span class="sm">Exam</span></a><a href="#guide"><span class="lg">Field guide</span><span class="sm">Guide</span></a></nav></div></header>
@@ -5260,7 +5268,7 @@ function fcHTML() {
   const step = (s, i) => {
     const d = Store.fc[s.k], cur = s.k === nextK;
     const meta = d ? `Done ${fmtT(d.at)} · ${fmtPts(d.s)} of ${d.n}` : `${s.when} · about ${s.mins} min${s.k === "fc1" ? ` · ${miss} ${miss === 1 ? "miss" : "misses"} to fix` : ""}`;
-    return `<li class="fcstep ${d ? "done" : ""} ${cur ? "cur" : ""}"><span class="fcn" aria-hidden="true">${d ? "✓" : i + 1}</span><div><h3>${esc(s.title)}</h3><p>${esc(s.blurb)}</p><p class="muted small">${meta}</p></div><button class="btn ${cur ? "" : "ghost"}" data-act="fc" data-k="${s.k}">${d ? "Again" : "Start"}</button></li>`;
+    return `<li class="fcstep ${d ? "done" : ""} ${cur ? "cur" : ""}"><span class="fcn" aria-hidden="true">${d ? "✓" : i + 1}</span><div><h2>${esc(s.title)}</h2><p>${esc(s.blurb)}</p><p class="muted small">${meta}</p></div><button class="btn ${cur ? "" : "ghost"}" data-act="fc" data-k="${s.k}">${d ? "Again" : "Start"}</button></li>`;
   };
   return `<section class="panel fc"><p class="eyebrow">Final countdown</p><h1 class="h1">Four sessions, in order</h1>
   <p class="lede">${fcWhen()} Open book, 2 hours, pen and paper: true/false, multiple choice, short answer, numerical. These four sessions cover only what costs you points, about 2.5 hours in total.</p>
@@ -5272,6 +5280,8 @@ function fcHTML() {
 /* ---------- App ---------- */
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = $("#app");
+const live = document.createElement("div"); live.className = "vh"; live.setAttribute("aria-live", "polite"); document.body.append(live);
+function announce(t) { live.textContent = ""; setTimeout(() => { live.textContent = t; }, 60); }
 const CONF = { s: { l: "Sure", w: 1 }, u: { l: "Unsure", w: .75 }, g: { l: "Guess", w: .4 }, x: { l: "Exam", w: 1 } };
 const DAY = 864e5, GAPS = [1, 3, 7, 14, 30], MAXREC = 2500;
 const ALL = ITEMS.concat(GENS), byId = Object.fromEntries(ALL.map(x => [x.id, x]));
@@ -5400,6 +5410,8 @@ function submit(conf) {
   c.ok = isCorrect(c); c.conf = conf; c.done = true;
   Store.add(c.it.id, c.ok ? 1 : 0, conf, S.mode);
   render(); const n = $("#nextbtn"); if (n) n.focus();
+  /* focus jumps to Next, so read the verdict out */
+  const v = $(".fbk .verdict"); if (v) announce(v.textContent);
 }
 function next() {
   if (S.i < S.list.length - 1) { S.i++; render(); scrollTo(0, 0); }
@@ -5698,10 +5710,12 @@ function todayHTML() {
   const live = S && !S.finished;
   const answered = new Set(Store.recs.map(r => r.q)).size;
   const why = first ? `One question from each of the ${TOPICS.length} topics shows you where to start. Plan on about 15 minutes.` : [plan.due && `${plan.due} due for review`, plan.weak && `${plan.weak} from weak spots`, plan.fresh && `${plan.fresh} new`].filter(Boolean).join(", ") + ".";
+  /* one h1 per view: with the countdown on top, this hero sits under "Everything else" */
+  const fc = fcHTML(), hh = fc ? "h3" : "h1";
   return `${live ? `<div class="resume"><span>${esc(S.title)} is still in progress.</span><a class="btn" href="#run">Resume</a></div>` : ""}
-  ${fcHTML()}
+  ${fc}
   <h2 class="sech">Everything else</h2>
-  <section class="hero"><div><p class="eyebrow">${first ? "Start here" : "Today's practice"}</p><h1 class="h1">${first ? "Find out what you already know" : "12 questions picked for you"}</h1><p class="lede">${why}</p><button class="btn big" data-act="daily">${first ? "Start the diagnostic" : "Start practice"}</button></div>
+  <section class="hero"><div><p class="eyebrow">${first ? "Start here" : "Today's practice"}</p><${hh} class="h1">${first ? "Find out what you already know" : "12 questions picked for you"}</${hh}><p class="lede">${why}</p><button class="btn big" data-act="daily">${first ? "Start the diagnostic" : "Start practice"}</button></div>
   <dl class="stats"><div><dt>Questions tried</dt><dd>${answered}<small> of ${ALL.length}</small></dd></div><div><dt>Due for review</dt><dd>${dueItems().length}</dd></div></dl></section>
   <div class="cols"><section class="panel wide"><div class="phead"><h2>Skill matrix</h2><p class="muted small">Select any cell to drill it.</p></div>${heatHTML()}</section>
   <div class="stack"><section class="panel"><h2>Confidence check</h2>${calHTML()}</section><section class="panel"><h2>Recent misses</h2>${missesHTML()}</section></div></div>`;
@@ -5792,7 +5806,7 @@ const ROUTES = ["today", "practice", "cases", "exam", "guide", "run"];
 const fromHash = () => { const r = (location.hash || "#today").slice(1); return ROUTES.includes(r) ? r : "today"; };
 let curRoute = fromHash();
 const route = () => curRoute;
-function go(r) { curRoute = r; try { history.pushState(null, "", "#" + r); } catch { } render(); scrollTo(0, 0); }
+function go(r) { curRoute = r; try { history.pushState(null, "", "#" + r); } catch { } render(); scrollTo(0, 0); focusHeading(); }
 function render() {
   if (curRoute === "run" && !S) curRoute = "today";
   const r = curRoute, keep = $$("details[data-keep][open]").map(d => d.dataset.keep);
@@ -5804,8 +5818,9 @@ function render() {
 }
 function setTopH() { const h = $("header.top"); if (h) document.documentElement.style.setProperty("--toph", h.getBoundingClientRect().height + "px"); }
 addEventListener("resize", setTopH);
-addEventListener("popstate", () => { curRoute = fromHash(); render(); scrollTo(0, 0); });
-addEventListener("hashchange", () => { const r = fromHash(); if (r !== curRoute) { curRoute = r; render(); scrollTo(0, 0); } });
+addEventListener("popstate", () => { curRoute = fromHash(); render(); scrollTo(0, 0); focusHeading(); });
+addEventListener("hashchange", () => { const r = fromHash(); if (r !== curRoute) { curRoute = r; render(); scrollTo(0, 0); focusHeading(); } });
+function focusHeading() { const h = $("#app h1"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
 
 const ACT = {
   daily() { if (!Store.recs.length) start({ title: "Diagnostic", mode: "diagnostic", items: diagnostic() }); else start({ title: "Today's practice", mode: "daily", items: (todayPlan || buildDaily()).items }); },
