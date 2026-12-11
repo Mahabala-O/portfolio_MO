@@ -431,6 +431,54 @@ html.dark {
   white-space: nowrap;
 }
 
+/* Diverging bars: grow left or right from a zero line */
+.viz-div .viz-bar-track,
+.viz-div .viz-dot-track {
+  margin: 0 3rem;
+}
+.viz-div-zero {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--viz-axis);
+}
+.viz-div-bar {
+  position: absolute;
+  top: 50%;
+  height: 14px;
+  transform: translateY(-50%);
+}
+.viz-div-bar.pos {
+  border-radius: 0 4px 4px 0;
+}
+.viz-div-bar.neg {
+  border-radius: 4px 0 0 4px;
+}
+.viz-div-ghost {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 22px;
+  border-radius: 1px;
+  background: var(--viz-ink);
+  opacity: 0.45;
+  transform: translate(-50%, -50%);
+}
+.viz-div-value {
+  position: absolute;
+  top: 50%;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+.viz-div-value.pos {
+  transform: translate(6px, -50%);
+}
+.viz-div-value.neg {
+  transform: translate(calc(-100% - 6px), -50%);
+}
+
 .viz-dots .viz-dot-track {
   margin-right: 2.5rem;
 }
@@ -714,6 +762,13 @@ html.dark {
   }
   .viz-tiles {
     gap: 2px;
+  }
+  .viz-div .viz-bar-track,
+  .viz-div .viz-dot-track {
+    margin: 0 2.25rem;
+  }
+  .viz-tick-minor {
+    display: none;
   }
 }
 

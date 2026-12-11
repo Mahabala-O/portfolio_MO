@@ -1,19 +1,6 @@
 {
   "_readme": "Entries without a write-up page. analyses and tools are added to those sections of the Projects page; courses are the Learning tools page (/projects/learning), grouped by course; an item has a slug (a page in public/tools/<slug>/) or an href (each page lives at public/tools/<slug>/index.html, served at /tools/<slug>; after editing them run python3 scripts/tools/add-bars.py); side is the Side projects page. Optional links: [{label, href}] shown after the description.",
-  "analyses": [
-    {
-      "name": "Broadway Box Office Forecast",
-      "href": "https://broadway-box-office-forecast-rfdeuj6zxkws6vdrvmt3p4.streamlit.app",
-      "desc": "Seasonal patterns in Broadway grosses from 1985 to 2020 and next-week revenue forecasts, built as a planning app for producers. Team project for BANA 212.",
-      "tools": "Python, scikit-learn, Streamlit",
-      "links": [
-        {
-          "label": "Code",
-          "href": "https://github.com/Mahabala-O/broadway-box-office-forecast"
-        }
-      ]
-    }
-  ],
+  "analyses": [],
   "tools": [
     {
       "name": "Permit Clock",

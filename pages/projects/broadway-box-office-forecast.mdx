@@ -1,0 +1,145 @@
+---
+title: Broadway Box Office Forecast
+date: 2026/12/2
+description: Seasonal patterns in 35 years of Broadway grosses and a forecast of next week's revenue, built into a planning app for producers. Team project for BANA 212.
+tools: Python, statsmodels, scikit-learn, Streamlit
+highlight: Forecasts next week's Broadway revenue within $1.7M on average, 38% better than assuming it matches this week
+---
+
+import {
+  BroadwayStats,
+  ForecastChart,
+  GrowthChart,
+  HolidayChart,
+  MissChart,
+  ModelChart,
+  MonthChart,
+  SeptemberChart,
+  WeekChart
+} from '../../components/projects/broadway-charts'
+
+**Team:** Brandt Tabula, Celine Sun, Huong Le, Mikhail Orlov · **Context:** BANA 212, UC Irvine MSBA, fall 2026 · **Tools:** Python (pandas, statsmodels, scikit-learn), Streamlit
+
+**Live:** [Planning app ↗](https://broadway-box-office-forecast-rfdeuj6zxkws6vdrvmt3p4.streamlit.app) · **Code:** [Notebook, app, and saved models on GitHub ↗](https://github.com/Mahabala-O/broadway-box-office-forecast)
+
+<BroadwayStats />
+
+## Summary
+
+- **The calendar is the one thing a producer can plan around.** The week between Christmas and New Year's grosses 43% more than an average week. The first week of February grosses 24% less, with theaters 74% full.
+- **Holidays behave like a season of their own.** Compared with regular weeks of the same month, New Year's week is up 51%, and Thanksgiving, Christmas, and Presidents' Day are each up about 21%. The summer long weekends go the other way: Memorial Day, July 4, and Labor Day weeks are 7–10% *below* a normal week.
+- **The slow months are slow for different reasons.** September loses shows, not audiences: 19% fewer shows are running, but each one grosses about as much as usual. February loses both, so it's the month where discounts and marketing pay off.
+- **Next week's revenue can be forecast within $1.7M on average.** Our best model, SARIMAX with each holiday as an input, beat linear regression, a random forest, and two naive baselines on four years of weeks it never saw.
+- **The forecast became a planning app.** Producers pick any week or jump to a holiday and get the likely gross, the figure to budget for, and what to do about it.
+
+## The question
+
+Producers set ticket prices, marketing budgets, and closing dates months before they know what will sell. How strong is Broadway's yearly rhythm, which weeks break from it, and how accurately can next week's revenue be forecast?
+
+## Data and approach
+
+The data is Playbill's weekly box office report for every Broadway show from June 1985 to March 1, 2020, when COVID-19 closed the theaters: 47,524 reports across 1,122 shows, published through [TidyTuesday](https://github.com/rfordatascience/tidytuesday/tree/main/data/2020/2020-04-28). We dropped 59 rows with missing or impossible values and adjusted every dollar figure to March 2020 dollars with the Consumer Price Index.
+
+Two views of the data answer the two halves of the question:
+
+- **For seasonality**, every week is compared with the average week of its own Broadway season (June to May). This removes the long-run growth so that 1987 and 2017 can be compared. Holiday weeks are measured separately, against the regular weeks of the same month.
+- **For forecasting**, all shows are added up into one weekly total for the whole market (1,813 weeks). Models trained on weeks before 2013, were tuned on 2013–2015, and were tested once on the 204 weeks from April 2016 to March 2020.
+
+## 1. Broadway quadrupled in 35 years
+
+<GrowthChart />
+
+Even after inflation, the average week grossed about four times as much in 2018–19 ($36.1M) as in 1985–86 ($8.7M). Both halves of the business grew: weekly attendance more than doubled (124,000 to 284,000 seats), with 33 shows running instead of 20, and the average ticket rose 81% after inflation ($70 to $127). Growth this strong would swamp any seasonal pattern, which is why the seasonal figures below compare each week with its own season.
+
+## 2. The yearly rhythm
+
+<MonthChart />
+
+With holiday weeks set aside, May (+14%), April (+10%), and December (+10%) are the strongest months. February (−23%), September (−18%), and January (−12%) are the weakest. Leaving holidays in hides how weak January really is: New Year's week lifts the month's average from −12% to −2%.
+
+<WeekChart />
+
+Week by week, the season has one sharp peak and one deep trough. Revenue climbs from Thanksgiving to a high at Christmas–New Year's, falls to its lowest point in early February, and recovers through the spring as new shows open before the Tony Awards. Attendance (the gray line) follows the same shape at a smaller scale. The gap between the two lines is pricing: in peak weeks, shows charge more as well as selling more seats.
+
+## 3. Holidays break the pattern
+
+<HolidayChart />
+
+The winter holidays are the most reliable money in the year. Thanksgiving week beat the regular November weeks in 97% of seasons and New Year's week in every season, and in all three peak holidays the average ticket price rose 10–13%. School breaks (Presidents' Day and Easter) lift attendance more than prices.
+
+The summer long weekends are a surprise: each is slightly *weaker* than the weeks around it, possibly because local theatergoers leave town. For a producer, that means holding prices in summer holiday weeks rather than raising them.
+
+## 4. Fewer shows, or emptier theaters?
+
+<SeptemberChart />
+
+A slow month can mean two things: fewer shows are running (the market shrinks), or each show sells less (demand drops). The difference matters, because only the second calls for discounts.
+
+- **September** is the first kind. 19% fewer shows are running after summer closings, but each one grosses slightly *more* than usual, so a show that stays open should hold its prices.
+- **February** is both. Fewer shows are running and each one grosses 8% less, in theaters only 74% full. This is the month for discounts and marketing.
+- **August** is the opposite of February: the fewest shows of the summer, but each one grosses 10% more, in the fullest theaters of the year (85%).
+- **April** is crowded. 21% more shows are running, so each one has to compete harder for the same audience.
+
+## 5. Forecasting next week's revenue
+
+Each model forecasts the total Broadway gross one week ahead. Linear regression and the random forest use recent revenue (1, 2, 4, and 52 weeks back, plus 4- and 13-week averages), last week's number of shows, performances, and seats, the month, and holiday flags. SARIMAX models the log of weekly revenue directly, with a yearly seasonal term and the calendar and holidays as inputs. Its settings, (1,1,1)(1,0,0,52), were the simplest of those tied for the best validation score; dropping the yearly term made the average miss about $0.4M worse.
+
+<ModelChart />
+
+| Model                  | Average miss (MAE) | RMSE   | R²   | vs. same as last week |
+| ---------------------- | ------------------ | ------ | ---- | --------------------- |
+| SARIMAX + all holidays | $1.71M             | $2.49M | 0.83 | 38% better            |
+| SARIMAX                | $1.88M             | $2.64M | 0.81 | 32% better            |
+| Linear regression      | $2.32M             | $3.02M | 0.75 | 16% better            |
+| Same as last week      | $2.78M             | $4.48M | 0.44 | baseline              |
+| Random forest          | $3.05M             | $4.11M | 0.53 | 10% worse             |
+| Same week last year    | $3.42M             | $4.15M | 0.52 | 23% worse             |
+
+The random forest lost to the naive baseline. Trees can't predict values outside the range they were trained on, and Broadway's revenue kept growing past anything seen before 2013. SARIMAX with only the main holidays was the model in our presentation. Adding the summer long weekends and school breaks as inputs cut the average miss by another 9%, and it also won on the validation years, so the gain isn't luck in the test period.
+
+<ForecastChart />
+
+<MissChart />
+
+The forecast is accurate in regular weeks ($1.5M average miss) and weakest at the winter holidays. It came in about $4.7M too low in every Christmas week of the test, and New Year's weeks are hard to call because the holiday lands in a different reporting week depending on the day of the week, so the misses run in both directions.
+
+### How much to budget for
+
+A forecast is only useful with a range. We set ranges from the forecast errors on the validation years, wide enough to contain 9 in 10 of them, and checked how often the test weeks landed inside:
+
+| Planning range                                     | Regular weeks inside | Holiday weeks inside |
+| -------------------------------------------------- | -------------------- | -------------------- |
+| One range for every week (±$3.06M)                 | 88%                  | 71%                  |
+| Separate ranges (±$2.51M regular, ±$4.88M holiday) | 84%                  | 87%                  |
+
+One range for every week was too wide for normal weeks and too narrow for holidays, so the app uses separate ranges. Ranges also grow the further ahead you forecast: when we forecast up to a year ahead from 25 starting points in 2013–14, the errors were 1.9 times as large three months out and 2.2 times as large a year out.
+
+## 6. The planning app
+
+The app puts the forecast in a producer's hands. Its design follows our slide deck, with a red ticket stub, marquee lights, and a curtain that opens on the first visit.
+
+![The app's forecast tool: holiday shortcuts above a red ticket showing the week of March 2–8, 2020, with a likely gross of $28.64M, a figure to plan for of at least $26.1M, and an upper estimate of $31.2M. A chart beside it shows actual weekly revenue up to March 2020 and the forecast with its range for the following year.](/images/broadway/forecast-tool.png)
+
+- **Pick any day, or jump to a holiday.** The forecast covers the year after the data ends (March 2020 to February 2021, as it looked before the closure). Each week reads as "Week of Mar 2–8" rather than a week-ending date.
+- **Three numbers, not a chart to decode.** The ticket shows the likely gross, the amount to plan for at minimum, and the upper estimate. Holiday weeks and weeks far ahead automatically get wider ranges.
+- **Your show, not just Broadway.** Enter a show's typical weekly gross and the app scales the forecast to it.
+- **A shortlist you can tear off.** Drag the ticket stub to tear it off and save the week, and the shortlist adds up the weeks you collect.
+
+![Dragging the ticket stub tears it off and adds the week to a shortlist](/images/broadway/ticket-tear.gif)
+
+The executive summary turns the analysis into a month-by-month calendar, with one move for each month:
+
+![A twelve-month calendar of cards, one per month, each with a one-line headline, the numbers behind it, and a tag: Price up, Promote, Test prices, Stand out, Hold price, or Standard](/images/broadway/month-calendar.png)
+
+Two more tabs hold the descriptive charts and the model comparison, with plain-language captions and the technical details in expandable sections. The app works in light and dark mode and on phones, and every view can be shared as a link.
+
+## Limitations and next steps
+
+- **The data stops at the COVID closure.** Broadway reopened in late 2021 with a different audience mix, so the seasonal pattern needs to be re-estimated on post-2021 data before the app is used for real planning.
+- **Everything is market-wide.** The forecast is for all of Broadway, and "your show" scales it in proportion. A show-level model would need each show's age, theater size, and reviews.
+- **Christmas is consistently underpredicted.** A separate adjustment for the Christmas and New Year's weeks, or a model that knows which day of the week each holiday falls on, should close most of that gap.
+- **No outside drivers.** Tourism, weather, and the economy all move ticket sales and aren't in the data. NYC tourism counts would be the first thing to add.
+
+## Deliverables
+
+A Jupyter notebook covering data cleaning, the seasonal analysis, and every forecasting model; a script that retrains and saves the models and checks them against the notebook; the Streamlit planning app; and the slide deck we presented to the class.
