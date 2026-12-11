@@ -1,5 +1,5 @@
 {
-  "_readme": "Entries without a write-up page. analyses and tools are added to those sections of the Projects page; courses are the course tools (each page lives at public/tools/<slug>/index.html, served at /tools/<slug>; after editing them run python3 scripts/tools/add-bars.py); side is the Side projects page. Optional links: [{label, href}] shown after the description.",
+  "_readme": "Entries without a write-up page. analyses and tools are added to those sections of the Projects page; courses are the Learning tools page (/projects/learning), grouped by course; an item has a slug (a page in public/tools/<slug>/) or an href (each page lives at public/tools/<slug>/index.html, served at /tools/<slug>; after editing them run python3 scripts/tools/add-bars.py); side is the Side projects page. Optional links: [{label, href}] shown after the description.",
   "analyses": [
     {
       "name": "Broadway Box Office Forecast",
@@ -16,12 +16,6 @@
   ],
   "tools": [
     {
-      "name": "Career Fair Employer Guide",
-      "href": "/fair-guide",
-      "desc": "The employers at UCI's fall career fairs, ranked by which ones hire analysts, with what to ask at each table.",
-      "tools": "JavaScript"
-    },
-    {
       "name": "Permit Clock",
       "href": "https://permit-clock.streamlit.app/",
       "desc": "Whether each Orange County city is keeping the permitting promises in its housing element, read from its own annual reports, with overdue ones flagged. Built at the Claude Impact Lab hackathon (UCI × SoCal Affordable Housing).",
@@ -32,6 +26,12 @@
           "href": "https://github.com/Mahabala-O/zero-gap"
         }
       ]
+    },
+    {
+      "name": "Learning tools",
+      "href": "/projects/learning",
+      "desc": "Browser tools I built while studying: practice for statistics, accounting and Excel, pandas, machine learning and database design, plus a career-fair guide.",
+      "tools": "9 tools, grouped by course"
     }
   ],
   "courses": [
@@ -115,6 +115,18 @@
           "name": "ERD & Normalization Practice",
           "slug": "erd-normalization",
           "desc": "Turn business rules into ERDs, ERDs into tables, and tables into third normal form.",
+          "tools": "JavaScript"
+        }
+      ]
+    },
+    {
+      "code": "Career",
+      "topic": "Recruiting",
+      "items": [
+        {
+          "name": "Career Fair Employer Guide",
+          "href": "/fair-guide",
+          "desc": "The employers at UCI's fall career fairs, ranked by which ones hire analysts, with what to ask at each table.",
           "tools": "JavaScript"
         }
       ]
