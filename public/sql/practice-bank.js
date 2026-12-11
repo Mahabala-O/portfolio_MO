@@ -1964,6 +1964,550 @@ ORDER BY persistence_pct DESC, drug;`,
   explain: 'Persistence is a retention metric built on merged ranges: courses come from the same running-MAX pattern as coverage episodes, with a 30-day grace period instead of "adjacent". The window must see every fill, so filter on the first course\'s start only after building it. Most mistakes are off-by-one: a 30-day fill ends on day 30; N days without supply means the next fill is N + 1 days after the supply end; day 180 is the start plus 179.'
 }
   ]
+},
+{
+  id: 'window-details',
+  title: 'Window details',
+  blurb: 'Default frames and tied rows, ROWS vs RANGE, LAG and LEAD defaults: running totals, first and last values, records, calendar-day windows and percentiles with ties. Business questions at a pharmacy, a hospital, an online store, a SaaS app, an insurer and a clinic.',
+  lesson: {
+    intro: `<p>Every window function answers one question per row: <em>which rows do I look at?</em> Three clauses settle it, in this order.</p>
+<ol>
+  <li><b>PARTITION BY: whose rows.</b> The window never leaves the current row's partition. Leave it out and the whole result is one partition.</li>
+  <li><b>ORDER BY: in what sequence.</b> It gives "before" and "after" a meaning. Rows that tie on every ORDER BY key are <em>peers</em>. <code>LAG(x, n, d)</code> and <code>LEAD(x, n, d)</code> step n rows back or ahead in this order and return d (NULL if you leave it out) when there is no such row: rows, not days or months.</li>
+  <li><b>The frame: which part of the partition.</b> <code>ROWS</code> counts physical rows. <code>RANGE</code> measures distance in the ORDER BY value, so peers always enter together: over a date, <code>RANGE BETWEEN INTERVAL 6 DAY PRECEDING AND CURRENT ROW</code> means "the last 7 calendar days" (over a day number such as <code>TO_DAYS(d)</code>, it is <code>RANGE BETWEEN 6 PRECEDING AND CURRENT ROW</code>).</li>
+</ol>
+<p><b>The default frame is where answers go wrong.</b> With ORDER BY and no frame, it is <code>RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code>: everything up to the current row <em>and its peers</em>. Without ORDER BY, it is the whole partition. Only aggregates (<code>SUM</code>, <code>AVG</code>, <code>COUNT</code>, <code>MAX</code>…) and <code>FIRST_VALUE</code>, <code>LAST_VALUE</code> and <code>NTH_VALUE</code> use the frame. <code>ROW_NUMBER</code>, <code>RANK</code>, <code>NTILE</code>, <code>CUME_DIST</code>, <code>LAG</code> and <code>LEAD</code> ignore it.</p>
+<p>Two habits fix most window bugs. Make the ORDER BY unique with a tie-break id, so there are no peers. Write the frame out whenever the function reads it.</p>`,
+    setup: `
+CREATE TABLE patient_ledger (entry_id INTEGER PRIMARY KEY, patient_id INTEGER, posted_on TEXT, amount INTEGER);
+INSERT INTO patient_ledger VALUES
+ (1,1,'2025-03-03',120),(2,1,'2025-03-03',-20),(3,1,'2025-03-10',80),(4,1,'2025-03-14',-100),
+ (5,2,'2025-03-05',200),(6,2,'2025-03-12',-150),(7,2,'2025-03-12',-50);`,
+    question: 'ClinicFlow posts charges (positive) and payments (negative) to patient ledgers, sometimes several a day. For each entry, show the balance after it, the net posted in the 7 calendar days ending that day, and the patient\'s current balance.',
+    sql: `WITH default_frame AS (
+  SELECT entry_id, patient_id, posted_on, amount,
+         SUM(amount) OVER (PARTITION BY patient_id ORDER BY posted_on) AS balance_default
+  FROM patient_ledger
+),
+row_frame AS (
+  SELECT entry_id, patient_id, posted_on, amount, balance_default,
+         SUM(amount) OVER (PARTITION BY patient_id ORDER BY posted_on, entry_id
+                           ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS balance
+  FROM default_frame
+),
+calendar_week AS (
+  SELECT entry_id, patient_id, posted_on, amount, balance,
+         SUM(amount) OVER (PARTITION BY patient_id ORDER BY posted_on
+                           RANGE BETWEEN INTERVAL 6 DAY PRECEDING AND CURRENT ROW) AS net_7d
+  FROM row_frame
+),
+latest AS (
+  SELECT entry_id, patient_id, posted_on, amount, balance, net_7d,
+         LAST_VALUE(balance) OVER (PARTITION BY patient_id ORDER BY posted_on, entry_id) AS last_default,
+         LAST_VALUE(balance) OVER (PARTITION BY patient_id ORDER BY posted_on, entry_id
+                                   ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS current_balance
+  FROM calendar_week
+)
+SELECT entry_id, patient_id, posted_on, amount, balance, net_7d, current_balance
+FROM latest
+ORDER BY patient_id, posted_on, entry_id;`,
+    stepNotes: {
+      default_frame: 'Step 1, the default frame: ORDER BY posted_on with no frame is RANGE up to the current row and its peers. Entries 1 and 2 share March 3, so both show 100, the balance after the whole day. Patient 2\'s two payments on March 12 both show 0.',
+      row_frame: 'Step 2, make the order unique: ORDER BY posted_on, entry_id leaves no peers, and ROWS says "row by row" out loud. Entry 1 now shows 120, entry 2 shows 100. With a unique order, the default frame would give the same numbers; writing ROWS makes the intent plain.',
+      calendar_week: 'Step 3, a calendar window: RANGE over a date measures days, not rows. On March 14, patient 1\'s window is March 8 to 14, so net_7d is 80 − 100 = −20; ROWS BETWEEN 6 PRECEDING would reach back to March 3 and give 80. Both March 3 rows show 100: a RANGE frame always takes the whole day.',
+      latest: 'Step 4, LAST_VALUE reads the frame. Under the default frame the frame ends at the current row, so last_default just repeats each row\'s own balance. Extending the frame to UNBOUNDED FOLLOWING gives every row the partition\'s true last value: 80 for patient 1, 0 for patient 2.',
+      '': 'Step 5, keep the columns the question asked for. Every row is still there: windows add columns, they never remove rows.'
+    },
+    outro: `<h3>Traps to check every time</h3>
+<ul>
+  <li><b>Ties in a running total.</b> <code>SUM(x) OVER (ORDER BY day)</code> gives every row of a day the whole day's total. Add a unique tie-break (<code>ORDER BY day, id</code>) or aggregate to one row per day first.</li>
+  <li><b>LAST_VALUE and NTH_VALUE need a full frame.</b> Write <code>ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING</code>, or use <code>FIRST_VALUE</code> with the order reversed. Under the default frame, <code>NTH_VALUE(x, 2)</code> is NULL on the first row.</li>
+  <li><b>"Before this row" excludes it.</b> A record must beat <code>MAX(x) OVER (… ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)</code>. The default frame includes the current row.</li>
+  <li><b>LAG means the previous row, not the previous period.</b> If a month can be missing, check that the previous row really is the month before, or join on month − 1. <code>LAG(x, 1, 0)</code> only covers the first row, not a gap.</li>
+  <li><b>ROWS counts rows; days need RANGE.</b> "The last 7 days" over data with missing days is <code>RANGE BETWEEN INTERVAL 6 DAY PRECEDING AND CURRENT ROW</code>, or fill in the missing days first. An average over 7 calendar days divides by 7, not by the rows present.</li>
+  <li><b>Windows run after WHERE.</b> Filter first and the window can't see the rows you removed. To show one week but look back further, compute the window in a CTE and filter outside it.</li>
+  <li><b>Ties in percentiles.</b> <code>NTILE</code> splits tied rows across buckets. <code>CUME_DIST</code> and <code>PERCENT_RANK</code> keep them together, and they differ: CUME_DIST counts the row and its peers, PERCENT_RANK counts only the rows strictly below.</li>
+  <li><b>Integer division.</b> <code>SUM(x) / 7</code> and <code>100 * a / b</code> can truncate. Write <code>7.0</code> and <code>100.0</code>.</li>
+</ul>`
+  },
+  checks: [
+    { id: 'wd-c1', q: 'A stay\'s unit moves, in time order: ED, ICU, Step-down. What does `LAST_VALUE(unit) OVER (PARTITION BY stay_id ORDER BY moved_at)` give on the ICU row?',
+      choices: ['`\'Step-down\'`', '`\'ED\'`', '`\'ICU\'`', 'NULL'], answer: 2,
+      why: 'With ORDER BY and no frame, the frame ends at the current row (and its peers). On the ICU row the last row of the frame is the ICU row itself. Add `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING` to get \'Step-down\' on every row.' },
+    { id: 'wd-c2', q: 'A store has daily rows for Jan 1, 2, 3, 8, 9, 10, 11, 12 and 13 (closed Jan 4–7). On the Jan 13 row, how many rows does `ROWS BETWEEN 6 PRECEDING AND CURRENT ROW` include, and how many does `RANGE BETWEEN INTERVAL 6 DAY PRECEDING AND CURRENT ROW` (Jan 7–13) include?',
+      choices: ['7 and 6', '7 and 7', '6 and 6', '6 and 7'], answer: 0,
+      why: 'ROWS counts 7 physical rows: Jan 3 and Jan 8–13, which reaches back 11 calendar days. RANGE measures the date, so the window Jan 7–13 holds only the 6 open days. Use RANGE (or fill in the closed days first) for calendar windows.' },
+    { id: 'wd-c3', q: 'A customer\'s orders, by date: Jan 4, Jan 19 and Feb 2. What does `NTH_VALUE(order_date, 2) OVER (PARTITION BY customer_id ORDER BY order_date)` give on the Jan 4 row and on the Feb 2 row?',
+      choices: ['Jan 19 and Jan 19', 'NULL and NULL', 'Jan 19 and NULL', 'NULL and Jan 19'], answer: 3,
+      why: 'NTH_VALUE reads the frame, and the default frame ends at the current row. On Jan 4 the frame holds one row, so there is no second value yet: NULL. On Feb 2 it holds all three, so the second is Jan 19. Add `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING` to get Jan 19 on every row, or use `LEAD(order_date)` on the first row.' },
+    { id: 'wd-c4', q: 'Monthly revenue is in a CTE `m` with a row for every month of 2025. What does `SELECT month, LAG(revenue) OVER (ORDER BY month) AS prev_revenue FROM m WHERE month = \'2025-04\'` show for prev_revenue?',
+      choices: ['March\'s revenue', 'NULL', 'April\'s revenue', 'An error'], answer: 1,
+      why: 'WHERE runs before the window, so the window sees only the April row and there is no previous row. Compute the LAG in a CTE over all months, then filter to April outside it.' }
+  ],
+  followups: [
+    { n: 1321, title: 'Restaurant Growth', slug: 'restaurant-growth' },
+    { n: 579, title: 'Find Cumulative Salary of an Employee', slug: 'find-cumulative-salary-of-an-employee' },
+    { n: 1204, title: 'Last Person to Fit in the Bus', slug: 'last-person-to-fit-in-the-bus' },
+    { n: 2004, title: 'The Number of Seniors and Juniors to Join the Company', slug: 'the-number-of-seniors-and-juniors-to-join-the-company' }
+  ],
+  problems: [
+{
+  id: 'controlled-count', title: 'Running count of controlled substances', level: 'Easy', type: 'Running totals', scenario: 'Pharmacy · CareScript',
+  prompt: `<p>Each CareScript pharmacy keeps a perpetual inventory of controlled substances: every dispense is logged, and at each shift change the pharmacist checks the shelf count against the quantity dispensed so far. The system logs <code>dispensed_at</code> to the minute, so two dispenses of the same drug can share a timestamp. Dispense ids are assigned when a row is entered, which isn't always in time order.</p><p>For every dispense, return <code>dispense_id</code>, <code>drug</code>, <code>dispensed_at</code>, <code>qty</code> and <code>running_qty</code>: the total quantity of that drug dispensed up to and including this dispense. When two dispenses of a drug share a timestamp, count the one with the lower <code>dispense_id</code> first.</p><p>Order by <code>drug</code>, then <code>dispensed_at</code>, then <code>dispense_id</code>.</p>`,
+  setup: `
+CREATE TABLE dispenses (dispense_id INTEGER, drug TEXT, dispensed_at TEXT, qty INTEGER);
+INSERT INTO dispenses VALUES
+ (1,'Oxycodone','2025-06-02 09:15',30),(2,'Morphine','2025-06-02 09:40',20),(3,'Oxycodone','2025-06-02 11:05',60),
+ (4,'Oxycodone','2025-06-02 11:05',10),(5,'Morphine','2025-06-02 16:30',15),(6,'Oxycodone','2025-06-03 08:50',20),
+ (7,'Morphine','2025-06-03 08:50',30),(8,'Oxycodone','2025-06-03 13:20',5);`,
+  ref: `SELECT dispense_id,
+       drug,
+       dispensed_at,
+       qty,
+       SUM(qty) OVER (PARTITION BY drug ORDER BY dispensed_at, dispense_id) AS running_qty
+FROM dispenses
+ORDER BY drug, dispensed_at, dispense_id;`,
+  ordered: true,
+  hidden: [
+    { name: 'Dispense 12 (Morphine at 08:10 on 2025-06-02) was entered late, after dispenses 2 and 5', sql: `INSERT INTO dispenses VALUES (12,'Morphine','2025-06-02 08:10',10);` },
+    { name: 'Three Oxycodone dispenses share 2025-06-03 17:45 and were entered as ids 11, 9 and 10', sql: `INSERT INTO dispenses VALUES (11,'Oxycodone','2025-06-03 17:45',15),(9,'Oxycodone','2025-06-03 17:45',40),(10,'Oxycodone','2025-06-03 17:45',25);` },
+    { name: 'About 3,400 dispenses of 6 controlled drugs from June to August 2025, logged to the minute; about 1 in 5 shares its minute with another dispense of the same drug, and ids are out of time order', build: g => {
+      const rows = [];
+      for (let i = 0; i < 3000; i++) {
+        const drug = g.pick(CDRUGS);
+        const at = g.date('2025-06-01', '2025-08-31') + ' ' + g.pad(g.int(8, 21)) + ':' + g.pad(g.int(0, 59));
+        rows.push([0, drug, at, g.weighted([[g.int(1, 12) * 5, 80], [g.int(1, 4) * 30, 20]])]);
+        if (g.chance(0.12)) rows.push([0, drug, at, g.int(1, 12) * 5]);
+      }
+      return g.insert('dispenses', g.shuffle(g.shuffle(rows).map((r, i) => (r[0] = 1000 + i, r))));
+    } }
+  ],
+  muts: [['each drug has its own running total', 'PARTITION BY drug ', ''],
+    ['tied timestamps are counted one at a time', 'ORDER BY dispensed_at, dispense_id)', 'ORDER BY dispensed_at)'],
+    ['the lower dispense_id counts first', 'dispense_id) AS', 'dispense_id DESC) AS'],
+    ['time order, not id order', 'ORDER BY dispensed_at, dispense_id)', 'ORDER BY dispense_id)']],
+  hints: [
+    'A running total is <code>SUM(qty) OVER (…)</code> with an ORDER BY. Look at dispenses 3 and 4: they share 11:05. What does the default frame do with them?',
+    '<code>SUM(qty) OVER (PARTITION BY drug ORDER BY dispensed_at, ___) AS running_qty</code>',
+    '<code>SUM(qty) OVER (PARTITION BY drug ORDER BY dispensed_at, dispense_id)</code>. With <code>ORDER BY dispensed_at</code> alone, dispenses 3 and 4 are peers, the default RANGE frame includes both, and each shows 100. The tie-break makes every row its own step.'
+  ],
+  explain: 'With ORDER BY and no frame, a window sums up to the current row and every row tied with it, so tied timestamps jump together. A unique ORDER BY (time, then id) removes the ties, and then the default frame behaves row by row; writing ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW says the same thing out loud. Order by time, not by id: ids follow data entry.'
+},
+{
+  id: 'admit-discharge-unit', title: 'Admitting and discharge unit on every move (write the framed step)', level: 'Easy', type: 'First and last value', scenario: 'Hospital operations · Wardwise',
+  prompt: `<p>Wardwise tracks bed flow: <code>unit_moves</code> has one row each time an inpatient stay moves into a unit, starting with the unit the patient was admitted to. The last move is the unit the patient was discharged from. No stay has two moves at the same <code>moved_at</code>, but move ids don't always follow time order.</p><p>Capacity planners want the moves of every stay that was discharged from a different unit than it was admitted to. For each of those moves, return <code>stay_id</code>, <code>unit</code>, <code>admit_unit</code> and <code>discharge_unit</code>.</p><p>Order by <code>stay_id</code>, then <code>moved_at</code> (it doesn't need to be in the output).</p><p>The last step is written for you. <b>Write the <code>framed</code> step</b>: run the starter first and look at <code>discharge_unit</code>.</p>`,
+  setup: `
+CREATE TABLE unit_moves (move_id INTEGER PRIMARY KEY, stay_id INTEGER, moved_at TEXT, unit TEXT);
+INSERT INTO unit_moves VALUES
+ (1,101,'2025-02-03 14:20','ED'),(2,101,'2025-02-03 19:05','ICU'),(3,101,'2025-02-06 10:30','Step-down'),
+ (4,102,'2025-02-04 08:15','ED'),(5,102,'2025-02-04 12:40','Med-Surg'),
+ (6,103,'2025-02-04 22:50','Med-Surg'),(7,103,'2025-02-05 09:10','Tele'),(8,103,'2025-02-07 15:00','Med-Surg'),
+ (9,104,'2025-02-05 07:00','Med-Surg');`,
+  starter: `WITH framed AS (
+  -- Your step: on every move, the stay's first unit and its last unit.
+  SELECT stay_id, moved_at, unit,
+         FIRST_VALUE(unit) OVER (PARTITION BY stay_id ORDER BY moved_at) AS admit_unit,
+         LAST_VALUE(unit) OVER (PARTITION BY stay_id ORDER BY moved_at) AS discharge_unit
+  FROM unit_moves
+)
+SELECT stay_id, unit, admit_unit, discharge_unit
+FROM framed
+WHERE admit_unit <> discharge_unit
+ORDER BY stay_id, moved_at;`,
+  ref: `WITH framed AS (
+  SELECT stay_id, moved_at, unit,
+         FIRST_VALUE(unit) OVER (PARTITION BY stay_id ORDER BY moved_at) AS admit_unit,
+         LAST_VALUE(unit) OVER (PARTITION BY stay_id ORDER BY moved_at
+                                ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS discharge_unit
+  FROM unit_moves
+)
+SELECT stay_id, unit, admit_unit, discharge_unit
+FROM framed
+WHERE admit_unit <> discharge_unit
+ORDER BY stay_id, moved_at;`,
+  ordered: true,
+  hidden: [
+    { name: 'Stay 105\'s moves were entered out of order: ICU (move 21, 2025-02-08 03:00) has a lower id than ED (move 22, 2025-02-07 23:40)', sql: `INSERT INTO unit_moves VALUES (21,105,'2025-02-08 03:00','ICU'),(22,105,'2025-02-07 23:40','ED'),(23,105,'2025-02-10 11:00','Step-down');` },
+    { name: 'Stay 106 is admitted to Med-Surg, goes to ICU on 2025-02-09 and is discharged from ICU', sql: `INSERT INTO unit_moves VALUES (24,106,'2025-02-08 16:00','Med-Surg'),(25,106,'2025-02-09 02:30','ICU');` },
+    { name: '1,500 stays from January to March 2025 with 1 to 6 moves each; about 1 in 5 never moves and some return to their admitting unit; ids out of time order', build: g => {
+      const units = ['ED', 'ICU', 'Step-down', 'Med-Surg', 'Tele', 'Ortho', 'Oncology', 'L&D'], rows = [];
+      for (let s = 0; s < 1500; s++) {
+        let t = Date.UTC(2025, 0, 1) + g.int(0, 89 * 24 * 60) * 60000, prev = null;
+        const n = g.weighted([[1, 20], [2, 30], [3, 25], [4, 15], [g.int(5, 6), 10]]);
+        const first = g.weighted([['ED', 60], ['Med-Surg', 15], ['L&D', 10], ['Ortho', 15]]);
+        for (let k = 0; k < n; k++) {
+          let unit = k === 0 ? first : k === n - 1 && g.chance(0.15) ? first : g.pick(units);
+          if (unit === prev) unit = units[(units.indexOf(unit) + 1) % units.length];
+          const d = new Date(t).toISOString();
+          rows.push([0, 5000 + s, d.slice(0, 10) + ' ' + d.slice(11, 16), unit]);
+          prev = unit;
+          t += g.int(30, 6 * 24 * 60) * 60000;
+        }
+      }
+      return g.insert('unit_moves', g.shuffle(rows).map((r, i) => (r[0] = 1000 + i, r)));
+    } }
+  ],
+  muts: [['the stay\'s last unit, not the current row\'s', '\n                                ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING', ''],
+    ['each stay separately', 'PARTITION BY stay_id ', ''],
+    ['moves in time order, not id order', 'PARTITION BY stay_id ORDER BY moved_at', 'PARTITION BY stay_id ORDER BY move_id'],
+    ['only stays that changed unit', 'WHERE admit_unit <> discharge_unit', 'WHERE 1 = 1']],
+  hints: [
+    'Run the step and compare <code>discharge_unit</code> with <code>unit</code>: they are always the same. LAST_VALUE reads the frame, and the default frame stops at the current row.',
+    '<code>LAST_VALUE(unit) OVER (PARTITION BY stay_id ORDER BY moved_at ROWS BETWEEN ___ AND ___) AS discharge_unit</code>',
+    '<code>ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING</code>. Or turn the order around: <code>FIRST_VALUE(unit) OVER (PARTITION BY stay_id ORDER BY moved_at DESC)</code>. FIRST_VALUE already works, because the first row is always in the frame.'
+  ],
+  explain: 'FIRST_VALUE, LAST_VALUE and NTH_VALUE return a row from the frame, and the default frame runs from the start of the partition to the current row. So FIRST_VALUE works by luck and LAST_VALUE quietly returns the current row. Extend the frame to UNBOUNDED FOLLOWING, or use FIRST_VALUE with the order reversed. Order by time, not by id: move ids follow data entry.'
+},
+{
+  id: 'record-days', title: 'Record order days by region', level: 'Medium', type: 'Running max', scenario: 'E-commerce · Brightcart',
+  prompt: `<p>Brightcart's growth team posts in its sales channel whenever a region has a record day: more orders than on any earlier day in that region. Matching the record isn't a new record, and a region's first day can't be one. <code>daily_orders</code> has one row per region per day with at least one order.</p><p>Return the records set in 2025 (days before 2025 still count as history): <code>region</code>, <code>order_date</code>, <code>order_count</code>, <code>previous_record</code> (the most orders on any earlier day in the region) and <code>pct_above</code>: how far the new record beats the previous one, as a percentage of the previous record, rounded to 1 decimal.</p><p>Order by <code>order_date</code>, then <code>region</code>.</p>`,
+  setup: `
+CREATE TABLE daily_orders (region TEXT, order_date TEXT, order_count INTEGER);
+INSERT INTO daily_orders VALUES
+ ('East','2024-12-29',12),('East','2024-12-31',15),('East','2025-01-02',14),('East','2025-01-03',18),('East','2025-01-06',18),('East','2025-01-07',21),('East','2025-01-08',9),
+ ('West','2024-12-30',20),('West','2025-01-02',19),('West','2025-01-03',25),('West','2025-01-05',22),('West','2025-01-07',31),
+ ('South','2025-01-04',7),('South','2025-01-05',11),('South','2025-01-07',10);`,
+  ref: `WITH best_before AS (
+  SELECT region, order_date, order_count,
+         MAX(order_count) OVER (PARTITION BY region ORDER BY order_date
+                                ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS previous_record
+  FROM daily_orders
+)
+SELECT region,
+       order_date,
+       order_count,
+       previous_record,
+       ROUND(100.0 * (order_count - previous_record) / previous_record, 1) AS pct_above
+FROM best_before
+WHERE order_count > previous_record
+  AND order_date >= '2025-01-01'
+ORDER BY order_date, region;`,
+  ordered: true,
+  hidden: [
+    { name: 'North\'s best day was 40 orders on 2024-11-20; its best day of 2025 so far is 33 on 2025-01-05', sql: `INSERT INTO daily_orders VALUES ('North','2024-11-20',40),('North','2024-12-02',25),('North','2025-01-02',30),('North','2025-01-05',33);` },
+    { name: 'Central launched on 2025-01-03 with 50 orders, then had 12 and 13', sql: `INSERT INTO daily_orders VALUES ('Central','2025-01-03',50),('Central','2025-01-04',12),('Central','2025-01-06',13);` },
+    { name: 'Mountain sets records on 2024-12-31 (9 orders) and on 2025-01-01 (10)', sql: `INSERT INTO daily_orders VALUES ('Mountain','2024-12-20',6),('Mountain','2024-12-31',9),('Mountain','2025-01-01',10);` },
+    { name: 'Pacific has had one day so far: 2025-01-08, with 17 orders', sql: `INSERT INTO daily_orders VALUES ('Pacific','2025-01-08',17);` },
+    { name: '30 regions from September 2024 to June 2025: over 5,000 region-days, with ties on the record, missing days and rows loaded out of order', build: g => {
+      const rows = [];
+      MARKETS.forEach(r => {
+        let base = g.int(5, 60), d = g.date('2024-09-01', '2024-12-31');
+        while (d <= '2025-06-30') {
+          base = Math.max(3, base + g.int(-2, 3));
+          rows.push([r, d, g.chance(0.1) ? Math.round(base * 1.3) : Math.max(1, base + g.int(-12, 12))]);
+          d = g.addDays(d, g.weighted([[1, 80], [2, 15], [g.int(3, 6), 5]]));
+        }
+      });
+      return g.insert('daily_orders', g.shuffle(rows));
+    } }
+  ],
+  muts: [['matching the record is not a new record', 'WHERE order_count > previous_record', 'WHERE order_count >= previous_record'],
+    ['a region\'s first day is not a record', 'WHERE order_count > previous_record', 'WHERE order_count > COALESCE(previous_record, 0)'],
+    ['earlier days only: the frame stops before the current row', 'ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING', 'ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW'],
+    ['every earlier day, not just the day before', 'MAX(order_count) OVER (PARTITION BY region ORDER BY order_date\n                                ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)', 'LAG(order_count) OVER (PARTITION BY region ORDER BY order_date)'],
+    ['each region\'s own history', 'PARTITION BY region ', ''],
+    ['records in 2025 only', "\n  AND order_date >= '2025-01-01'", ''],
+    ['days before 2025 still count as history', 'FROM daily_orders\n)', "FROM daily_orders\n  WHERE order_date >= '2025-01-01'\n)"]],
+  hints: [
+    'For each day you need the best earlier day in the same region: a running MAX whose frame stops <em>before</em> the current row. Compute it over the whole history, then keep the 2025 days that beat it.',
+    '<code>WITH best_before AS (SELECT region, order_date, order_count, MAX(order_count) OVER (PARTITION BY region ORDER BY order_date ROWS BETWEEN ___ AND ___) AS previous_record FROM daily_orders) SELECT … FROM best_before WHERE ___ ORDER BY order_date, region</code>',
+    '<code>ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING</code>, then <code>WHERE order_count &gt; previous_record AND order_date &gt;= \'2025-01-01\'</code>. On a region\'s first day the frame is empty, MAX is NULL and the comparison is unknown, so the first day drops out by itself. With the default frame the max includes today, so no day can ever beat it.'
+  ],
+  explain: 'A high-water mark is a running MAX. To ask "did today beat every earlier day?", the frame must end one row before the current one; the default frame includes today, so nothing can beat it. The empty frame on a region\'s first day gives NULL, which no comparison passes. Compute the window over all history, then filter to 2025, or older records are forgotten.'
+},
+{
+  id: 'frequent-ed', title: 'Three ED visits within 30 days', level: 'Medium', type: 'LAG with an offset', scenario: 'Hospital operations · Wardwise',
+  prompt: `<p>Wardwise's care-management team calls patients who use the emergency department heavily. A visit triggers an alert when it is at least the patient's third ED visit within 30 days: the same patient's visit <em>two visits earlier</em> was at most 29 calendar days before it (so January 1 and January 30 are within 30 days; January 1 and January 31 are not). Compare calendar dates, not hours. A patient can return the same day, and each visit counts. No patient has two visits with the same <code>arrived_at</code>, but visit ids don't always follow time order.</p><p>For every visit that triggers an alert, return <code>patient_id</code>, <code>visit_id</code>, <code>arrived_at</code> and <code>days_span</code>: the calendar days from the visit two earlier to this one.</p><p>Order by <code>patient_id</code>, then <code>arrived_at</code>.</p>`,
+  setup: `
+CREATE TABLE ed_visits (visit_id INTEGER PRIMARY KEY, patient_id INTEGER, arrived_at TEXT);
+INSERT INTO ed_visits VALUES
+ (1,1,'2025-01-03 10:15'),(2,1,'2025-01-17 22:40'),(3,1,'2025-01-30 06:05'),(4,1,'2025-02-20 14:00'),
+ (5,2,'2025-01-05 09:00'),(6,2,'2025-01-05 21:30'),(7,2,'2025-01-20 11:00'),(8,2,'2025-02-15 16:45'),
+ (9,3,'2025-01-10 13:30'),(10,3,'2025-02-02 08:20'),
+ (11,4,'2025-02-01 19:10'),(12,4,'2025-02-12 07:45'),(13,4,'2025-02-25 23:55'),(14,4,'2025-03-03 12:30');`,
+  ref: `WITH lagged AS (
+  SELECT patient_id, visit_id, arrived_at,
+         LAG(arrived_at, 2) OVER (PARTITION BY patient_id ORDER BY arrived_at) AS two_back
+  FROM ed_visits
+)
+SELECT patient_id,
+       visit_id,
+       arrived_at,
+       DATEDIFF(arrived_at, two_back) AS days_span
+FROM lagged
+WHERE DATEDIFF(arrived_at, two_back) <= 29
+ORDER BY patient_id, arrived_at;`,
+  ordered: true,
+  hidden: [
+    { name: 'Patient 5 visits on 2025-03-01, 2025-03-14 and 2025-03-30: 29 days from the first to the third', sql: `INSERT INTO ed_visits VALUES (20,5,'2025-03-01 08:00'),(21,5,'2025-03-14 12:00'),(22,5,'2025-03-30 18:00');` },
+    { name: 'Patient 6 visits on 2025-03-01, 2025-03-14 and 2025-03-31: 30 days from the first to the third', sql: `INSERT INTO ed_visits VALUES (20,6,'2025-03-01 08:00'),(21,6,'2025-03-14 12:00'),(22,6,'2025-03-31 07:00');` },
+    { name: 'Patient 7 arrives at 22:00 on 2025-04-01 and at 08:00 on 2025-05-01, with a visit between: under 30 full days, but 30 calendar days', sql: `INSERT INTO ed_visits VALUES (20,7,'2025-04-01 22:00'),(21,7,'2025-04-15 10:00'),(22,7,'2025-05-01 08:00');` },
+    { name: 'Patient 8\'s visits were entered out of order: visit 40 (2025-04-20) has a lower id than visits 41 (2025-04-02) and 42 (2025-04-10)', sql: `INSERT INTO ed_visits VALUES (40,8,'2025-04-20 15:00'),(41,8,'2025-04-02 09:30'),(42,8,'2025-04-10 20:15');` },
+    { name: '900 patients and nearly 3,000 ED visits from November 2024 to April 2025: frequent users with clusters of visits, same-day returns, and ids out of time order', build: g => {
+      const rows = [];
+      for (let p = 0; p < 900; p++) {
+        const heavy = g.chance(0.2), used = new Set();
+        let d = g.date('2024-11-01', '2025-02-28');
+        for (let k = heavy ? g.int(3, 14) : g.int(1, 4); k > 0 && d <= '2025-04-30'; k--) {
+          let at;
+          do at = d + ' ' + g.pad(g.int(0, 23)) + ':' + g.pad(g.int(0, 59)); while (used.has(at));
+          used.add(at);
+          rows.push([0, 1000 + p, at]);
+          d = g.addDays(d, g.chance(0.08) ? 0 : heavy ? g.weighted([[g.int(1, 14), 60], [g.pick([28, 29, 30, 31]) - g.int(0, 15), 25], [g.int(15, 60), 15]]) : g.int(10, 90));
+        }
+      }
+      return g.insert('ed_visits', g.shuffle(rows).map((r, i) => (r[0] = 1000 + i, r)));
+    } }
+  ],
+  muts: [['the visit two before, not the one before', 'LAG(arrived_at, 2)', 'LAG(arrived_at, 1)'],
+    ['the visit two before, not two after', 'LAG(arrived_at, 2)', 'LEAD(arrived_at, 2)'],
+    ['29 days apart is within 30 days', '<= 29', '< 29'], ['30 days apart is not', '<= 29', '<= 30'],
+    ['calendar days, not 24-hour periods', 'WHERE DATEDIFF(arrived_at, two_back) <= 29', 'WHERE TIMESTAMPDIFF(DAY, two_back, arrived_at) <= 29'],
+    ['each patient\'s own visits', 'PARTITION BY patient_id ', ''],
+    ['visits in time order, not id order', 'ORDER BY arrived_at) AS', 'ORDER BY visit_id) AS']],
+  hints: [
+    'Three visits within 30 days means: this visit and the one <em>two</em> before it are at most 29 days apart (the one in between is automatically inside). LAG takes an offset as its second argument.',
+    '<code>WITH lagged AS (SELECT patient_id, visit_id, arrived_at, LAG(arrived_at, ___) OVER (PARTITION BY ___ ORDER BY ___) AS two_back FROM ed_visits) SELECT … FROM lagged WHERE DATEDIFF(___) &lt;= 29</code>',
+    '<code>LAG(arrived_at, 2) OVER (PARTITION BY patient_id ORDER BY arrived_at)</code>, then <code>WHERE DATEDIFF(arrived_at, two_back) &lt;= 29</code>. DATEDIFF compares calendar dates; <code>TIMESTAMPDIFF(DAY, …)</code> counts full 24-hour periods and lets 10 p.m. on April 1 to 8 a.m. on May 1 through. A first or second visit has no visit two back, so two_back is NULL and the filter drops it.'
+  ],
+  explain: '"N events within D days" is a LAG with offset N − 1: compare each event with the one N − 1 rows earlier, and every event in between is inside the window automatically. LAG ignores frames, so ties and frames don\'t matter here, but the order does: time, not id. Count calendar days with DATEDIFF; the off-by-one is that 30 days from January 1 ends on January 30.'
+},
+{
+  id: 'mrr-prev-month', title: 'Revenue change from the previous calendar month', level: 'Medium', type: 'Month over month', scenario: 'SaaS · TaskPilot',
+  prompt: `<p>TaskPilot bills each workspace monthly, plus mid-month invoices when it adds seats. Workspaces can pause and skip months, and a paused month has no invoices.</p><p>For each workspace and each month it was invoiced, return <code>workspace_id</code>, <code>month</code> (<code>'YYYY-MM'</code>), <code>revenue</code> (the month's invoice total), <code>prev_revenue</code> (the workspace's revenue in the calendar month just before; 0 if it had no invoices that month) and <code>revenue_change</code> (<code>revenue</code> minus <code>prev_revenue</code>).</p><p>Order by <code>month</code>, then <code>workspace_id</code>.</p>`,
+  setup: `
+CREATE TABLE invoices (invoice_id INTEGER PRIMARY KEY, workspace_id INTEGER, invoice_date TEXT, amount INTEGER);
+INSERT INTO invoices VALUES
+ (1,1,'2025-01-05',400),(2,1,'2025-02-05',400),(3,1,'2025-02-18',100),(4,1,'2025-03-05',500),
+ (5,2,'2025-01-12',250),(6,2,'2025-03-12',250),(7,2,'2025-04-12',300),
+ (8,3,'2025-02-20',900),(9,3,'2025-03-20',600);`,
+  ref: `WITH monthly AS (
+  SELECT workspace_id,
+         DATE_FORMAT(invoice_date, '%Y-%m') AS month,
+         YEAR(invoice_date) * 12 + MONTH(invoice_date) AS month_no,
+         SUM(amount) AS revenue
+  FROM invoices
+  GROUP BY workspace_id, DATE_FORMAT(invoice_date, '%Y-%m'), YEAR(invoice_date) * 12 + MONTH(invoice_date)
+),
+lagged AS (
+  SELECT workspace_id, month, month_no, revenue,
+         LAG(month_no) OVER (PARTITION BY workspace_id ORDER BY month_no) AS prev_month_no,
+         LAG(revenue) OVER (PARTITION BY workspace_id ORDER BY month_no) AS prev_row_revenue
+  FROM monthly
+),
+compared AS (
+  SELECT workspace_id, month, revenue,
+         CASE WHEN prev_month_no = month_no - 1 THEN prev_row_revenue ELSE 0 END AS prev_revenue
+  FROM lagged
+)
+SELECT workspace_id, month, revenue, prev_revenue,
+       revenue - prev_revenue AS revenue_change
+FROM compared
+ORDER BY month, workspace_id;`,
+  ordered: true,
+  hidden: [
+    { name: 'Workspace 4 is invoiced in December 2024 and January 2025, across New Year', sql: `INSERT INTO invoices VALUES (10,4,'2024-12-09',700),(11,4,'2025-01-09',750);` },
+    { name: 'Workspace 5 is invoiced in March 2024 and next in April 2025, more than a year later', sql: `INSERT INTO invoices VALUES (10,5,'2024-03-15',300),(11,5,'2025-04-15',350);` },
+    { name: 'Workspace 6 has a single invoice, in May 2025', sql: `INSERT INTO invoices VALUES (10,6,'2025-05-28',120);` },
+    { name: '300 workspaces and nearly 3,600 invoices from July 2024 to December 2025, with seat add-ons, paused months, churn and returns', build: g => {
+      const rows = [];
+      for (let w = 0; w < 300; w++) {
+        let price = g.int(2, 40) * 25, m = g.int(0, 8), day = g.int(1, 28);
+        for (; m < 18; m++) {
+          if (g.chance(0.12)) { m += g.weighted([[0, 50], [1, 30], [g.int(2, 6), 20]]); continue; }
+          if (m >= 18) break;
+          const y = 2024 + Math.floor((m + 6) / 12), mo = (m + 6) % 12 + 1, ym = y + '-' + g.pad(mo);
+          rows.push([0, 1000 + w, ym + '-' + g.pad(day), price]);
+          if (g.chance(0.2)) { const add = g.int(1, 5) * 25; rows.push([0, 1000 + w, ym + '-' + g.pad(g.int(1, 28)), add]); price += add; }
+          if (g.chance(0.05)) price = Math.max(25, price - g.int(1, 4) * 25);
+          if (g.chance(0.02)) break;
+        }
+      }
+      return g.insert('invoices', g.shuffle(rows).map((r, i) => (r[0] = 1000 + i, r)));
+    } }
+  ],
+  muts: [['the previous calendar month, not the previous invoiced month', 'CASE WHEN prev_month_no = month_no - 1 THEN prev_row_revenue ELSE 0 END', 'COALESCE(prev_row_revenue, 0)'],
+    ['no invoices in the previous month means 0', 'ELSE 0 END', 'END'],
+    ['month numbers run across New Year', 'YEAR(invoice_date) * 12 + MONTH(invoice_date)', 'MONTH(invoice_date)'],
+    ['each workspace separately', 'PARTITION BY workspace_id ', ''],
+    ['one row per workspace and month', 'GROUP BY workspace_id, DATE_FORMAT', 'GROUP BY invoice_id, workspace_id, DATE_FORMAT']],
+  hints: [
+    'Total each workspace\'s invoices per month first. Then LAG gives the previous <em>row</em>, which is the previous month only when no month is missing. Workspace 2 skipped February.',
+    '<code>monthly</code> (GROUP BY workspace and month, with <code>month_no = YEAR(d) * 12 + MONTH(d)</code>) → <code>lagged</code> (<code>LAG(month_no)</code> and <code>LAG(revenue)</code>) → <code>CASE WHEN prev_month_no = ___ THEN ___ ELSE 0 END</code>',
+    '<code>CASE WHEN prev_month_no = month_no - 1 THEN prev_row_revenue ELSE 0 END AS prev_revenue</code>. Or LEFT JOIN <code>monthly</code> to itself <code>ON p.workspace_id = m.workspace_id AND p.month_no = m.month_no - 1</code>. Use YEAR * 12 + MONTH, so December 2024 and January 2025 are one apart.'
+  ],
+  explain: 'LAG looks one row back, whatever that row is. When periods can be missing, "previous month" is a calendar question: check that the previous row is exactly one month earlier, or join on month − 1. A month number of YEAR * 12 + MONTH makes that one subtraction, across New Year too. The LAG default (LAG(x, 1, 0)) only covers the first row, not a gap.'
+},
+{
+  id: 'rolling-fills', title: '7-day rolling prescriptions when some days are missing', level: 'Medium', type: 'Rolling windows', scenario: 'Pharmacy · CareScript',
+  prompt: `<p>CareScript staffs its pharmacies from a 7-day rolling volume. <code>daily_fills</code> has one row per store per day the store filled at least one prescription. A day with no row had no fills (closed, or a holiday) and counts as 0.</p><p>For every row, return <code>store</code>, <code>fill_date</code>, <code>fills</code>, <code>fills_7d</code> (the store's fills over the 7 calendar days ending on <code>fill_date</code>, including it) and <code>avg_7d</code> (<code>fills_7d</code> spread over all 7 days, rounded to 2 decimals).</p><p>Order by <code>store</code>, then <code>fill_date</code>.</p>`,
+  setup: `
+CREATE TABLE daily_fills (store TEXT, fill_date TEXT, fills INTEGER);
+INSERT INTO daily_fills VALUES
+ ('Elm','2025-03-01',40),('Elm','2025-03-02',35),('Elm','2025-03-04',50),('Elm','2025-03-05',45),
+ ('Elm','2025-03-08',60),('Elm','2025-03-09',30),('Elm','2025-03-10',55),
+ ('Bay','2025-03-03',20),('Bay','2025-03-09',25);`,
+  ref: `SELECT store,
+       fill_date,
+       fills,
+       SUM(fills) OVER w AS fills_7d,
+       ROUND(SUM(fills) OVER w / 7.0, 2) AS avg_7d
+FROM daily_fills
+WINDOW w AS (PARTITION BY store ORDER BY fill_date
+             RANGE BETWEEN INTERVAL 6 DAY PRECEDING AND CURRENT ROW)
+ORDER BY store, fill_date;`,
+  ordered: true,
+  hidden: [
+    { name: 'Oak fills on 2024-02-26 and next on 2024-03-04: exactly 7 days apart, across the leap day', sql: `INSERT INTO daily_fills VALUES ('Oak','2024-02-26',70),('Oak','2024-03-04',65);` },
+    { name: 'Ash fills on 2024-12-26, 2024-12-29 and 2025-01-01, across New Year', sql: `INSERT INTO daily_fills VALUES ('Ash','2024-12-26',33),('Ash','2024-12-29',41),('Ash','2025-01-01',12);` },
+    { name: 'Pine is open on one day only, 2025-03-06', sql: `INSERT INTO daily_fills VALUES ('Pine','2025-03-06',18);` },
+    { name: '12 stores through 2024 (a leap year) and into January 2025, closed most Sundays and on holidays, with random closures', build: g => {
+      const rows = [], stores = ['Cedar', 'Maple', 'Birch', 'Willow', 'Aspen', 'Spruce', 'Juniper', 'Laurel', 'Hazel', 'Alder', 'Linden', 'Rowan'];
+      const holidays = ['2024-01-01', '2024-05-27', '2024-07-04', '2024-09-02', '2024-11-28', '2024-12-25', '2025-01-01'];
+      for (const s of stores) {
+        const base = g.int(30, 160), sundays = g.chance(0.7);
+        for (let d = '2024-01-01', k = 1; d <= '2025-01-31'; d = g.addDays(d, 1), k++) {
+          if (holidays.includes(d) || (sundays && k % 7 === 0) || g.chance(0.05)) continue;
+          rows.push([s, d, Math.max(1, base + g.int(-25, 25))]);
+        }
+      }
+      return g.insert('daily_fills', g.shuffle(rows));
+    } }
+  ],
+  muts: [['7 calendar days, not 7 rows', 'RANGE BETWEEN INTERVAL 6 DAY PRECEDING', 'ROWS BETWEEN 6 PRECEDING'],
+    ['the day and the 6 before it (a day 7 earlier is out)', 'INTERVAL 6 DAY PRECEDING', 'INTERVAL 7 DAY PRECEDING'],
+    ['the day and the 6 before it (a day 6 earlier is in)', 'INTERVAL 6 DAY PRECEDING', 'INTERVAL 5 DAY PRECEDING'],
+    ['days with no fills count as 0 in the average', 'SUM(fills) OVER w / 7.0', 'AVG(fills) OVER w'],
+    ['each store separately', 'PARTITION BY store ', '']],
+  hints: [
+    'Elm has no rows for March 3, 6 and 7. A frame of 7 <em>rows</em> reaches back past the 7 days. A RANGE frame measures distance in the ORDER BY value instead, and over a date that distance can be written in days.',
+    '<code>SUM(fills) OVER (PARTITION BY store ORDER BY fill_date RANGE BETWEEN INTERVAL ___ DAY PRECEDING AND CURRENT ROW)</code>. Name the window once with <code>WINDOW w AS (…)</code> and use <code>OVER w</code> twice.',
+    '<code>RANGE BETWEEN INTERVAL 6 DAY PRECEDING AND CURRENT ROW</code> (6 days back plus today is 7). Over a day number it is <code>ORDER BY TO_DAYS(fill_date) RANGE BETWEEN 6 PRECEDING AND CURRENT ROW</code>. Divide by <code>7.0</code>, not <code>AVG</code>: AVG divides by the rows present and ignores the zero days.'
+  ],
+  explain: 'ROWS counts rows; RANGE counts distance in the ORDER BY value. RANGE BETWEEN INTERVAL 6 DAY PRECEDING AND CURRENT ROW over a date (or 6 PRECEDING over a day number such as TO_DAYS) is exactly the last 7 calendar days, wherever rows are missing. Missing days count as zero, so the average divides by 7, not by the number of rows in the frame.'
+},
+{
+  id: 'high-cost-members', title: 'Top 10% of members by cost, ties included', level: 'Medium', type: 'Percentiles', scenario: 'Health insurance · Meridian Health Plan',
+  prompt: `<p>Meridian Health Plan refers its highest-cost members to case management. A member is in their plan's top 10% when at least 90% of the plan's members, counting the member themselves, have an <code>allowed_cost</code> at or below theirs. Members with the same cost are always in or out together.</p><p>Return <code>plan</code>, <code>member_id</code>, <code>allowed_cost</code> and <code>cost_pctile</code> (that share, as a percentage rounded to 1 decimal) for every member in their plan's top 10%.</p><p>Order by <code>plan</code>, then <code>allowed_cost</code> descending, then <code>member_id</code>.</p>`,
+  setup: `
+CREATE TABLE member_costs (member_id INTEGER PRIMARY KEY, plan TEXT, allowed_cost INTEGER);
+INSERT INTO member_costs VALUES
+ (1,'Gold',1200),(2,'Gold',300),(3,'Gold',4500),(4,'Gold',800),(5,'Gold',15000),(6,'Gold',2200),(7,'Gold',950),(8,'Gold',15000),(9,'Gold',600),(10,'Gold',7000),
+ (11,'Silver',400),(12,'Silver',650),(13,'Silver',900),(14,'Silver',900),(15,'Silver',1500),(16,'Silver',1800),(17,'Silver',2600),(18,'Silver',3100),
+ (19,'Silver',5200),(20,'Silver',9800),(21,'Silver',12000);`,
+  ref: `WITH ranked AS (
+  SELECT plan, member_id, allowed_cost,
+         CUME_DIST() OVER (PARTITION BY plan ORDER BY allowed_cost) AS share_at_or_below
+  FROM member_costs
+)
+SELECT plan, member_id, allowed_cost,
+       ROUND(100 * share_at_or_below, 1) AS cost_pctile
+FROM ranked
+WHERE share_at_or_below >= 0.9
+ORDER BY plan, allowed_cost DESC, member_id;`,
+  ordered: true,
+  hidden: [
+    { name: 'In Platinum, members 52 and 57 tie at $9,000, with exactly 90% of the plan at or below them', sql: `INSERT INTO member_costs VALUES (50,'Platinum',100),(51,'Platinum',250),(52,'Platinum',9000),(53,'Platinum',400),(54,'Platinum',20000),(55,'Platinum',700),(56,'Platinum',820),(57,'Platinum',9000),(58,'Platinum',1300),(59,'Platinum',2900);` },
+    { name: 'Bronze has a single member, member 40', sql: `INSERT INTO member_costs VALUES (40,'Bronze',2500);` },
+    { name: 'About 4,000 members in 5 plans, with costs rounded to $50 so that ties are common, including a tie that straddles the 90% line', build: g => {
+      // Plan sizes have no factor 2 or 5, so no percentage of members lands exactly on a .x5 (MySQL and SQLite round those differently).
+      const plans = [['HMO Basic', 1021], ['HMO Plus', 853], ['PPO Select', 787], ['PPO Premier', 677], ['EPO Value', 659]], rows = [];
+      for (const [plan, n] of plans) for (let i = 0; i < n; i++) {
+        rows.push([0, plan, g.weighted([[g.int(0, 20), 45], [g.int(20, 100), 35], [g.int(100, 600), 15], [g.int(600, 4000), 5]]) * 50]);
+      }
+      return g.insert('member_costs', g.shuffle(rows).map((r, i) => (r[0] = 1000 + i, r)));
+    } }
+  ],
+  muts: [['each plan separately', 'PARTITION BY plan ', ''],
+    ['exactly 90% at or below is enough', 'share_at_or_below >= 0.9', 'share_at_or_below > 0.9'],
+    ['tied costs are in or out together', 'CUME_DIST() OVER (PARTITION BY plan ORDER BY allowed_cost)', '1.0 * ROW_NUMBER() OVER (PARTITION BY plan ORDER BY allowed_cost, member_id) / COUNT(*) OVER (PARTITION BY plan)'],
+    ['counting the member themselves', 'CUME_DIST() OVER (PARTITION BY plan ORDER BY allowed_cost)', 'PERCENT_RANK() OVER (PARTITION BY plan ORDER BY allowed_cost)']],
+  hints: [
+    '"The share of members at or below this cost, counting ties" is exactly what one window function returns. Compute it per plan in a CTE, then filter outside.',
+    '<code>WITH ranked AS (SELECT plan, member_id, allowed_cost, ___() OVER (PARTITION BY plan ORDER BY allowed_cost) AS share_at_or_below FROM member_costs) SELECT … WHERE share_at_or_below &gt;= 0.9</code>',
+    '<code>CUME_DIST()</code>: tied rows get the same value, the share at or below them. <code>PERCENT_RANK()</code> counts only the rows strictly below, and <code>NTILE(10)</code> splits tied members across buckets. <code>1.0 * COUNT(*) OVER (PARTITION BY plan ORDER BY allowed_cost) / COUNT(*) OVER (PARTITION BY plan)</code> is the same as CUME_DIST: here the default frame\'s peers are exactly what you want.'
+  ],
+  explain: 'Percentile cutoffs live or die on ties. CUME_DIST is (rows at or below) / (rows), so peers share a value and enter together. PERCENT_RANK is (rank − 1) / (rows − 1): a different question, and 0 for a plan of one. NTILE deals rows out by position, so tied members can land in different buckets. A running COUNT(*) under the default RANGE frame includes peers too: a hand-written CUME_DIST.'
+},
+{
+  id: 'clinic-week-trend', title: '7-day visit trend with zero days filled in', level: 'Hard', type: 'Rolling windows with gaps', scenario: 'Healthcare operations · ClinicFlow',
+  prompt: `<p>ClinicFlow's weekly operations review tracks each clinic's completed visits over a rolling 7 days. Each visit's <code>status</code> is <code>'completed'</code>, <code>'no_show'</code> or <code>'cancelled'</code>. A clinic can have days with no completed visits at all (closed, or fully booked with no-shows).</p><p>For every clinic and every day from 2024-02-26 to 2024-03-03 (inclusive), return <code>clinic_id</code>, <code>visit_day</code>, <code>visits</code> (completed visits that day, 0 if none), <code>visits_7d</code> (completed visits in the 7 days ending on <code>visit_day</code>), <code>prior_7d</code> (completed visits in the 7 days before those) and <code>wow_pct</code>: the percentage change from <code>prior_7d</code> to <code>visits_7d</code>, rounded to 1 decimal, or NULL when <code>prior_7d</code> is 0.</p><p>Order by <code>visit_day</code>, then <code>clinic_id</code>.</p>`,
+  setup: `
+CREATE TABLE clinics (clinic_id INTEGER PRIMARY KEY, name TEXT);
+CREATE TABLE visits (visit_id INTEGER PRIMARY KEY, clinic_id INTEGER, visit_time TEXT, status TEXT);
+INSERT INTO clinics VALUES (1,'Irvine'),(2,'Tustin');
+INSERT INTO visits VALUES
+ (1,1,'2024-02-12 16:00','completed'),(2,1,'2024-02-13 09:00','completed'),(3,1,'2024-02-14 10:30','completed'),
+ (4,1,'2024-02-15 11:00','no_show'),(5,1,'2024-02-19 09:30','completed'),(6,1,'2024-02-20 14:00','completed'),
+ (7,1,'2024-02-21 08:45','completed'),(8,1,'2024-02-22 15:15','cancelled'),(9,1,'2024-02-26 09:00','completed'),
+ (10,1,'2024-02-27 10:00','completed'),(11,1,'2024-02-28 13:30','completed'),(12,1,'2024-02-29 09:15','completed'),
+ (13,1,'2024-03-01 16:45','completed'),(14,1,'2024-03-03 11:00','no_show'),(15,1,'2024-03-04 08:30','completed'),
+ (16,2,'2024-02-16 10:00','completed'),(17,2,'2024-02-23 12:00','completed'),(18,2,'2024-02-23 15:30','completed'),
+ (19,2,'2024-02-27 09:45','no_show'),(20,2,'2024-02-29 14:20','completed'),(21,2,'2024-03-02 10:10','completed');`,
+  ref: `WITH RECURSIVE days AS (
+  SELECT DATE('2024-02-13') AS visit_day
+  UNION ALL
+  SELECT DATE_ADD(visit_day, INTERVAL 1 DAY) FROM days WHERE visit_day < '2024-03-03'
+),
+daily AS (
+  SELECT c.clinic_id, d.visit_day, COUNT(v.visit_id) AS visits
+  FROM clinics c
+  CROSS JOIN days d
+  LEFT JOIN visits v ON v.clinic_id = c.clinic_id
+                    AND v.status = 'completed'
+                    AND DATE(v.visit_time) = d.visit_day
+  GROUP BY c.clinic_id, d.visit_day
+),
+rolling AS (
+  SELECT clinic_id, visit_day, visits,
+         SUM(visits) OVER (PARTITION BY clinic_id ORDER BY visit_day
+                           ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) AS visits_7d
+  FROM daily
+),
+compared AS (
+  SELECT clinic_id, visit_day, visits, visits_7d,
+         LAG(visits_7d, 7) OVER (PARTITION BY clinic_id ORDER BY visit_day) AS prior_7d
+  FROM rolling
+)
+SELECT clinic_id, visit_day, visits, visits_7d, prior_7d,
+       ROUND(100.0 * (visits_7d - prior_7d) / NULLIF(prior_7d, 0), 1) AS wow_pct
+FROM compared
+WHERE visit_day >= '2024-02-26'
+ORDER BY visit_day, clinic_id;`,
+  ordered: true,
+  hidden: [
+    { name: 'Orange (clinic 3) opens with no completed visits: one no-show on 2024-02-28', sql: `INSERT INTO clinics VALUES (3,'Orange'); INSERT INTO visits VALUES (22,3,'2024-02-28 09:00','no_show');` },
+    { name: 'Tustin has a completed visit at 23:30 on 2024-03-03, the last day, and one on 2024-03-04, the day after', sql: `INSERT INTO visits VALUES (22,2,'2024-03-03 23:30','completed'),(23,2,'2024-03-04 08:00','completed');` },
+    { name: 'Tustin has 3 completed visits on 2024-02-19 and 2 on 2024-02-25, the first and last of the 7 days before Sunday 2024-03-03\'s window', sql: `INSERT INTO visits VALUES (22,2,'2024-02-19 09:00','completed'),(23,2,'2024-02-19 11:00','completed'),(24,2,'2024-02-19 15:00','completed'),(25,2,'2024-02-25 10:00','completed'),(26,2,'2024-02-25 13:00','completed');` },
+    { name: '20 clinics and 6,000 visits from January to March 2024; most clinics close on Sundays and some on Saturdays, about 1 in 4 visits is a no-show or cancellation', build: g => {
+      const towns = ['Anaheim', 'Brea', 'Costa Mesa', 'Cypress', 'Dana Point', 'Fullerton', 'Garden Grove', 'Laguna', 'La Habra', 'Lake Forest',
+        'Mission Viejo', 'Newport', 'Placentia', 'San Clemente', 'Santa Ana', 'Seal Beach', 'Stanton', 'Villa Park', 'Westminster', 'Yorba Linda'];
+      const clinics = towns.map((t, i) => [1000 + i, t]), visits = [];
+      const closed = clinics.map(() => [g.chance(0.8) ? 0 : -1, g.chance(0.3) ? 6 : -1]);
+      for (let i = 0; i < 6000; i++) {
+        const k = g.int(0, clinics.length - 1);
+        let d; do d = g.date('2024-01-01', '2024-03-31'); while (closed[k].includes(new Date(d + 'T00:00:00Z').getUTCDay()));
+        visits.push([1000 + i, clinics[k][0], d + ' ' + g.pad(g.int(7, 19)) + ':' + g.pad(g.int(0, 59)), g.weighted([['completed', 75], ['no_show', 12], ['cancelled', 13]])]);
+      }
+      return g.insert('clinics', clinics) + g.insert('visits', g.shuffle(visits));
+    } }
+  ],
+  muts: [['clinic-days with no completed visits are rows with 0', 'LEFT JOIN visits', 'JOIN visits'],
+    ['only completed visits count', "\n                    AND v.status = 'completed'", ''],
+    ['the 7 days ending on that day', 'ROWS BETWEEN 6 PRECEDING', 'ROWS BETWEEN 7 PRECEDING'],
+    ['the 7 days before those', 'LAG(visits_7d, 7)', 'LAG(visits_7d, 6)'],
+    ['the windows see the days before the report starts', "SELECT DATE('2024-02-13') AS visit_day", "SELECT DATE('2024-02-26') AS visit_day"],
+    ['the report starts on 2024-02-26', "WHERE visit_day >= '2024-02-26'", "WHERE visit_day >= '2024-02-25'"],
+    ['the report ends on 2024-03-03', "visit_day < '2024-03-03'", "visit_day < '2024-03-04'"],
+    ['each clinic separately', 'PARTITION BY clinic_id ', '']],
+  hints: [
+    'A 7-row frame only means 7 days when every day has a row. So build every clinic-day first (a calendar of days, crossed with clinics, LEFT JOINed to completed visits), then use ROWS frames and LAG freely. Start the calendar 13 days early, so the first report day can see two full weeks, and filter to the report week at the end.',
+    '<code>WITH RECURSIVE days AS (SELECT DATE(\'2024-02-13\') AS visit_day UNION ALL SELECT DATE_ADD(visit_day, INTERVAL 1 DAY) FROM days WHERE visit_day &lt; \'2024-03-03\'), daily AS (… clinics CROSS JOIN days LEFT JOIN visits ON … GROUP BY …), rolling AS (… SUM(visits) OVER (… ROWS BETWEEN ___) …), compared AS (… LAG(visits_7d, ___) …) SELECT … WHERE visit_day &gt;= \'2024-02-26\'</code>',
+    '<code>SUM(visits) OVER (PARTITION BY clinic_id ORDER BY visit_day ROWS BETWEEN 6 PRECEDING AND CURRENT ROW)</code>, then <code>LAG(visits_7d, 7)</code>: 7 rows back is exactly 7 days back once every day is a row. Put the status test in the LEFT JOIN\'s ON, and filter the report week only after both windows.'
+  ],
+  explain: 'Fill the gaps first and the windows get simple: once every clinic-day is a row (calendar × clinics, LEFT JOIN, COUNT of the joined id), ROWS BETWEEN 6 PRECEDING is 7 calendar days and LAG(x, 7) is the same day last week. Two classic slips: filtering to the report week before the windows (the first days lose their history), and starting the calendar at the report start (prior_7d comes out short).'
+}
+  ]
 }
 ];
 
@@ -2042,14 +2586,15 @@ const LARGE = {
 };
 const NAMES_PRACTICE = ['Aaron', 'Abby', 'Adam', 'Aisha', 'Alan', 'Alex', 'Amir', 'Amy', 'Ana', 'Anna', 'Ari', 'Ava', 'Ben', 'Bea', 'Bo', 'Cai', 'Cam', 'Cara', 'Chen', 'Cleo', 'Cy', 'Dale', 'Dev', 'Di', 'Drew', 'Eli', 'Emma', 'Eva', 'Eve', 'Ezra', 'Finn', 'Gia', 'Hugo', 'Ian', 'Isla', 'Jade', 'Jay', 'Jude', 'Kai', 'Kate', 'Leo', 'Lily', 'Luca', 'Maya', 'Mia', 'Nia', 'Omar', 'Raj', 'Rosa', 'Sam', 'Tess', 'Theo', 'Uma', 'Zoe'];
 const DRUGS = ['Metformin', 'Atorvastatin', 'Lisinopril', 'Levothyroxine', 'Amlodipine', 'Sertraline'];
+const CDRUGS = ['Oxycodone', 'Hydrocodone', 'Morphine', 'Fentanyl', 'Methadone', 'Tramadol'];
+const MARKETS = ['Atlanta', 'Austin', 'Baltimore', 'Boston', 'Charlotte', 'Chicago', 'Cincinnati', 'Cleveland', 'Columbus', 'Dallas', 'Denver', 'Detroit', 'Houston', 'Indianapolis', 'Kansas City',
+  'Las Vegas', 'Los Angeles', 'Miami', 'Minneapolis', 'Nashville', 'New York', 'Orlando', 'Philadelphia', 'Phoenix', 'Pittsburgh', 'Portland', 'Sacramento', 'San Diego', 'Seattle', 'Tampa'];
 const CENTERS = ['Allentown', 'Atlanta', 'Austin', 'Baltimore', 'Charlotte', 'Chicago', 'Columbus', 'Denver', 'Detroit', 'Fresno', 'Hazleton', 'Houston',
   'Indianapolis', 'Jacksonville', 'Joliet', 'Kent', 'Lakeland', 'Louisville', 'Miami', 'Newark', 'Phoenix', 'Sacramento', 'Stockton', 'Tampa', 'Tracy'];
 TOPICS.forEach(tp => tp.problems.forEach(p => { if (LARGE[p.id]) p.hidden.push(LARGE[p.id]); }));
 
 // Planned topics, in order. Shown on the practice page so the path is visible.
-const UPCOMING = [
-  { title: 'Window details', blurb: 'Default frames and tied rows, ROWS vs RANGE, LAG and LEAD defaults.' }
-];
+const UPCOMING = [];
 
 const bank = { TOPICS, UPCOMING };
 if (typeof module !== 'undefined' && module.exports) module.exports = bank; else root.PRACTICE_BANK = bank;

@@ -81,5 +81,44 @@ require('./load.js')().then(({ core }) => {
   const db3 = core.makeDb({ setup: hw.setup });
   assert.deepStrictEqual(core.runQuery(db3, "SELECT COUNT(*), COUNT(Profitability), COUNT(AudienceScore), SUM(Film LIKE '%\n%'), ROUND(SUM(WorldwideGross), 2) FROM Hollywood_T").rows[0], [74, 71, 73, 0, 10090.05]);
   db3.close();
+  // RANGE frames over dates with INTERVAL run as a numeric RANGE over the key in seconds: calendar days, not rows; ties are peers.
+  const db8 = core.makeDb({ setup: "CREATE TABLE v (site TEXT, d TEXT, n INTEGER); INSERT INTO v VALUES ('A','2025-02-26',3),('A','2025-02-28',4),('A','2025-03-02',2),('A','2025-03-02',1),('A','2025-03-06',5),('B','2025-03-01',7);" });
+  const q = sql => core.runQuery(db8, sql).rows;
+  assert.deepStrictEqual(q(`SELECT d, SUM(n) OVER (PARTITION BY site ORDER BY d RANGE BETWEEN INTERVAL 2 DAY PRECEDING AND CURRENT ROW) FROM v ORDER BY site, d, n`),
+    [['2025-02-26', 3], ['2025-02-28', 7], ['2025-03-02', 7], ['2025-03-02', 7], ['2025-03-06', 5], ['2025-03-01', 7]]);
+  assert.deepStrictEqual(q(`SELECT SUM(n) OVER w, COUNT(*) OVER (ORDER BY d DESC RANGE BETWEEN INTERVAL '1' week PRECEDING AND INTERVAL 0 DAY FOLLOWING) FROM v WINDOW w AS (ORDER BY d RANGE BETWEEN INTERVAL 1 DAY PRECEDING AND INTERVAL 1 DAY FOLLOWING) ORDER BY d, n LIMIT 3`),
+    [[3, 5], [11, 5], [14, 4]]);
+  assert.deepStrictEqual(q(`SELECT SUM(n) OVER (ORDER BY d || ' 12:00:00' RANGE BETWEEN INTERVAL 48 HOUR PRECEDING AND CURRENT ROW) FROM v WHERE site = 'A' ORDER BY d, n LIMIT 2`), [[3], [7]]);
+  // Same rows as TO_DAYS with a numeric RANGE, and untouched elsewhere: strings, DATE_ADD's own INTERVAL, ROWS frames.
+  assert.deepStrictEqual(q(`SELECT SUM(n) OVER (ORDER BY d RANGE BETWEEN INTERVAL 6 DAY PRECEDING AND CURRENT ROW) FROM v ORDER BY d, n`), q(`SELECT SUM(n) OVER (ORDER BY TO_DAYS(d) RANGE BETWEEN 6 PRECEDING AND CURRENT ROW) FROM v ORDER BY d, n`));
+  assert.strictEqual(core.intervalFrames(`SELECT 'RANGE INTERVAL 2 DAY PRECEDING', SUM(n) OVER (ORDER BY DATE_ADD(d, INTERVAL 1 DAY) ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) FROM v`),
+    `SELECT 'RANGE INTERVAL 2 DAY PRECEDING', SUM(n) OVER (ORDER BY DATE_ADD(d, INTERVAL 1 DAY) ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) FROM v`);
+  assert.throws(() => q(`SELECT SUM(n) OVER (ORDER BY d RANGE BETWEEN INTERVAL 1 MONTH PRECEDING AND CURRENT ROW) FROM v`), /SECOND, MINUTE, HOUR, DAY or WEEK/);
+  // A -- comment after the key (even one with a comma) doesn't break the rewrite; /* */ comments and comments elsewhere don't either.
+  const week = q(`SELECT SUM(n) OVER (PARTITION BY site ORDER BY d RANGE BETWEEN INTERVAL 6 DAY PRECEDING AND CURRENT ROW) FROM v ORDER BY site, d, n`);
+  assert.deepStrictEqual(q(`SELECT SUM(n) OVER (PARTITION BY site ORDER BY d -- calendar week, per site\n RANGE BETWEEN INTERVAL 6 DAY PRECEDING AND CURRENT ROW) FROM v ORDER BY site, d, n`), week);
+  assert.deepStrictEqual(q(`SELECT SUM(n) OVER (PARTITION BY site -- per site\n ORDER BY d /* week */ RANGE BETWEEN INTERVAL 6 DAY PRECEDING -- 7 days\n AND CURRENT ROW) FROM v ORDER BY site, d, n`), week);
+  // What MySQL refuses is refused: INTERVAL over a numeric or string key, and plural units. Fractional days round as in MySQL.
+  assert.throws(() => q(`SELECT SUM(n) OVER (ORDER BY TO_DAYS(d) RANGE BETWEEN INTERVAL 6 DAY PRECEDING AND CURRENT ROW) FROM v`), /numeric type, INTERVAL bound value not allowed/);
+  assert.throws(() => q(`SELECT SUM(n) OVER (ORDER BY DATE_FORMAT(d, '%Y-%m-%d') RANGE BETWEEN INTERVAL 6 DAY PRECEDING AND CURRENT ROW) FROM v`), /DATE, DATETIME or TIME ORDER BY key/);
+  assert.throws(() => q(`SELECT SUM(n) OVER (ORDER BY d RANGE BETWEEN INTERVAL 6 DAYS PRECEDING AND CURRENT ROW) FROM v`), /singular/);
+  assert.deepStrictEqual(q(`SELECT SUM(n) OVER (ORDER BY d RANGE BETWEEN INTERVAL 1.5 DAY PRECEDING AND CURRENT ROW) FROM v ORDER BY d, n`),
+    q(`SELECT SUM(n) OVER (ORDER BY d RANGE BETWEEN INTERVAL 2 DAY PRECEDING AND CURRENT ROW) FROM v ORDER BY d, n`));
+  assert.deepStrictEqual(q(`SELECT SUM(n) OVER (ORDER BY CAST(d AS DATE) RANGE BETWEEN INTERVAL 6 DAY PRECEDING AND CURRENT ROW) FROM v ORDER BY d, n`),
+    q(`SELECT SUM(n) OVER (ORDER BY d RANGE BETWEEN INTERVAL 6 DAY PRECEDING AND CURRENT ROW) FROM v ORDER BY d, n`));
+  db8.close();
+  // Sub-day intervals are exact: rows exactly 1 hour apart are inside INTERVAL 1 HOUR PRECEDING (seconds, not fractional days).
+  const db9 = core.makeDb({ setup: "CREATE TABLE e (t TEXT, n INTEGER); INSERT INTO e VALUES ('2025-03-01 07:13:20',1),('2025-03-01 08:13:20',2),('2025-03-01 09:13:21',4),('2025-03-01 10:13:21',8);" });
+  assert.deepStrictEqual(core.runQuery(db9, `SELECT SUM(n) OVER (ORDER BY t RANGE BETWEEN INTERVAL 1 HOUR PRECEDING AND CURRENT ROW), SUM(n) OVER (ORDER BY t RANGE BETWEEN INTERVAL 3600 SECOND PRECEDING AND INTERVAL 60 MINUTE FOLLOWING) FROM e ORDER BY t`).rows,
+    [[1, 3], [3, 3], [4, 12], [12, 12]]);
+  db9.close();
+  // CEILING and MOD, as MySQL computes them.
+  const db10 = core.makeDb({ setup: '' });
+  assert.deepStrictEqual(core.runQuery(db10, 'SELECT CEILING(2.1), CEILING(-2.5), CEILING(4 * 0.75), MOD(7.5, 2), MOD(-7, 3), MOD(7, -3), MOD(10, 0), MOD(14, 7)').rows,
+    [[3, -2, 3, 1.5, -1, 1, null, 0]]);
+  // Integers stay exact past 2^63 / 7 and keep their type; floats beyond the integer range still get a true remainder.
+  assert.deepStrictEqual(core.runQuery(db10, "SELECT MOD(9223372036854775807, 10), typeof(MOD(14, 4)), MOD(1e20, 7), MOD(-7.5, 2), MOD('7', 3), MOD(NULL, 2), MOD(2, 0.0)").rows,
+    [[7, 'integer', 2, -1.5, 1, null, null]]);
+  db10.close();
   console.log('macros.js: all checks passed');
 }).catch(e => { console.error(e); process.exit(1); });
