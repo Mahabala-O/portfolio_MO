@@ -52,8 +52,11 @@ def add_bar(course, item):
     desc = f'<meta name="description" content="{E(item["desc"])}">'
     page = re.sub(r'\n?<meta name="description"[^>]*>', "", page)
     # in <head>, where crawlers read it (some tool pages keep their <title> in the body)
-    page = page.replace("</head>", desc + "</head>", 1) if "</head>" in page else page.replace("</title>", "</title>\n" + desc, 1)
-    page, n = re.subn(r"(<body[^>]*>)", lambda m: m.group(1) + "\n" + bar(course, item) + "\n", page, count=1, flags=re.I)
+    page = page.replace("</head>", "\n" + desc + "</head>", 1) if "</head>" in page else page.replace("</title>", "</title>\n" + desc, 1)
+    # a page's own "Skip to content" link stays the first thing a keyboard user reaches
+    page, n = re.subn(r'(<a\b[^>]*class="skip"[^>]*>.*?</a>)', lambda m: m.group(1) + "\n" + bar(course, item) + "\n", page, count=1, flags=re.S)
+    if not n:
+        page, n = re.subn(r"(<body[^>]*>)", lambda m: m.group(1) + "\n" + bar(course, item) + "\n", page, count=1, flags=re.I)
     if not n:
         raise SystemExit(f"{path}: no <body> tag")
     open(path, "w", encoding="utf-8").write(page)

@@ -47,7 +47,7 @@ button{font:inherit;color:inherit}
 html{scrollbar-color:var(--line) var(--paper)}
 input{caret-color:var(--input)}
 .view h1:focus{outline:none}
-.skip{position:absolute;left:12px;top:-60px;z-index:10;background:var(--ink);color:var(--paper);padding:10px 14px;border-radius:var(--r);font-weight:600;text-decoration:none}
+.skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--ink);color:var(--paper);padding:10px 14px;border-radius:var(--r);font-weight:600;text-decoration:none}
 .skip:focus{top:12px}
 /* keep colour feedback, drop movement */
 @media (prefers-reduced-motion: reduce){.bar i{transition:none}.chip.shake{animation:none}}
@@ -256,8 +256,12 @@ body.mac td.k-mac,body.mac th.k-mac,body.win td.k-win,body.win th.k-win{display:
 .gloss dd{margin:0 0 14px;color:var(--muted);max-width:68ch}
 .gloss dd .ex{display:block;margin-top:4px;padding:0;border:0;background:none;color:var(--ink);font-size:.92rem}
 input.search{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:var(--r);padding:8px 12px;font:inherit;width:100%;max-width:360px}
-</style><meta name="description" content="Statements, cost behavior and break-even, Excel for Python and SQL users with a working formula sandbox, and three practice cases with Excel workbooks."></head>
+</style>
+
+<meta name="description" content="Statements, cost behavior and break-even, Excel for Python and SQL users with a working formula sandbox, and three practice cases with Excel workbooks."></head>
 <body>
+<div class="shell">
+<a class="skip" href="#home" id="skip">Skip to content</a>
 <!-- site-bar:start -->
 <style>
 #site-bar{all:initial;display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline;box-sizing:border-box;width:100%;position:relative;z-index:60;
@@ -274,8 +278,6 @@ input.search{border:1px solid var(--line);background:var(--surface);color:var(--
 <nav id="site-bar" aria-label="Site"><a href="/">Mikhail Orlov</a> <i>/</i> <a href="/projects/learning">Learning tools</a> <i>/</i> <span>203B</span> <i>/</i> <b>Accounting &amp; Excel Prep</b></nav>
 <!-- site-bar:end -->
 
-<div class="shell">
-<a class="skip" href="#home" id="skip">Skip to content</a>
   <aside class="side">
     <a class="brand" href="#home"><span class="brand-cell">203B</span><b>Accounting &amp; Excel Prep</b></a>
     <nav class="nav" aria-label="Modules">

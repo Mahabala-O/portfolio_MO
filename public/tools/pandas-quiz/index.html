@@ -1,4 +1,5 @@
-<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><meta name="description" content="Lambda and apply, map, groupby and aggregation, reshaping, and reading error messages."></head><body>
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<meta name="description" content="Lambda and apply, map, groupby and aggregation, reshaping, and reading error messages."></head><body>
 <!-- site-bar:start -->
 <style>
 #site-bar{all:initial;display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline;box-sizing:border-box;width:100%;position:relative;z-index:60;
@@ -263,7 +264,7 @@ p, li { text-wrap: pretty; }
 
 <div class="wrap">
   <header class="top">
-    <div class="brand"><h1>Pandas Quiz Practice</h1><span class="course">MSBA 212 · full course review</span></div>
+    <div class="brand"><h1>Pandas Quiz Practice</h1><span class="course">BANA 212 · full course review</span></div>
     <div class="count"><span><b id="daysLeft">–</b> of <span id="daysWord">50</span> concepts on track</span><span class="sync" id="sync" data-s="local">Saved on this device</span></div>
   </header>
   <nav id="nav" aria-label="Sections">
@@ -4871,7 +4872,7 @@ function richText(s) {
 async function explainAnother(cur) {
   const btn = $("#explainBtn"); if (btn) btn.disabled = true;
   const q = cur.q, ok = cur.sel === q.a;
-  const prompt = `You are tutoring a business analytics master's student in MSBA 212, a course on Python, pandas, visualization, machine learning and responsible analytics. This question's topic is ${CBY[q.c]?.name || q.c}. They ${ok ? "got this right but want it explained another way" : "chose \"" + q.opts[cur.sel] + "\", which is wrong"}.\n\n${qAsText(q)}\n\nExplain the idea differently from the course explanation. Start with the one-sentence core idea${ok ? "" : ", then say exactly why their choice is tempting but wrong"}, then show a tiny concrete example, then one line on how to spot this pattern on a quiz. Under 170 words. Plain text, code in backticks or a short fenced block, no headings.`;
+  const prompt = `You are tutoring a business analytics master's student in BANA 212, a course on Python, pandas, visualization, machine learning and responsible analytics. This question's topic is ${CBY[q.c]?.name || q.c}. They ${ok ? "got this right but want it explained another way" : "chose \"" + q.opts[cur.sel] + "\", which is wrong"}.\n\n${qAsText(q)}\n\nExplain the idea differently from the course explanation. Start with the one-sentence core idea${ok ? "" : ", then say exactly why their choice is tempting but wrong"}, then show a tiny concrete example, then one line on how to spot this pattern on a quiz. Under 170 words. Plain text, code in backticks or a short fenced block, no headings.`;
   cur.explain = `<p class="muted">Thinking…</p>`;
   renderAfter();
   try {
@@ -4901,7 +4902,7 @@ function wireGen() {
     const cid = $("#genC").value, c = CBY[cid];
     const ex = shuffle(BANK.filter(q => q.c === cid)).slice(0, 2).map(q => ({ q: q.q, code: q.code, options: q.opts, answer: q.a, why: q.why }));
     const have = allQs().filter(q => q.c === cid).map(q => "- " + q.q).join("\n");
-    const prompt = `Write 5 new multiple-choice questions for a Python data analytics course (MSBA 212) on this concept: ${c.name} (${c.d}).\n\nMatch the style of these examples:\n${JSON.stringify(ex, null, 1)}\n\nDon't repeat these existing questions:\n${have}\n\nRules: each question tests one idea; exactly 4 options and exactly one correct; wrong options are realistic student mistakes; any code output you claim must be exactly what pandas 2.x produces; code is at most 6 lines and defines any small data it uses inline (e.g. pd.Series([...]) or pd.DataFrame({...})); where a sales table helps, assume df has one row per invoice line with columns Invoice, CustomerID, Country, Description, Quantity, Price, revenue, InvoiceDate. Wrap code in question and option text in backticks. Reply with only a JSON array of 5 objects shaped {"q": string, "code": string (lines separated by \\n, or ""), "options": [4 strings], "answer": 0-3, "why": string of 2-3 sentences}.`;
+    const prompt = `Write 5 new multiple-choice questions for a Python data analytics course (BANA 212) on this concept: ${c.name} (${c.d}).\n\nMatch the style of these examples:\n${JSON.stringify(ex, null, 1)}\n\nDon't repeat these existing questions:\n${have}\n\nRules: each question tests one idea; exactly 4 options and exactly one correct; wrong options are realistic student mistakes; any code output you claim must be exactly what pandas 2.x produces; code is at most 6 lines and defines any small data it uses inline (e.g. pd.Series([...]) or pd.DataFrame({...})); where a sales table helps, assume df has one row per invoice line with columns Invoice, CustomerID, Country, Description, Quantity, Price, revenue, InvoiceDate. Wrap code in question and option text in backticks. Reply with only a JSON array of 5 objects shaped {"q": string, "code": string (lines separated by \\n, or ""), "options": [4 strings], "answer": 0-3, "why": string of 2-3 sentences}.`;
     b.disabled = true; $("#genMsg").textContent = "Claude is writing questions. This can take up to a minute…";
     try {
       const arr = await AI.json(prompt, { cache: false });
