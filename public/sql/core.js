@@ -31,6 +31,18 @@ function shift(d, iv, sign) {
   const n = `(${sign}(${m ? m[1] : iv})${mult === 1 ? '' : ' * ' + mult})`;
   return `${['hours', 'minutes', 'seconds'].includes(unit) ? 'datetime' : 'date'}(${d}, ${n} || ' ${unit}')`;
 }
+// TIMESTAMPDIFF(unit, a, b) counts whole units from a to b, truncated toward zero, as MySQL does.
+const SECS = { SECOND: 1, MINUTE: 60, HOUR: 3600, DAY: 86400, WEEK: 604800 }, MONTHS_PER = { MONTH: 1, QUARTER: 3, YEAR: 12 };
+function tsdiff(a) {
+  const unit = a[0].toUpperCase();
+  if (SECS[unit]) return `((strftime('%s', ${a[2]}) - strftime('%s', ${a[1]})) / ${SECS[unit]})`;
+  if (!MONTHS_PER[unit]) throw new Error(`TIMESTAMPDIFF() unit must be SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, QUARTER or YEAR, got ${a[0]}.`);
+  const ym = d => `(${int(`strftime('%Y', ${d})`)} * 12 + ${int(`strftime('%m', ${d})`)})`, rest = d => `strftime('%d %H:%M:%S', ${d})`;
+  const m = `(${ym(a[2])} - ${ym(a[1])})`;
+  const months = `(${m} - CASE WHEN ${m} > 0 AND ${rest(a[2])} < ${rest(a[1])} THEN 1 WHEN ${m} < 0 AND ${rest(a[2])} > ${rest(a[1])} THEN -1 ELSE 0 END)`;
+  return MONTHS_PER[unit] === 1 ? months : `(${months} / ${MONTHS_PER[unit]})`;
+}
+const atLeast = (name, n, a) => { if (a.length < n) throw new Error(`${name}() takes at least ${n} argument${n > 1 ? 's' : ''}, got ${a.length}.`); return a; };
 const MACROS = {
   YEAR: [1, a => int(`strftime('%Y', ${a[0]})`)],
   MONTH: [1, a => int(`strftime('%m', ${a[0]})`)],
@@ -50,6 +62,11 @@ const MACROS = {
   IF: [3, a => `iif(${a[0]}, ${a[1]}, ${a[2]})`],
   LEFT: [2, a => `substr(${a[0]}, 1, ${a[1]})`],
   RIGHT: [2, a => `substr(${a[0]}, -(${a[1]}))`],
+  // MySQL's CONCAT is NULL when any argument is NULL; SQLite's concat() skips NULLs, but || doesn't.
+  CONCAT: [0, a => `(${atLeast('CONCAT', 1, a).map(x => `(${x})`).join(' || ')}${a.length === 1 ? " || ''" : ''})`],
+  ISNULL: [1, a => `((${a[0]}) IS NULL)`],
+  FIELD: [0, a => `CASE ${atLeast('FIELD', 2, a)[0]} ${a.slice(1).map((x, k) => `WHEN ${x} THEN ${k + 1}`).join(' ')} ELSE 0 END`],
+  TIMESTAMPDIFF: [3, tsdiff],
   GREATEST: [0, a => `max(${a.join(', ')})`],
   LEAST: [0, a => `min(${a.join(', ')})`]
 };
@@ -90,6 +107,9 @@ function expandMacros(sql) {
   while (i < sql.length) {
     const k = skipQuoted(sql, i);
     if (k >= 0) { out += sql.slice(i, k); i = k; continue; }
+    // MySQL's NULL-safe equality, a <=> b, is SQLite's a IS b (same precedence as =). Comparisons chained
+    // without parentheses (a <=> b < c, a = b < c) follow SQLite's precedence, where < binds tighter, not MySQL's.
+    if (sql.startsWith('<=>', i)) { out += ' IS '; i += 3; continue; }
     const w = /^[A-Za-z_][A-Za-z0-9_]*/.exec(sql.slice(i, i + 64));
     if (!w || (i > 0 && /[A-Za-z0-9_$]/.test(sql[i - 1]))) { out += sql[i++]; continue; }
     const name = w[0].toUpperCase(), macro = MACROS[name];

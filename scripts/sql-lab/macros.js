@@ -14,6 +14,23 @@ require('./load.js')().then(({ core }) => {
     ['2024-02-29', 'b', 'he', 'llo', 5, 2, '2025-03 Mar', 'Wednesday']);
   assert.deepStrictEqual(one(`SELECT 'YEAR(x)' AS "quoted YEAR(", year(  '2020-01-01' ) -- YEAR(\n , IF(MONTH('2025-02-01') IN (1,2), CONCAT('Q', QUARTER(DATE_ADD('2025-03-31', INTERVAL 1 DAY))), 'x')`), ['YEAR(x)', 2020, 'Q2']);
   assert.throws(() => core.expandMacros(`SELECT YEAR('2025-01-01', 2)`), /takes 1 argument/);
+  // NULL-safe equality: a <=> b is true when both are NULL, false (not NULL) when one is. Not rewritten inside strings or comments.
+  assert.deepStrictEqual(one(`SELECT 1 <=> 1, NULL <=> NULL, 1<=>NULL, NOT (2 <=> NULL), 'a <=> b' AS "x<=>y", 3 <=> 1 + 2 -- <=>\n`), [1, 1, 0, 1, 'a <=> b', 1]);
+  const db5 = core.makeDb({ setup: "CREATE TABLE pcp (old_p INTEGER, new_p INTEGER); INSERT INTO pcp VALUES (10,10),(10,30),(NULL,20),(20,NULL),(NULL,NULL);" });
+  assert.deepStrictEqual(core.runQuery(db5, 'SELECT COUNT(*) FROM pcp WHERE NOT (old_p <=> new_p)').rows, [[3]]);
+  db5.close();
+  // CONCAT is NULL when any argument is NULL, as in MySQL. ISNULL(x) is x IS NULL; the postfix x ISNULL still works.
+  assert.deepStrictEqual(one(`SELECT CONCAT('a', NULL), CONCAT('a', 'b', 1), CONCAT(7), CONCAT('x', CASE WHEN 1 = 1 THEN 'y' END), ISNULL(NULL), ISNULL('a'), ISNULL(1 + NULL), NULL ISNULL`), [null, 'ab1', '7', 'xy', 1, 0, 1, 1]);
+  assert.throws(() => core.expandMacros('SELECT CONCAT()'), /at least 1 argument/);
+  // FIELD gives the 1-based position of the first argument in the rest, or 0 (also for NULL).
+  assert.deepStrictEqual(one(`SELECT FIELD('b', 'a', 'b', 'c'), FIELD('z', 'a', 'b'), FIELD(NULL, 'a'), FIELD(3, 1, 2, 3)`), [2, 0, 0, 3]);
+  // TIMESTAMPDIFF counts whole units from the second argument to the third, truncated toward zero.
+  assert.deepStrictEqual(one(`SELECT TIMESTAMPDIFF(DAY, '2025-01-01', '2025-01-05'), TIMESTAMPDIFF(day, '2025-01-01 23:00:00', '2025-01-02 01:00:00'), TIMESTAMPDIFF(DAY, '2025-03-05', '2025-03-01'), TIMESTAMPDIFF(HOUR, '2025-01-01 10:00:00', '2025-01-01 12:59:59'), TIMESTAMPDIFF(MINUTE, '2025-01-01 10:00:00', '2025-01-01 10:01:30'), TIMESTAMPDIFF(WEEK, '2025-01-01', '2025-01-15')`), [4, 0, -4, 2, 1, 2]);
+  assert.deepStrictEqual(one(`SELECT TIMESTAMPDIFF(MONTH, '2025-01-31', '2025-02-28'), TIMESTAMPDIFF(MONTH, '2025-01-15', '2025-03-15'), TIMESTAMPDIFF(MONTH, '2025-03-15', '2025-01-16'), TIMESTAMPDIFF(YEAR, '2024-02-29', '2025-02-28'), TIMESTAMPDIFF(YEAR, '2020-06-01', '2025-06-01'), TIMESTAMPDIFF(QUARTER, '2025-01-01', '2025-12-31'), TIMESTAMPDIFF(DAY, NULL, '2025-01-01')`), [0, 2, -1, 0, 5, 3, null]);
+  assert.throws(() => core.expandMacros(`SELECT TIMESTAMPDIFF(FORTNIGHT, '2025-01-01', '2025-02-01')`), /unit must be/);
+  const db6 = core.makeDb({ setup: "CREATE TABLE w (id INTEGER, band TEXT, done TEXT); INSERT INTO w VALUES (1,'Over',NULL),(2,'Low','2025-01-01'),(3,'Mid',NULL);" });
+  assert.deepStrictEqual(core.runQuery(db6, "SELECT id FROM w WHERE ISNULL(done) ORDER BY FIELD(band, 'Low', 'Mid', 'Over')").rows, [[3], [1]]);
+  db6.close();
   // ORDER BY inside OVER (...) or a subquery is not the query's own ORDER BY.
   assert.strictEqual(core.hasTopLevelOrderBy('SELECT ROW_NUMBER() OVER (ORDER BY x) FROM t'), false);
   assert.strictEqual(core.hasTopLevelOrderBy('SELECT * FROM (SELECT x FROM t ORDER BY x) s'), false);
