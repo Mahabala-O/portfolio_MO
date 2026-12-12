@@ -17,6 +17,7 @@ import {
   OddsChart,
   SegmentChart
 } from '../../components/projects/hotel-charts'
+import { SavingsCalculator } from '../../components/projects/hotel-calculator'
 
 **Team:** Brandt Tabula, Celine Sun, Huong Le, Mikhail Orlov · **Context:** BANA 273, UC Irvine MSBA, fall 2026 · **Tools:** Python (pandas, scikit-learn, imbalanced-learn)
 
@@ -138,7 +139,9 @@ Flagging logistic regression's riskiest 10% nets about €379,000, or €76,000 
 
 <BreakEvenChart />
 
-The notebook also has a calculator for a manager's own numbers, per 1,000 bookings. With illustrative inputs it nets about €20,500 per 1,000 bookings, and it breaks even as long as at least 13% of freed rooms are resold, or relocating a guest costs less than about €1,930.
+The notebook also has a calculator for a manager's own numbers, rebuilt below. It adds two costs the simulation above leaves out: resold rooms often go for less than the original price, and not every false alarm leaves the hotel short of a room. With the example numbers it nets about €20,500 per 1,000 bookings, and it breaks even once about 13% of freed rooms are resold, or while relocating a guest costs less than about €1,930.
+
+<SavingsCalculator />
 
 ## Recommendations for hotel managers
 
