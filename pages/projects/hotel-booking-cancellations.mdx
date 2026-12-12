@@ -3,7 +3,7 @@ title: Predicting Hotel Booking Cancellations
 date: 2026/11/28
 description: Which hotel bookings will cancel, predicted from what a hotel knows when the booking is made, and what acting on the riskiest ones is worth. Team project for BANA 273.
 tools: Python, scikit-learn, imbalanced-learn
-highlight: Flags the riskiest 10% of bookings, 73% of which really cancel, worth about €379,000 over five months under base assumptions
+highlight: Flags the riskiest 10% of bookings, 73% of which really cancel, then stress-tests the €379,000 overbooking case against timing, peak-night and partner risk
 ---
 
 import {
@@ -15,17 +15,27 @@ import {
   MonthlyChart,
   NetValueChart,
   OddsChart,
-  SegmentChart
+  SegmentChart,
+  NoticeChart,
+  TimingChart,
+  MonthlyNetChart,
+  CalibrationChart,
+  PortugalChart,
+  AgentChart
 } from '../../components/projects/hotel-charts'
+import { SavingsCalculator } from '../../components/projects/hotel-calculator'
 
 **Team:** Brandt Tabula, Celine Sun, Huong Le, Mikhail Orlov · **Context:** BANA 273, UC Irvine MSBA, fall 2026 · **Tools:** Python (pandas, scikit-learn, imbalanced-learn)
+
+**The decision:** should a hotel act on bookings a model rates likely to cancel, and how? Our answer: yes, as a small pilot, but the money is in how bookings are handled when they are made, not in last-minute overbooking. The overbooking estimate of €379,000 is an upper bound that turns into a loss if the hotel would have resold most early-canceled rooms anyway.
 
 ## Key findings
 
 - **Cancellations can be predicted at booking time.** On five months the models never saw, the random forest is right 75.7% of the time and logistic regression 71.9%, against 65.4% for always guessing "not canceled". Logistic regression catches more of the cancellations: 77% against 55%.
 - **Our first models scored 100%, and that was the main lesson.** One column recorded whether the booking was canceled. Removing it, the duplicate rows and the fields filled in at check-in brought the scores down to honest levels.
 - **The warning signs are lead time, channel and the guest's history.** Bookings made six months ahead cancel 40% of the time, against 8% for bookings made within a week. Online travel agencies account for about three quarters of cancellations. Repeat and direct-booking guests cancel less.
-- **Acting on the riskiest 10% pays.** Of the bookings logistic regression rates riskiest, 73% really cancel. Overbooking against them would net about €379,000 over five months, and the plan stays positive in all but the harshest assumptions.
+- **Acting on the riskiest 10% pays on paper.** Of the bookings logistic regression rates riskiest, 73% really cancel. Overbooking against them would net about €379,000 over five months under the team's base assumptions.
+- **A follow-up stress test shows where that number breaks.** Flagged bookings cancel a median of 134 days ahead, early enough that many rooms would be resold anyway. Counting only cancellations within 30 days of arrival, the same plan loses €108,000. The flags also cluster on two booking agents and on guests from Portugal, and on peak nights up to 29 flagged guests still arrive at one hotel.
 
 ## Which bookings will cancel?
 
@@ -73,7 +83,7 @@ Bookings made a month or more ahead are about 60% of all bookings but 76% of can
 Online travel agencies cancel 35% of the time, which makes them about three quarters of all cancellations. A likely reason, which the data can't confirm, is that booking sites often offer free cancellation. Smaller groups carry strong signals too:
 
 | Signal                          | Cancellation rate | Compared with                   | Bookings |
-| ------------------------------- | ----------------- | ------------------------------- | -------- |
+| ------------------------------- | ------------------------------- | -------- |
 | Guest canceled a booking before | 68.0%             | 26.7% for everyone else         | 1,681    |
 | No special requests             | 33.3%             | 16.2% with 3 or more requests   | 43,787   |
 | Guest from Portugal             | 35.7%             | 23.8% for other countries       | 27,349   |
@@ -114,7 +124,7 @@ Both models agree on the main warning signs: lead time, country, travel agent, s
 Canceled bookings were worth up to €4.55M of the €11.60M booked in the five test months. That is an upper bound, since some canceled rooms are sold again anyway.
 
 | Share of bookings flagged          | 5%    | 10%   | 20%   | 30%   |
-| ---------------------------------- | ----- | ----- | ----- | ----- |
+| ---------------------------------- | ----- | ----- | ----- |
 | LR: flags that really cancel       | 78.6% | 73.3% | 68.4% | 63.8% |
 | LR: share of canceled value caught | 13.7% | 24.7% | 43.8% | 59.6% |
 | RF: flags that really cancel       | 77.2% | 72.4% | 71.0% | 67.4% |
@@ -138,16 +148,90 @@ Flagging logistic regression's riskiest 10% nets about €379,000, or €76,000 
 
 <BreakEvenChart />
 
-The notebook also has a calculator for a manager's own numbers, per 1,000 bookings. With illustrative inputs it nets about €20,500 per 1,000 bookings, and it breaks even as long as at least 13% of freed rooms are resold, or relocating a guest costs less than about €1,930.
+The notebook also has a calculator for a manager's own numbers, rebuilt below. It adds two costs the simulation above leaves out: resold rooms often go for less than the original price, and not every false alarm leaves the hotel short of a room. With the example numbers it nets about €20,500 per 1,000 bookings, and it breaks even once about 13% of freed rooms are resold, or while relocating a guest costs less than about €1,930.
 
-## Recommendations for hotel managers
+<SavingsCalculator />
 
-- **Start a pilot on logistic regression's riskiest 10% of bookings.** At this size it catches the most canceled value, and its multipliers can be explained to front-desk and revenue staff.
-- **Use light actions first:** modest overbooking, a reconfirmation message, or an offer to change dates instead of canceling.
-- **Track three numbers during the pilot:** the share of flags that cancel (expect about 73%), the share of freed rooms resold (break-even about 13%), and the cost of relocating a guest (break-even about €1,930).
-- **Widen toward 20–35% only if the pilot pays off,** and compare the two models again there: beyond about 20%, the random forest earns more.
-- **Test deposits in a separate pilot with a comparison group.** This data can't say how guests would react to one.
-- **Retrain regularly,** since the cancellation rate rose between 2015 and 2017.
+## 6. Follow-up: stress-testing the €379,000
+
+*After the course ended, I rebuilt the final models from the public data (they match the report's test scores) and ran the checks a revenue or risk manager would ask for before approving a pilot. Every number below was recomputed independently.*
+
+### When do flagged guests cancel?
+
+<NoticeChart />
+
+The simulation credits a resale for every flagged cancellation. But two thirds of flagged cancellations came more than 90 days before arrival, when a hotel in peak season would usually resell the room without any model. The model's extra value is in the late cancellations, and those are the ones it flags least: only 15% of flagged cancellations came within 30 days.
+
+<TimingChart />
+
+This is a stress test, not an estimate: it assumes early-freed rooms are always resold and late ones never are without the model. The truth sits between the two rows that matter most, €379k and −€108k, and it depends on a number the data doesn't have: how often the hotel already resells rooms freed months ahead.
+
+**Overbooking closer to arrival doesn't rescue it.** Thirty days out, only 11.7% of still-live bookings go on to cancel, and the riskiest 10% of them cancel 25.9% of the time. The model ranks less well that late (ROC AUC 0.74 at 30 days, against 0.80 at booking), and overbooking against those flags loses about €179,000 in the base case. The score is most useful when the booking is made, to set terms such as a deposit, a non-refundable rate or a reconfirmation step, rather than as a late overbooking trigger.
+
+### How steady is the value?
+
+<MonthlyNetChart />
+
+July and August bring 58% of the total. Resampling the test bookings 2,000 times puts the five-month total between €348k and €410k in 90% of resamples, and none came out negative. That chance variation is small next to the assumptions about resale and relocation, which move the result from −€31k to €696k.
+
+**The cutoff needs to be set in advance.** The 10% cutoff was chosen on the test months themselves, which a hotel can't do. A cutoff set beforehand on November to March bookings would have flagged 18% of summer bookings, because summer bookings score riskier. Only 68% of those canceled. It nets more in the base case (€543k) but loses €221k in the harsh case, against −€31k for the page's rule. A hotel should fix how many bookings it flags each month, not a score threshold.
+
+### Are the scores probabilities?
+
+<CalibrationChart />
+
+Not as they come out of the model. Raw logistic regression expects 10,211 cancellations over the test months; 7,540 happened. The class weights that helped it catch cancellations also push every score up. A simple correction (Platt scaling, fit on the November to March months) brings the expected total to 7,652, within 1.5%, without changing which bookings are flagged. That matters for anyone planning staffing or overbooking volumes from the scores, and the per-hotel totals still drift: the corrected model overstates City Hotel cancellations and understates the Resort's.
+
+### Who carries the false alarms?
+
+<PortugalChart />
+
+Guests from Portugal are 22% of bookings but 49% of the false alarms: 10.9% of Portuguese guests who arrived had been flagged, against 2.1% to 3.8% of everyone else. The country effect is real in the data (Portuguese guests cancel more at every lead time), but Portugal is the hotels' home market, so it also stands for domestic and group booking habits. Without country the model ranks bookings less well overall (ROC AUC 0.765 against 0.805), yet its riskiest 10% cancel 76.8% of the time and net €437k in the base case, and Portugal's share of false alarms falls to 7%. A hotel should test both versions before deciding which guests carry the cost of a false alarm.
+
+The non-refundable quirk inflates the result slightly. 247 flagged bookings were non-refundable and all of them canceled, adding €39k. If the hotel already keeps those prepayments, they add nothing, and the plan nets €339k.
+
+### Who are the flags really about?
+
+<AgentChart />
+
+Two anonymized online agencies, one per hotel, hold 74% of the canceled value and receive 79% of the flags. In practice the overbooking policy is a policy toward two partners, which points to a cheaper lever: negotiating cancellation deadlines, deposits or release terms with them. Bookings with no agent cancel only 17% of the time and hold 3% of the canceled value.
+
+Late cancellations come from elsewhere. 60% of City Hotel corporate cancellations came within a week of arrival, but corporate and direct bookings together hold only about 6–7% of the City Hotel's canceled value. Resort Hotel direct bookings were the one segment where flagging lost money (−€1,126 on 22 flags).
+
+### What happens on the busiest nights?
+
+Overbooking every flagged booking means reselling 10,080 room-nights over the five months: on a typical night 40 rooms at the City Hotel and 20 at the Resort. Many flagged guests still come. On a typical night 11 of them are staying at the City Hotel and 3 at the Resort; on the worst nights it is 29 (City, 6–7 July) and 18 (Resort, 4 July), about 13% and 10% of the rooms occupied. A cap on expected walks per night, using the corrected probabilities, trades money for fewer walked guests:
+
+| Rule                       | Walked room-nights | Guests walked | Worst night | Net   |
+| -------------------------- | ------------------ | ------------- | ----------- | ----- |
+| Flag all (as simulated)    | 2,475              | 583           | 29          | €379k |
+| At most 5 expected walks   | 1,297              | 327           | 13          | €276k |
+| At most 2                  | 570                | 159           | 8           | €175k |
+| At most 1                  | 287                | 78            | 5           | €119k |
+
+*Both hotels, test months. A "walk" is a flagged guest who arrives on a night the hotel is assumed full; a four-night stay counts as four walked room-nights. The caps use each night's full list of flagged bookings, including some made after the decision would be taken.* Each walked room-night avoided costs €87 to €119 of net value. A cap pays off only if a walk really costs more than a full night's rate once compensation and goodwill are counted, which is common on sold-out nights.
+
+## Recommendations: a pilot a hotel could run
+
+**Scope.** Twelve weeks at both hotels. Score every new booking when it is made, flag a fixed 10% of each month's bookings, and randomize nights (or bookings) into a treated half and a control half so the result can be measured, not assumed. With the 2017 night-to-night spread, twelve weeks can detect a gain of about 6 occupied rooms a night at the City Hotel (2.8%) and 6.5 at the Resort (3.7%).
+
+**Actions, lightest first.**
+
+1. At booking: a reconfirmation message and an offer to change dates instead of canceling. Test a deposit or non-refundable rate only in its own arm, because this data can't say how guests react to one.
+2. With the two large agencies: review cancellation deadlines and release terms, since they hold three quarters of the canceled value.
+3. Overbooking: only on nights forecast to sell out, capped at one or two expected walks a night, using corrected probabilities.
+
+**What to track each week, and when to stop:**
+
+- **Share of flags that cancel:** expect about 70%; rethink if it stays below 60% for three weeks. *Revenue team.*
+- **Share of flagged cancellations within 30 days:** expect about 15%; stop overbooking if the treated nights resell no more rooms than the control nights. *Revenue team.*
+- **Share of freed rooms resold:** break-even is about 13%; stop if it stays below that for a month. *Revenue team.*
+- **Walked guests per night:** stay within the cap; stop on any night above it or a rise in complaints. *Front office.*
+- **Share of bookings flagged:** about 10% by design; above 15% means the booking mix has shifted. *Analytics.*
+- **Expected against actual cancellations:** within 10% a month; recalibrate if off by more for two months. *Analytics.*
+- **False alarms by guest group and agent:** in line with each group's share of bookings; review if one group carries far more. *Revenue and legal.*
+
+**Monitoring.** The flag share is the earliest warning: at a fixed cutoff it doubled from about 5–10% of weekly arrivals in April and May to 11–15% in summer, weeks before any cancellations showed. Compare each month's scores with the same month last year, not the winter before, and retrain at least yearly: bookings in 2017 came in 19 to 31 days earlier than a year before, and cancellation rates rose 4 to 8 points.
 
 ## What I'd take to the next project
 
@@ -162,8 +246,11 @@ The notebook also has a calculator for a manager's own numbers, per 1,000 bookin
 - **No hyperparameter search** for the final models; they use scikit-learn's defaults. The tuned gradient boosting model suggests tuning would add little.
 - **The euro figures are estimates.** Booking value is an upper bound, the resell rate and false-alarm cost are assumptions, and the currency is assumed to be euros.
 - **Two hotels in Portugal, 2015–2017.** The data ends before the pandemic changed booking habits, so a hotel would need to retrain on its own recent data.
-- **Country may be partly a recording effect,** since it is sometimes confirmed at check-in.
+- **Country may be partly a recording effect,** since it is sometimes confirmed at check-in. Other fields (daily rate, special requests) are also last-recorded values, so "known at booking" is an approximation.
+- **Removing duplicate rows also removed real multi-room bookings.** 81% of City Hotel group rows were exact duplicates, so group cancellations are undercounted in rooms.
+- **The overbooking value ignores timing.** It assumes no freed room would be resold without the model. The follow-up shows the result hinges on that assumption.
+- **The follow-up tests are what-ifs.** The data has no room counts, overbooking decisions or relocation costs, so the nightly analysis uses occupied rooms as a stand-in for capacity.
 
 ## Deliverables
 
-A Jupyter notebook covering cleaning, the leakage checks, every logged model run, the final models and the business simulation; a 19-page report; and a 10-minute presentation. To practice for the presentation I also built a [quiz on the project](/tools/hotel-project-quiz).
+A Jupyter notebook covering cleaning, the leakage checks, every logged model run, the final models and the business simulation; a 19-page report; and a 10-minute presentation.

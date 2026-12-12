@@ -1,8 +1,10 @@
 import {
   BarChart,
   DivergingBars,
+  DotPlot,
   Figure,
   LineChart,
+  StackedBars,
   pct,
   useWidth
 } from '../charts'
@@ -17,7 +19,13 @@ import {
   netValue,
   odds,
   segments,
-  steps
+  steps,
+  notice,
+  timingRule,
+  monthlyNet,
+  calibration,
+  portugal,
+  agents
 } from '../../lib/data/hotel'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -337,6 +345,187 @@ export function BreakEvenChart() {
           </text>
         </svg>
       </div>
+    </Figure>
+  )
+}
+
+// ---- Follow-up analyses -------------------------------------------------
+
+const NOTICE_SERIES = [
+  { key: 'late', label: 'Within 30 days', color: 'var(--viz-2)', ink: 'var(--viz-2-ink)' },
+  { key: 'mid', label: '31 to 90 days', color: 'var(--viz-gray)', ink: 'var(--viz-gray-ink)' },
+  { key: 'early', label: 'More than 90 days', color: 'var(--viz-1)', ink: 'var(--viz-1-ink)' }
+]
+
+export function NoticeChart() {
+  return (
+    <Figure
+      title="Flagged bookings tend to cancel months ahead"
+      subtitle="Share of cancellations by how long before arrival they came, test months"
+      legend={NOTICE_SERIES}
+      table={{
+        columns: ['Group', ...NOTICE_SERIES.map((s) => s.label)],
+        rows: notice.map((d) => [d.label, ...NOTICE_SERIES.map((s) => pct(d[s.key], 1))])
+      }}
+      note="Within 30 days includes 170 no-shows and 138 same-day cancellations across all test cancellations."
+    >
+      <StackedBars
+        data={notice}
+        series={NOTICE_SERIES}
+        tip={(d, s) => ({ title: d.label, rows: [{ label: s.label, value: pct(d[s.key], 1), color: s.color }] })}
+      />
+    </Figure>
+  )
+}
+
+const thousands = (v) => (v < 0 ? `−€${Math.abs(v)}k` : `€${v}k`)
+
+export function TimingChart() {
+  return (
+    <Figure
+      title="If only late cancellations count, the plan loses money"
+      subtitle="Net value of flagging the riskiest 10%, when resale is credited only for cancellations within the given window"
+      table={{
+        columns: ['Resale credited for', 'Net value'],
+        rows: timingRule.map((d) => [d.label, thousands(d.value)])
+      }}
+      note="Same base case as above: half of each freed booking recovered, half of a booking per false alarm. False alarms cost €184k in every row."
+    >
+      <DivergingBars
+        data={timingRule}
+        domain={[-200, 400]}
+        ticks={[-200, 0, 200, 400]}
+        format={thousands}
+      />
+    </Figure>
+  )
+}
+
+export function MonthlyNetChart() {
+  return (
+    <Figure
+      title="Most of the value comes in July and August"
+      subtitle="Base-case net value by test month, with the 90% range from resampling bookings"
+      table={{
+        columns: ['Month', 'Net value', '90% range', 'Bookings flagged'],
+        rows: monthlyNet.map((d) => [
+          d.label,
+          thousands(d.value),
+          `${thousands(d.low)} to ${thousands(d.high)}`,
+          pct(d.flagged, 1)
+        ])
+      }}
+    >
+      <BarChart
+        data={monthlyNet.map((d) => ({ ...d, note: `${pct(d.flagged, 1)} flagged` }))}
+        format={thousands}
+        max={136}
+        emphasis={(d) => d.value > 100}
+        tip={(d) => ({
+          title: `${d.label} 2017`,
+          rows: [
+            { label: 'Net value', value: thousands(d.value) },
+            { label: '90% range', value: `${thousands(d.low)} to ${thousands(d.high)}` },
+            { label: 'Bookings flagged', value: pct(d.flagged, 1) }
+          ]
+        })}
+      />
+    </Figure>
+  )
+}
+
+const CAL_SERIES = [
+  { key: 'raw', label: 'Raw score says', color: 'var(--viz-trend)' },
+  { key: 'actual', label: 'Actually canceled', color: 'var(--viz-accent)' }
+]
+
+export function CalibrationChart() {
+  return (
+    <Figure
+      title="The raw score overstates the chance of canceling"
+      subtitle="Logistic regression's average score against the share that canceled, by tenth of risk"
+      legend={CAL_SERIES.map((s) => ({ ...s, shape: 'dot' }))}
+      table={{
+        columns: ['Tenth of risk', 'Raw score', 'Calibrated score', 'Actually canceled'],
+        rows: calibration.map((d) => [d.label, pct(d.raw, 1), pct(d.calibrated, 1), pct(d.actual, 1)])
+      }}
+    >
+      <DotPlot
+        data={calibration}
+        series={CAL_SERIES}
+        domain={[0, 100]}
+        ticks={[0, 25, 50, 75, 100]}
+        format={(v) => pct(v)}
+        tip={(d) => ({
+          title: d.label,
+          rows: [
+            { label: 'Raw score', value: pct(d.raw, 1) },
+            { label: 'Calibrated', value: pct(d.calibrated, 1) },
+            { label: 'Canceled', value: pct(d.actual, 1) }
+          ]
+        })}
+      />
+    </Figure>
+  )
+}
+
+const PRT_SERIES = [
+  { key: 'withoutCountry', label: 'Model without country', color: 'var(--viz-trend)' },
+  { key: 'withCountry', label: 'Model as built', color: 'var(--viz-2)' }
+]
+
+export function PortugalChart() {
+  return (
+    <Figure
+      title="Half the false alarms land on guests from Portugal"
+      subtitle="Guests from Portugal: 21.9% of test bookings. Their share of the riskiest-10% list and of its false alarms."
+      legend={PRT_SERIES.map((s) => ({ ...s, shape: 'dot' }))}
+      table={{
+        columns: ['Measure', 'Model as built', 'Model without country'],
+        rows: portugal.map((d) => [d.label, pct(d.withCountry, 1), pct(d.withoutCountry, 1)])
+      }}
+    >
+      <DotPlot
+        data={portugal}
+        series={PRT_SERIES}
+        domain={[0, 60]}
+        ticks={[0, 20, 40, 60]}
+        format={(v) => pct(v)}
+        tip={(d) => ({
+          title: d.label,
+          rows: [
+            { label: 'Model as built', value: pct(d.withCountry, 1) },
+            { label: 'Without country', value: pct(d.withoutCountry, 1) }
+          ]
+        })}
+      />
+    </Figure>
+  )
+}
+
+export function AgentChart() {
+  return (
+    <Figure
+      title="Two booking agents hold three quarters of the canceled value"
+      subtitle="Share of canceled value, test months. Agent IDs are anonymized in the public data."
+      table={{
+        columns: ['Agent', 'Share of canceled value', 'Share of flags'],
+        rows: agents.map((d) => [d.note ? `${d.label} (${d.note})` : d.label, pct(d.value, 1), pct(d.flags, 1)])
+      }}
+    >
+      <BarChart
+        data={agents}
+        format={(v) => pct(v, 1)}
+        max={50}
+        emphasis={(d) => d.value > 30}
+        tip={(d) => ({
+          title: d.label,
+          rows: [
+            { label: 'Canceled value', value: pct(d.value, 1) },
+            { label: 'Flags', value: pct(d.flags, 1) }
+          ]
+        })}
+      />
     </Figure>
   )
 }
