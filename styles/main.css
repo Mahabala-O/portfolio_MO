@@ -619,6 +619,105 @@ html.dark {
   stroke-width: 1.5;
 }
 
+/* Hotel cancellations: confusion matrices and break-even map */
+.viz-bar-label:has(small) {
+  padding-block: 4px;
+}
+.hotel-matrices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1.5rem 2rem;
+}
+.hotel-matrix-title {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 0.625rem !important;
+  color: var(--viz-ink);
+  font-variation-settings: 'wght' 650;
+  line-height: 1.35;
+}
+.hotel-matrix-title span {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-variation-settings: 'wght' 400;
+}
+.hotel-matrix-grid {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  gap: 4px;
+  align-items: stretch;
+}
+.hotel-matrix-col {
+  padding-bottom: 2px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+.hotel-matrix-row {
+  align-self: center;
+  padding-right: 0.5rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.25;
+  text-align: right;
+}
+.hotel-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  min-height: 4.75rem;
+  padding: 0.5rem 0.25rem;
+  border-radius: 4px;
+  text-align: center;
+}
+.hotel-cell strong {
+  color: var(--viz-ink);
+  font-size: 1.0625rem;
+  font-variation-settings: 'wght' 650;
+}
+.hotel-cell span {
+  color: var(--viz-ink);
+  font-size: 0.75rem;
+  line-height: 1.25;
+  opacity: 0.78;
+}
+.hotel-cell-good {
+  background: color-mix(in srgb, var(--viz-1) 16%, var(--viz-bg));
+}
+.hotel-cell-bad {
+  background: color-mix(in srgb, var(--viz-2) 16%, var(--viz-bg));
+}
+.hotel-cell-plain {
+  background: color-mix(in srgb, var(--viz-ink) 6%, var(--viz-bg));
+}
+.hotel-loses {
+  fill: color-mix(in srgb, var(--viz-2) 14%, var(--viz-bg));
+}
+.hotel-pays {
+  fill: color-mix(in srgb, var(--viz-1) 11%, var(--viz-bg));
+}
+.hotel-break-even {
+  stroke: var(--viz-ink);
+  stroke-width: 1.5;
+}
+.hotel-region-label {
+  font-size: 13px;
+  font-variation-settings: 'wght' 650;
+}
+.hotel-loses-label {
+  fill: color-mix(in srgb, var(--viz-2) 70%, var(--viz-ink));
+}
+.hotel-pays-label {
+  fill: color-mix(in srgb, var(--viz-1) 70%, var(--viz-ink));
+}
+.hotel-point {
+  fill: var(--viz-ink);
+  stroke: var(--viz-bg);
+  stroke-width: 2;
+}
+
 /* Tile map */
 .viz-tiles {
   display: grid;

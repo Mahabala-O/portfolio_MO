@@ -23,7 +23,7 @@ export const rate = (churned, total) => (churned / total) * 100
 
 // Width of an element, measured after mount. SVG charts draw at the real
 // pixel width so text stays a readable size on phones.
-function useWidth(fallback = 560) {
+export function useWidth(fallback = 560) {
   const ref = useRef(null)
   const [width, setWidth] = useState(fallback)
   useIsoLayoutEffect(() => {
@@ -199,7 +199,10 @@ export function BarChart({
       )}
       {data.map((d) => (
         <div className="viz-bar-row" key={d.label}>
-          <span className="viz-bar-label">{d.label}</span>
+          <span className="viz-bar-label">
+            {d.label}
+            {d.note && <small>{d.note}</small>}
+          </span>
           <span
             className="viz-bar-track"
             onPointerMove={tip ? (e) => t.show(e, tip(d)) : undefined}

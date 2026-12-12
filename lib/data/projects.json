@@ -17,8 +17,8 @@
     {
       "name": "Learning tools",
       "href": "/projects/learning",
-      "desc": "Browser tools I built while studying: practice for statistics, accounting and Excel, pandas, machine learning and database design, plus a career-fair guide.",
-      "tools": "9 tools, grouped by course"
+      "desc": "Browser tools and guides I built while studying: practice for statistics, accounting and Excel, pandas, machine learning and database design, plus guides to writing executive summaries, operations metrics and algorithmic bias.",
+      "tools": "13 tools and guides, grouped by course"
     }
   ],
   "courses": [
@@ -67,6 +67,12 @@
           "slug": "pandas-quiz",
           "desc": "Lambda and apply, map, groupby and aggregation, reshaping, and reading error messages.",
           "tools": "JavaScript, Python"
+        },
+        {
+          "name": "Pandas Notes: groupby, lambda and apply",
+          "slug": "pandas-notes",
+          "desc": "lambda, apply, assign and groupby, with every output shown on one small table, plus the traps that give a wrong answer without an error.",
+          "tools": "Markdown, pandas"
         }
       ]
     },
@@ -107,6 +113,24 @@
       ]
     },
     {
+      "code": "Guides",
+      "topic": "Writing and research reading",
+      "items": [
+        {
+          "name": "Executive Summary Writing Guide",
+          "slug": "executive-summary-guide",
+          "desc": "What a one-page executive summary needs, in what order, with sample sentences and a worked example from a segmentation study.",
+          "tools": "Markdown"
+        },
+        {
+          "name": "Racial Bias in a Health Algorithm: A Readable Guide",
+          "slug": "health-algorithm-bias",
+          "desc": "A plain-language walkthrough of Obermeyer et al. (Science, 2019): why predicting cost instead of illness made a care algorithm biased, and how changing the label fixed most of it.",
+          "tools": "Markdown"
+        }
+      ]
+    },
+    {
       "code": "Career",
       "topic": "Recruiting",
       "items": [
@@ -115,6 +139,12 @@
           "href": "/fair-guide",
           "desc": "The employers at UCI's fall career fairs, ranked by which ones hire analysts, with what to ask at each table.",
           "tools": "JavaScript"
+        },
+        {
+          "name": "Operations Metrics Field Guide",
+          "slug": "operations-metrics-guide",
+          "desc": "The metrics operations analysts are judged on, a checklist for reading any of them, the analysis moves that explain a change, and practice problems.",
+          "tools": "Markdown"
         }
       ]
     }
