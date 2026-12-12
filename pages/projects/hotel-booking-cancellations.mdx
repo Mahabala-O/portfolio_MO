@@ -6,6 +6,18 @@ tools: Python, scikit-learn, imbalanced-learn
 highlight: Flags the riskiest 10% of bookings, 73% of which really cancel, worth about €379,000 over five months under base assumptions
 ---
 
+import {
+  AccuracyChart,
+  BreakEvenChart,
+  ConfusionChart,
+  ImportanceChart,
+  LeadTimeChart,
+  MonthlyChart,
+  NetValueChart,
+  OddsChart,
+  SegmentChart
+} from '../../components/projects/hotel-charts'
+
 **Team:** Brandt Tabula, Celine Sun, Huong Le, Mikhail Orlov · **Context:** BANA 273, UC Irvine MSBA, fall 2026 · **Tools:** Python (pandas, scikit-learn, imbalanced-learn)
 
 ## Key findings
@@ -46,17 +58,17 @@ Cleaning took it from 119,390 to 86,632 bookings. Most of the drop was 31,994 ex
 
 ## 1. Cancellations rose over the two years
 
-![Line chart of the share of bookings canceled by arrival month, from July 2015 to August 2017. It falls to a low of 14.6% in November 2015, hovers around the 27.5% average through 2016, and climbs to 36.7% in August 2017. The last five months, April to August 2017, are shaded as the test months and all sit above the average.](/images/hotel/monthly-cancellation-rate.png)
+<MonthlyChart />
 
 The rate went from 14.6% in November 2015 to 36.7% in August 2017, and all five test months sit above the 27.5% average. A model trained on older bookings has to cope with a higher cancellation rate than it learned from. That is why we split by time: a random split would mix the two periods and flatter the models.
 
 ## 2. Long lead times and online agencies drive cancellations
 
-![Bar chart of the cancellation rate by lead time. It climbs from 8% for bookings made less than a week ahead to 40% for bookings made six months or more ahead.](/images/hotel/lead-time.png)
+<LeadTimeChart />
 
 Bookings made a month or more ahead are about 60% of all bookings but 76% of cancellations.
 
-![Bar chart of the cancellation rate by market segment. Online travel agencies, 59% of bookings, cancel 35% of the time, more than twice the 15% of offline agents and tour operators.](/images/hotel/market-segment.png)
+<SegmentChart />
 
 Online travel agencies cancel 35% of the time, which makes them about three quarters of all cancellations. A likely reason, which the data can't confirm, is that booking sites often offer free cancellation. Smaller groups carry strong signals too:
 
@@ -71,7 +83,7 @@ Online travel agencies cancel 35% of the time, which makes them about three quar
 
 ## 3. A perfect score was the warning sign
 
-![Bar chart of random forest accuracy on the test months after each pre-processing step. Raw data with the outcome columns still in scores 100%. Removing the outcome columns drops it to 78.5%, removing duplicates to 75.5%, and dropping the check-in leaks to 74.5%. Later steps stay near 75%, and the final model with class weights scores 75.7%, against a 65.4% guessing baseline.](/images/hotel/accuracy-by-step.png)
+<AccuracyChart />
 
 On the raw data both models were right about every test booking, because `reservation_status` gives the answer away. Every honest step after that cost a little accuracy:
 
@@ -87,13 +99,13 @@ On the raw data both models were right about every test booking, because `reserv
 | Random forest       | 75.7%    | +10.3 points       | 54.5%            | 68.7%                         | 0.811   |
 | Logistic regression | 71.9%    | +6.5 points        | 77.2%            | 56.9%                         | 0.805   |
 
-![Two confusion matrices on the 21,809 test bookings. Logistic regression catches 5,819 of the 7,540 cancellations with 4,405 false alarms. The random forest catches 4,111 with 1,874 false alarms.](/images/hotel/confusion-matrices.png)
+<ConfusionChart />
 
 Logistic regression catches 5,819 of the 7,540 cancellations against the forest's 4,111, at the price of more false alarms (4,405 against 1,874). The two rank bookings almost equally well (ROC AUC 0.80–0.81). A tuned gradient boosting model, tried afterward, matched the forest's accuracy (75.6%), so the more complex model didn't change the conclusion.
 
-![Bar chart of random forest feature importance. Lead time, country and daily rate lead, followed by arrival day, travel agent and special requests.](/images/hotel/feature-importance.png)
+<ImportanceChart />
 
-![Logistic regression odds multipliers, the seven strongest in each direction. Toward canceling: a non-refundable deposit (about 20 times the odds, a dataset quirk), a guest from Portugal (5.4 times) and two large travel agents (4.4 and 3.3 times). Away from canceling: repeat guests (0.38), contract customers (0.48) and direct bookings (0.52).](/images/hotel/odds-multipliers.png)
+<OddsChart />
 
 Both models agree on the main warning signs: lead time, country, travel agent, special requests and the guest's history. Logistic regression adds the direction. Guests from Portugal have 5.4 times the odds of canceling; repeat guests, contract customers and direct bookings cancel less. The deposit's multiplier of about 20 reflects the quirk above and covers about 1% of bookings, so no advice is built on it.
 
@@ -112,7 +124,7 @@ At 10%, both models catch about a fifth of cancellations, but logistic regressio
 
 **The overbooking simulation.** Suppose the hotel sells each flagged room a second time. If the flagged guest cancels, the hotel recovers half the booking's value from the resale. If the guest arrives, relocating someone costs half the booking's value.
 
-![Line chart of net value over the five test months by share of bookings flagged, for both models. Logistic regression leads up to about 20% flagged and nets €379,000 at 10%. The random forest overtakes it from about 22% and peaks at €752,000 at 33% flagged; logistic regression peaks at €699,000 at 37%. Beyond the peaks, false alarms cost more than resales recover.](/images/hotel/net-value-by-share.png)
+<NetValueChart />
 
 Flagging logistic regression's riskiest 10% nets about €379,000, or €76,000 a month. Because the result depends on the two assumptions, we varied both:
 
@@ -124,7 +136,7 @@ Flagging logistic regression's riskiest 10% nets about €379,000, or €76,000 
 
 *Net value of flagging logistic regression's riskiest 10%, five test months.* The plan loses money only in the harshest corner: few rooms resold and every false alarm costing a full booking.
 
-![Break-even map with the resell rate on the horizontal axis and the cost per relocated guest on the vertical axis. A diagonal break-even line separates a small loses-money region at low resell rates from a pays-off region covering 76% of the map. Our placeholder assumptions, 60% resold and €400 per relocation, sit well inside the pays-off region.](/images/hotel/break-even-map.png)
+<BreakEvenChart />
 
 The notebook also has a calculator for a manager's own numbers, per 1,000 bookings. With illustrative inputs it nets about €20,500 per 1,000 bookings, and it breaks even as long as at least 13% of freed rooms are resold, or relocating a guest costs less than about €1,930.
 
