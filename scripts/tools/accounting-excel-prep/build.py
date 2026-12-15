@@ -20,8 +20,9 @@ SKELETON_HEAD = """<!doctype html>
 """
 
 def site_page():
-    head, body = template.split('<div class="shell">', 1)
-    page = SKELETON_HEAD + head + "</head>\n<body>\n" + '<div class="shell">' + body + "\n</body>\n</html>\n"
+    # The skip link (and the site bar inserted after it) sit before the two-column .shell grid.
+    head, body = template.split('<a class="skip"', 1)
+    page = SKELETON_HEAD + head + "</head>\n<body>\n" + '<a class="skip"' + body + "\n</body>\n</html>\n"
     return page.replace("/*XLSX_DATA*/", "{}")
 
 def artifact_page():
