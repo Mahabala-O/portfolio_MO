@@ -71,7 +71,7 @@ input{caret-color:var(--input)}
 .bar{height:6px;background:var(--sunk);border-radius:3px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--input);width:0;transition:width .3s}
 main{min-width:0;padding-block:26px 90px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:34px}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:34px}
 @media (max-width:900px){
   .shell{grid-template-columns:1fr}
   .side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding-right:max(16px,env(safe-area-inset-right,0px));padding-left:max(16px,env(safe-area-inset-left,0px));gap:14px}
@@ -125,7 +125,31 @@ tr.total td{font-weight:600;border-top:1.5px solid var(--ink)}
 tr.sub td{color:var(--muted)}
 .neg{color:var(--neg)}
 .pos{color:var(--pos)}
-.code-cell{font-family:var(--f-mono);font-size:.82rem;white-space:nowrap}
+.code-cell{font-family:var(--f-mono);font-size:.82rem}
+/* long formulas wrap inside their cell instead of pushing the table wider than the page */
+td.code-cell{overflow-wrap:anywhere}
+.btn.code-cell{overflow-wrap:anywhere;text-align:left;min-width:0}
+#ref-opts .btn{white-space:nowrap}
+#rosetta td:first-child{width:15%;min-width:7.5em}
+#rosetta td:nth-child(3){width:33%}
+#pivot th,#pivot td{padding-inline:8px}
+/* phones: tables with several text columns become one block per row, labelled from the header */
+@media (max-width:640px){
+  th,td{padding:7px 9px}
+  table.stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  table.stack,table.stack tbody,table.stack tr{display:block;width:auto}
+  table.stack tr{padding:8px 0;border-bottom:1px solid var(--grid)}
+  table.stack td{display:block;border:0;padding:3px 12px;width:auto}
+  table.stack td:first-child{font-weight:600;padding-bottom:5px}
+  #rosetta.stack td{width:auto;min-width:0}
+  table.stack td.k-mac,table.stack td.k-win{display:none}
+  body.mac table.stack td.k-mac,body.win table.stack td.k-win{display:block}
+  table.stack td[data-label]::before{content:attr(data-label);display:block;font-family:var(--f-body);font-size:.7rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+  /* numeric tables: each row is a block of "column  value" lines */
+  table.stack.kv td[data-label]{display:flex;justify-content:space-between;gap:12px}
+  table.stack.kv td[data-label]::before{display:inline;font-size:.78rem;text-transform:none;letter-spacing:0;font-weight:500}
+  .fx .ex{white-space:normal;overflow-wrap:anywhere}
+}
 
 /* sheet mock */
 .sheet{border-collapse:collapse;font-family:var(--f-mono);font-size:.84rem;background:var(--surface)}
@@ -136,6 +160,11 @@ tr.sub td{color:var(--muted)}
 .sheet td.hd{font-weight:600;font-family:var(--f-body)}
 .sheet td.err{color:var(--neg);font-weight:600}
 .sheet td.ok{color:var(--pos)}
+@media (max-width:640px){
+  .sheet{font-size:.7rem}
+  .sheet td{padding:3px;white-space:normal}
+  .sheet th{padding:2px 3px}
+}
 
 /* controls */
 .ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}
@@ -492,7 +521,7 @@ input.search{border:1px solid var(--line);background:var(--surface);color:var(--
       <h3>A. Drop a product line?</h3>
       <p class="prose">Trailhead Sports reports profit by department, with $90,000 of store-wide costs (rent, manager, insurance) spread by share of sales. Camping shows a loss. Untick a department to drop it and see what happens to the <b>whole store</b>.</p>
       <div class="btn-row" id="drop-toggles"></div>
-      <div class="tbl-wrap"><table id="drop-table"></table></div>
+      <div class="tbl-wrap"><table id="drop-table" class="stack kv"></table></div>
       <p class="status" id="drop-note"></p>
 
       <h3>B. Accept a special order?</h3>
@@ -538,7 +567,7 @@ input.search{border:1px solid var(--line);background:var(--surface);color:var(--
     <section class="sec" data-sec="excel.rosetta">
       <div class="sec-h"><div class="t"><span class="n">3.1</span><h2>Rosetta stone</h2></div><button class="done-btn" type="button" data-done="excel.rosetta">Mark done</button></div>
       <p class="prose small muted">Examples use the sample sales sheet from 3.3: region in column A, product in B, units in C, price in D, revenue in E, rows 2–9.</p>
-      <div class="tbl-wrap"><table id="rosetta"></table></div>
+      <div class="tbl-wrap"><table id="rosetta" class="stack"></table></div>
       <details>
         <summary>Gotchas for people coming from Python</summary>
         <div><ul class="prose small" style="max-width:none">
@@ -599,7 +628,7 @@ input.search{border:1px solid var(--line);background:var(--surface);color:var(--
         </div>
         <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
           <div class="tbl-wrap"><table id="pivot"></table></div>
-          <pre class="panel code-cell" style="margin:0;overflow-x:auto;white-space:pre"># pandas
+          <pre class="panel code-cell" style="margin:0;overflow-x:auto;white-space:pre-wrap"># pandas
 df.pivot_table(index="region", columns="product",
                values="revenue", aggfunc="sum",
                margins=True, fill_value=0)
@@ -730,7 +759,7 @@ FROM sales GROUP BY region, product;</pre>
       <p class="lede">The ones worth learning first, for <b class="k-mac">Excel for Mac</b><b class="k-win">Excel for Windows</b>. Switch platform in the sidebar.</p>
       <p class="small muted k-mac">On a MacBook, keys like F4 or F9 may need <kbd>fn</kbd>. ⌘ is Command, ⌃ is Control, ⌥ is Option, ⇧ is Shift.</p>
     </div>
-    <div class="tbl-wrap"><table id="shortcuts"></table></div>
+    <div class="tbl-wrap"><table id="shortcuts" class="stack"></table></div>
   </div>
   </main>
 </div>
@@ -1041,6 +1070,7 @@ function renderDrop(){
   const bold = new Set(["cm","seg","net"]);
   $("#drop-table").innerHTML = `<thead><tr><th>Trailhead Sports, year</th>${kept.map(d=>`<th class="r">${d.name}</th>`).join("")}<th class="r">Whole store</th></tr></thead><tbody>` +
     rows.map(([l,k]) => `<tr class="${bold.has(k)?"total":""}"><td>${l}</td>${cols.map(c=>`<td class="r num ${sgnCls(c[k])}">${money(c[k])}</td>`).join("")}<td class="r num ${sgnCls(tot[k])}"><b>${money(tot[k])}</b></td></tr>`).join("") + `</tbody>`;
+  labelCells($("#drop-table"));
   const base = 40000, now = tot.net, dropped = DEPTS.filter((d,i)=>!keep[i]).map(d=>d.name);
   $("#drop-note").innerHTML = !dropped.length
     ? `Store profit: <b>${money(now)}</b>. Camping "loses" $5,000, but look at its segment margin: it covers its own costs and adds $10,000 toward the shared rent.`
@@ -1389,6 +1419,13 @@ const ROSETTA = [
 $("#rosetta").innerHTML = `<thead><tr><th>Task</th><th>Excel</th><th>pandas</th><th>SQL</th></tr></thead><tbody>` +
   ROSETTA.map(r => `<tr><td>${esc(r[0])}</td><td class="code-cell" style="color:var(--input)">${esc(r[1])}</td><td class="code-cell">${esc(r[2])}</td><td class="code-cell muted">${esc(r[3]||"—")}</td></tr>`).join("") + `</tbody>`;
 
+// Copy each column header onto its cells so stacked tables (phones) keep their labels.
+function labelCells(table) {
+  const heads = [...table.querySelectorAll("thead th")].map(th => th.textContent.trim());
+  table.querySelectorAll("tbody tr").forEach(tr => [...tr.children].forEach((td, i) => { if (i && heads[i]) td.dataset.label = heads[i]; }));
+}
+labelCells($("#rosetta"));
+
 const REF_SHEET0 = {A1:"Price", B1:4.5, A2:"Units", B2:"Revenue", A3:120, A4:80, A5:200, A6:50, A7:150};
 const REF_OPTS = ["=A3*B1", "=A3*$B$1", "=A3*B$1", "=$A$3*$B$1"];
 $("#ref-opts").innerHTML = REF_OPTS.map(o => `<button type="button" class="btn code-cell" data-f="${esc(o)}">${esc(o)}</button>`).join("");
@@ -1717,6 +1754,8 @@ const SHORT = [
 ];
 $("#shortcuts").innerHTML = `<thead><tr><th>Area</th><th>Action</th><th class="k-win">Windows</th><th class="k-mac">Mac</th></tr></thead><tbody>` +
   SHORT.map(s => `<tr><td class="muted small">${s[0]}</td><td>${esc(s[1])}</td><td class="k-win">${s[2].includes("→ T") || s[2].includes("tab") ? esc(s[2]) : `<kbd>${esc(s[2])}</kbd>`}</td><td class="k-mac">${s[3].includes("tab") ? esc(s[3]) : `<kbd>${esc(s[3])}</kbd>`}</td></tr>`).join("") + `</tbody>`;
+
+labelCells($("#shortcuts"));
 
 /* ---------------- boot ---------------- */
 renderIS(); renderBS(); initSort(); renderDrop(); renderRC(); renderABC(); renderRef(); runLab(); renderGloss(); renderProgress(); route();
