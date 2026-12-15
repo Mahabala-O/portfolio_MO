@@ -121,7 +121,7 @@ function renderLesson(topic) {
   if (L.ready()) {
     const fake = { setup: ls.setup };
     const show = (name, sql) => { const db = L.makeDb(fake); try { return `<p><b>${esc(ls.stepNotes[name] || name)}</b></p>${L.gridHTML(L.runQuery(db, sql))}`; } finally { db.close(); } };
-    stepsHTML = `<div class="tables">${L.tablesHTML(fake)}</div><p><b>Question.</b> ${esc(ls.question)}</p><pre class="solution">${esc(ls.sql)}</pre>` +
+    stepsHTML = `<div class="tables">${L.tablesHTML(fake)}</div><p><b>Question.</b> ${esc(ls.question)}</p><pre class="solution">${L.hlSQL(ls.sql)}</pre>` +
       L.cteSteps(ls.sql).map(s => show(s.name, s.sql)).join('') + show('', ls.sql);
   }
   const AB = 'ABCD';

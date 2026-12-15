@@ -532,6 +532,56 @@ const casesOf = task => [{ name: 'Sample data', sql: null, skill: (task.skills |
 
 /* ---------- Rendering ---------- */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* SQL syntax highlighting: hlSQL returns escaped HTML with token spans; attachHL puts a highlighted copy
+   behind a transparent textarea, so typing, selection, undo and shortcuts stay native. */
+const SQL_KEYWORDS = new Set(('select from where group by order having limit offset as on join inner left right full outer cross natural using ' +
+  'and or not in is null like between exists case when then else end distinct all any some union intersect except with recursive ' +
+  'over partition rows range groups preceding following unbounded current row window filter asc desc ' +
+  'insert into values create table view index primary key unique references default drop alter update set delete ' +
+  'integer int real numeric decimal boolean varchar char bigint float double ' +
+  'interval true false escape collate signed unsigned div').split(' '));
+function hlSQL(src) {
+  const s = String(src); let out = '', i = 0;
+  const span = (cls, t) => `<span class="sx-${cls}">${esc(t)}</span>`;
+  while (i < s.length) {
+    const c = s[i], rest = s.slice(i);
+    let m;
+    if (c === '-' && s[i + 1] === '-' || c === '#') { const j = s.indexOf('\n', i); const e = j < 0 ? s.length : j; out += span('com', s.slice(i, e)); i = e; continue; }
+    if (c === '/' && s[i + 1] === '*') { const j = s.indexOf('*/', i + 2); const e = j < 0 ? s.length : j + 2; out += span('com', s.slice(i, e)); i = e; continue; }
+    if (c === "'" || c === '"' || c === '`') {
+      let j = i + 1;
+      while (j < s.length) { if (s[j] === '\\' && c !== '`') { j += 2; continue; } if (s[j] === c) { if (s[j + 1] === c) { j += 2; continue; } j++; break; } j++; }
+      out += span(c === '`' ? 'id' : 'str', s.slice(i, j)); i = j; continue;
+    }
+    if ((m = /^\d+(\.\d+)?([eE][+-]?\d+)?/.exec(rest)) && !/[\w$]/.test(s[i - 1] || '')) { out += span('num', m[0]); i += m[0].length; continue; }
+    if ((m = /^[A-Za-z_][\w$]*/.exec(rest))) {
+      const w = m[0], after = s.slice(i + w.length);
+      if (/^\s*\(/.test(after) && !/^(in|as|on|over|exists|values|using|into|and|or|not|any|all|some|filter|window)$/i.test(w)) out += span('fn', w);
+      else if (SQL_KEYWORDS.has(w.toLowerCase()) && s[i - 1] !== '.') out += span('kw', w);
+      else out += esc(w);
+      i += w.length; continue;
+    }
+    out += esc(c); i++;
+  }
+  return out;
+}
+function attachHL(ta) {
+  if (!ta || ta.dataset.hl) return;
+  ta.dataset.hl = '1';
+  const box = document.createElement('div'); box.className = 'hl-box';
+  const pre = document.createElement('pre'); pre.className = 'hl ' + ta.className; pre.setAttribute('aria-hidden', 'true');
+  ta.parentNode.insertBefore(box, ta); box.appendChild(pre); box.appendChild(ta);
+  ta.classList.add('hl-on');
+  const proto = Object.getPrototypeOf(ta), desc = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+  const paint = () => { pre.innerHTML = hlSQL(desc.get.call(ta)) + '\n'; pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; };
+  Object.defineProperty(ta, 'value', { configurable: true, get() { return desc.get.call(ta); }, set(v) { desc.set.call(ta, v); paint(); } });
+  const srt = proto.setRangeText; ta.setRangeText = function () { const r = srt.apply(ta, arguments); paint(); return r; };
+  ta.addEventListener('input', paint);
+  ta.addEventListener('scroll', () => { pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; });
+  if (typeof ResizeObserver === 'function') new ResizeObserver(paint).observe(ta);
+  paint();
+}
 const inl = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
 // Long results show `limit` rows starting at `start` (by default, a little before the first highlighted row),
 // with a row-number column and a line saying which rows are shown.
@@ -609,6 +659,7 @@ function mount(el, task, st, o) {
   </div></div>`;
   const $ = id => el.querySelector('#' + id);
   const ta = $('sql'), out = $('out'), stepSel = $('step');
+  attachHL(ta);
   ta.value = st.sql || '';
 
   const extra = () => (sel === 'sample' ? null : sel === 'custom' ? (st.custom || null) : hidden[sel].sql);
@@ -632,7 +683,7 @@ function mount(el, task, st, o) {
       const h = hidden[sel];
       p += h.generated
         ? `<h3>About this test</h3><p class="note">A generated dataset, the same every time${h.about ? `: ${esc(h.about)}` : '.'} The tables below show their first rows.</p><div class="actions"><button class="btn" type="button" id="copysql">Copy the full dataset as SQL</button><span class="muted" id="copied"></span></div>`
-        : `<h3>Rows this test adds</h3><pre class="solution">${esc(h.sql.trim())}</pre>`;
+        : `<h3>Rows this test adds</h3><pre class="solution">${hlSQL(h.sql.trim())}</pre>`;
     }
     try {
       customErr = null;
@@ -643,6 +694,7 @@ function mount(el, task, st, o) {
       p += `<div class="msg fail"><b>Those rows didn't load.</b> ${esc(err.message)}</div>`;
     }
     $('casepanel').innerHTML = p;
+    if ($('custom')) attachHL($('custom'));
   }
   $('casebar').addEventListener('click', e => {
     const b = e.target.closest('[data-case]'); if (!b) return;
@@ -688,7 +740,7 @@ function mount(el, task, st, o) {
   function renderAfter() {
     const a = $('after');
     if (!isDone(st)) { a.innerHTML = ''; return; }
-    a.innerHTML = `<div><div class="label">Reference solution</div><pre class="solution">${esc(task.ref)}</pre><p class="note">${task.explain}</p></div>
+    a.innerHTML = `<div><div class="label">Reference solution</div><pre class="solution">${hlSQL(task.ref)}</pre><p class="note">${task.explain}</p></div>
       <div class="feel"><span class="muted">How did this one feel?</span>${['Easy', 'OK', 'Hard'].map(f => `<button type="button" data-feel="${f}" aria-pressed="${st.feel === f}">${f}</button>`).join('')}</div>`;
     a.querySelectorAll('[data-feel]').forEach(b => b.addEventListener('click', () => { st.feel = b.dataset.feel; o.save(); renderAfter(); }));
   }
@@ -749,7 +801,7 @@ function mount(el, task, st, o) {
     const first = results.find(x => !x.r.ok);
     let h = `<div class="msg ${passed ? 'pass' : 'fail'}"><b>${passed ? `All ${results.length} tests passed.` : `${results.filter(x => x.r.ok).length} of ${results.length} tests passed.`}</b>${!passed && results.some(x => !x.r.ok && x.cs.sql) ? ' Each failed test is now in the test list: pick it and use Run to work on it.' : ''}</div>`;
     h += '<div class="cases">' + results.map(x => `<div class="case"><span class="dot ${x.r.ok ? 'pass' : 'fail'}"></span><span>${esc(x.cs.name)}${x.r.ok ? '' : ` — <span class="muted">${esc(x.r.kind === 'error' ? 'SQL error: ' + x.r.msg : x.r.msg)}</span>`}</span></div>`).join('') + '</div>';
-    if (first && first.r.got) h += `${first.cs.sql && !first.cs.generated ? `<div><div class="label">Rows added by "${esc(first.cs.name)}"</div><pre class="solution">${esc(first.cs.sql.trim())}</pre></div>` : ''}${first.cs.generated ? `<div class="label">"${esc(first.cs.name)}" (generated; open its tab to see the tables)</div>` : ''}${pair(first.r)}`;
+    if (first && first.r.got) h += `${first.cs.sql && !first.cs.generated ? `<div><div class="label">Rows added by "${esc(first.cs.name)}"</div><pre class="solution">${hlSQL(first.cs.sql.trim())}</pre></div>` : ''}${first.cs.generated ? `<div class="label">"${esc(first.cs.name)}" (generated; open its tab to see the tables)</div>` : ''}${pair(first.r)}`;
     changed();
     out.innerHTML = h;
   }
@@ -784,6 +836,6 @@ function load() {
 }
 
 const api = { intervalFrames, load, ready: () => !!SQL, setSQL: S => { SQL = S; }, expandMacros, aliasQualifiedColumns, addCompat, splitArgs, closeParen, skipQuoted, hasTopLevelOrderBy, cteSteps,
-  makeDb, runQuery, compare, judge, casesOf, makeGen, cleanMysqlScript, expectedFor, userFor, esc, inl, gridHTML, tablesHTML, mount, blankState, isDone, STATUS, clock, fmtMin };
+  makeDb, runQuery, compare, judge, casesOf, makeGen, cleanMysqlScript, expectedFor, userFor, esc, hlSQL, attachHL, inl, gridHTML, tablesHTML, mount, blankState, isDone, STATUS, clock, fmtMin };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SQLLab = api;
 })(typeof window !== 'undefined' ? window : globalThis);

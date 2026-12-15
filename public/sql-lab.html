@@ -119,7 +119,7 @@ function renderConcepts(v) {
     CONCEPTS.map((c, n) => {
       const picked = state.concepts[c.id], answered = picked !== undefined;
       return `<div class="q" data-q="${c.id}"><div class="meta"><span class="tag">${n + 1} / ${CONCEPTS.length}</span><span class="tag">${esc(SKILLS[c.skill])}</span></div>
-        <p>${inl(c.q)}</p>${c.code ? `<pre>${esc(c.code)}</pre>` : ''}
+        <p>${inl(c.q)}</p>${c.code ? `<pre>${L.hlSQL(c.code)}</pre>` : ''}
         <div class="choices">${c.choices.map((ch, k) => `<button type="button" class="choice${answered && k === c.answer ? ' right' : ''}${answered && k === picked && k !== c.answer ? ' wrong' : ''}" data-k="${k}" ${answered ? 'disabled' : ''}><span class="letter">${AB[k]}</span><span>${inl(ch)}</span></button>`).join('')}</div>
         ${answered ? `<p class="explain"><b>${picked === c.answer ? 'Right.' : 'Not quite.'}</b> ${inl(c.why)}</p>` : ''}</div>`;
     }).join('') + `<div class="actions"><button class="btn primary" type="button" data-jump="report">See the report →</button></div></div>`;
