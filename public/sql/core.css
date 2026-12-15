@@ -6,7 +6,7 @@
   --paper: #FFFFFF; --surface: #FFFFFF; --surface-2: #F3F7F8; --grid: #DCEBF0;
   --ink: #111111; --muted: #55606A; --faint: #6F7A83; --line: #BFD3DA; --rule: #111111;
   --orange: #FF4F00; --on-orange: #111111; --tint: #FFE3D6; --cyan: #CFE3EA;
-  --code-bg: #FCFCFB; --code-ink: #1B2124; --code-dim: #6F7A83; --code-line: #DDE3E5; --desk: #F4F5F4; --ok-bg: #E4EFF2;
+  --code-bg: #FCFCFB; --code-ink: #1B2124; --sx-kw: #1F4FA8; --sx-fn: #7A3C9E; --sx-str: #24713A; --sx-num: #8A5300; --sx-com: #6F7A83; --code-dim: #6F7A83; --code-line: #DDE3E5; --desk: #F4F5F4; --ok-bg: #E4EFF2;
   --font-body: "Archivo", "Helvetica Neue", Arial, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   color-scheme: light;
@@ -16,14 +16,14 @@
     --paper: #0D0F10; --surface: #151819; --surface-2: #1B1F21; --grid: #18262B;
     --ink: #EEF1F2; --muted: #A3ADB3; --faint: #8C979D; --line: #2F4148; --rule: #EEF1F2;
     --orange: #FF5A12; --tint: #3B1D10; --cyan: #1F3A44;
-    --code-bg: #161A1B; --code-ink: #E2E7E9; --code-dim: #8C979D; --code-line: #2A3337; --desk: #0F1112; --ok-bg: #1C2B30; color-scheme: dark;
+    --code-bg: #161A1B; --code-ink: #E2E7E9; --sx-kw: #8DB2FF; --sx-fn: #D4A8F2; --sx-str: #8ED19C; --sx-num: #E6C072; --sx-com: #87939A; --code-dim: #8C979D; --code-line: #2A3337; --desk: #0F1112; --ok-bg: #1C2B30; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --paper: #0D0F10; --surface: #151819; --surface-2: #1B1F21; --grid: #18262B;
   --ink: #EEF1F2; --muted: #A3ADB3; --faint: #8C979D; --line: #2F4148; --rule: #EEF1F2;
   --orange: #FF5A12; --tint: #3B1D10; --cyan: #1F3A44;
-  --code-bg: #161A1B; --code-ink: #E2E7E9; --code-dim: #8C979D; --code-line: #2A3337; --desk: #0F1112; --ok-bg: #1C2B30; color-scheme: dark;
+  --code-bg: #161A1B; --code-ink: #E2E7E9; --sx-kw: #8DB2FF; --sx-fn: #D4A8F2; --sx-str: #8ED19C; --sx-num: #E6C072; --sx-com: #87939A; --code-dim: #8C979D; --code-line: #2A3337; --desk: #0F1112; --ok-bg: #1C2B30; color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -322,3 +322,21 @@ pre.solution, .q pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 /* Data in the prompt panel: tighter side padding so result tables show every column at desktop widths */
 .ws .casepanel { padding-left: 12px; padding-right: 12px; margin-left: -12px; margin-right: -12px; }
 .ws-l table.grid th, .ws-l table.grid td { padding: 0 8px; }
+
+/* SQL syntax colors: a highlighted copy sits behind the transparent editor (core.js attachHL) */
+.sx-kw { color: var(--sx-kw); }
+.sx-fn { color: var(--sx-fn); }
+.sx-str, .sx-id { color: var(--sx-str); }
+.sx-num { color: var(--sx-num); }
+.sx-com { color: var(--sx-com); font-style: italic; }
+.hl-box { position: relative; }
+pre.hl { position: absolute; inset: 0; margin: 0; border-color: transparent !important; background: transparent !important; color: var(--code-ink); overflow: hidden; pointer-events: none; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; min-height: 0 !important; max-height: none !important; resize: none; }
+textarea.hl-on { position: relative; color: transparent !important; -webkit-text-fill-color: transparent; }
+textarea.hl-on::placeholder { -webkit-text-fill-color: var(--code-dim); }
+textarea.hl-on::selection { background: rgba(255, 79, 0, 0.22); color: transparent; -webkit-text-fill-color: transparent; }
+textarea.hl-on, pre.hl { scrollbar-gutter: stable; }
+textarea.custom.hl-on { background: transparent; }
+.hl-box:has(textarea.custom) { background: var(--code-bg); margin-top: 12px; }
+.hl-box:has(textarea.custom) textarea.custom, .hl-box pre.hl.custom { margin-top: 0; }
+pre.hl.sql { padding: 12px 16px; font: 400 14.5px/26px var(--font-mono); }
+pre.hl.custom { padding: 12px; font: 400 13px/24px var(--font-mono); border: 1px solid transparent; }

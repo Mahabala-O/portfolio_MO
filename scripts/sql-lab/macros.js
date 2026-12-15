@@ -120,5 +120,22 @@ require('./load.js')().then(({ core }) => {
   assert.deepStrictEqual(core.runQuery(db10, "SELECT MOD(9223372036854775807, 10), typeof(MOD(14, 4)), MOD(1e20, 7), MOD(-7.5, 2), MOD('7', 3), MOD(NULL, 2), MOD(2, 0.0)").rows,
     [[7, 'integer', 2, -1.5, 1, null, null]]);
   db10.close();
+
+  // Syntax highlighting: every query on the site reads back exactly as written, and tokens get the right class.
+  const unhl = h => h.replace(/<[^>]+>/g, '').replace(/&(amp|lt|gt|quot|#39);/g, (m, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[k]));
+  const bank = f => require(require('path').join(require('./load.js').root, 'public', 'sql', f));
+  const prac = bank('practice-bank.js'), lab = bank('lab-bank.js');
+  const texts = [];
+  for (const t of [...prac.TOPICS.flatMap(tp => tp.problems), ...lab.TASKS]) {
+    texts.push(t.ref, t.setup || '', t.starter || '');
+    for (const h of t.hidden || []) if (h.sql) texts.push(h.sql);
+  }
+  for (const tp of prac.TOPICS) if (tp.lesson) texts.push(tp.lesson.sql);
+  texts.push("SELECT 'it''s' AS a, \"q\" , `b` -- tail\n/* open", "x--y", "SELECT 1e3, 2.50, t1.col FROM t1 # note");
+  for (const t of texts) assert.strictEqual(unhl(core.hlSQL(t)), t);
+  const hl = core.hlSQL("SELECT COUNT(*) AS n, 'it''s' FROM t WHERE x IN (1, 2.5) -- done\nAND month = 3");
+  assert.ok(hl.includes('<span class="sx-kw">SELECT</span>') && hl.includes('<span class="sx-fn">COUNT</span>') && hl.includes('<span class="sx-str">&#39;it&#39;&#39;s&#39;</span>'));
+  assert.ok(hl.includes('<span class="sx-num">2.5</span>') && hl.includes('<span class="sx-com">-- done</span>') && hl.includes('<span class="sx-kw">IN</span> (') && !hl.includes('sx-kw">month'));
+  assert.ok(!core.hlSQL('t1.select_count, col2').includes('sx-'));
   console.log('macros.js: all checks passed');
 }).catch(e => { console.error(e); process.exit(1); });
