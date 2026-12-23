@@ -44,7 +44,7 @@ It needed a large, clean set of sale prices, and there wasn't one ready to use. 
 
 ## How the data was collected
 
-The first step was to look for a ready-made source. No free feed of sold prices turned up. The paid ones were mostly for approved partners, carried asking prices, or had terms against building a product like this. In December 2026, one started at $149 a month, let a customer keep at most 10% of a dataset, and barred building a product from it.
+The first step was to look for a ready-made source. No free feed of sold prices turned up. The paid ones were mostly for approved partners, carried asking prices, or had terms against building a product like this.
 
 But auctions publish their results, so AI tools searched for them, read them and checked them, under rules I set. The sales come from 11 sources and go back to 1992. About four in five are from Bring a Trailer, so this is mostly a picture of one auction site.
 
@@ -55,7 +55,7 @@ Each page had to show the exact car, the date and the result, and the car had to
 - **Rare cars leave few records.** 52 of the 160 cars still have fewer than 20 counted sales.
 - **Facts go missing.** The first pass brought back no exact mileage for any of those 819 sales. Later, 510 pages were read just to check which gearbox a car had.
 - **Checking is never quite done.** The rules left out cars that were modified, damaged or barely driven. About 450 results that broke them had still been counted, and it took a full read of more than 5,000 pages to find them. Correcting that moved the site's estimate on 28 of the 160 cars. Another 39 winning bids turned out to have fallen through.
-- **Being able to read a page isn't permission to reuse it.** Several sites limit automated reading, including the one most of the sales come from, and none was found with terms that allow reuse. Collecting from one stopped after a closer look at its terms, and the sales already gathered were kept. The site holds facts only, and never shows listing text, listing photos or a single sale.
+- **Being able to read a page isn't permission to reuse it.** Several of the sites limit automated reading, and collecting from one stopped after a closer look at its terms. What goes into GLWS is facts only. It never shows listing text, listing photos or a single sale.
 
 ## How the data becomes a price
 
@@ -84,7 +84,7 @@ The sales among those 450 or so results that broke the rules were still in the d
 
 GLWS already had a working price model, the first one built. There were two ways to improve it: try a different model, or give this one more facts about each car.
 
-For the facts, software looked for 80 of them on each of 5,409 Bring a Trailer pages, saved when the sales were first collected: miles, colors, options, owners, accidents, flaws and paperwork. A blind check of 110 pages tested the results, and weak fields were dropped.
+For the facts, software looked for 80 of them on each of 5,409 Bring a Trailer pages, using temporary copies from the collecting: miles, colors, options, owners, accidents, flaws and paperwork. A blind check of 110 pages tested the results, and weak fields were dropped.
 
 <DataGainChart />
 
