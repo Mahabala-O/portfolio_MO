@@ -119,71 +119,11 @@ export function PriceClip() {
   )
 }
 
-function Shot({ name, alt, children }) {
-  return (
-    <div>
-      <div className="glws-shot">
-        {['light', 'dark'].map((theme) => (
-          <img
-            key={theme}
-            className={`glws-${theme}`}
-            src={`${DIR}/${name}-${theme}.webp`}
-            width="780"
-            height="1168"
-            loading="lazy"
-            alt={alt}
-          />
-        ))}
-      </div>
-      <p>{children}</p>
-    </div>
-  )
-}
-
-const CREDITS = [
-  ['Lamborghini Diablo', 'Mr.choppers', 'by-sa/3.0', 'File:Early_Lamborghini_Diablo_in_red.jpg'],
-  ['Porsche 911 Turbo', 'Alexandre Prevot from Nancy, France', 'by-sa/2.0', 'File:Porsche_964_Turbo_(51885031593).jpg'],
-  ['Ferrari 458 Speciale', 'Lukasdesign', 'by-sa/3.0', 'File:Ferrari_458_Speciale.JPG'],
-  ['Ford GT', 'TaurusEmerald', 'by-sa/4.0', 'File:2006_Ford_GT_Petersen_Automotive_Museum.jpg'],
-  ['Mercedes-Benz SLS', 'MrWalkr', 'by-sa/4.0', 'File:2010_Mercedes-Benz_SLS_AMG_Silver.jpg']
-]
-
-export function ProductShots() {
-  return (
-    <figure className="viz">
-      <figcaption>
-        <span className="viz-title">Every value comes with a range and the evidence behind it</span>
-      </figcaption>
-      <div className="glws-pair">
-        <Shot name="cars-list" alt="The list of 160 cars on a phone. Each row has a photo, a value, its range and the change over five years. Ford GT: $686K, $669–697K, up 73%.">
-          <strong>The list.</strong> Value now, its range, and five years of change. Sorted by that change, biggest gain first.
-        </Shot>
-        <Shot name="ford-gt-value" alt="The Ford GT's page on a phone: estimated value $686K, low $669K, high $697K, from 25 sales over 365 days, grade A, strong evidence.">
-          <strong>A car’s page.</strong> How many sales it rests on, and a grade for how much to trust it.
-        </Shot>
-      </div>
-      <p className="viz-note">
-        Live site, December 2026. Photos from Wikimedia Commons, cropped:{' '}
-        {CREDITS.map(([car, author, license, file], i) => (
-          <span key={car}>
-            {i > 0 && '; '}
-            <a href={`https://commons.wikimedia.org/wiki/${file}`} target="_blank" rel="noreferrer">
-              {car}
-            </a>
-            , {author}, <License path={license}>{license.replace('by-sa/', 'CC BY-SA ')}</License>
-          </span>
-        ))}
-        .
-      </p>
-    </figure>
-  )
-}
-
 export function GuessShot() {
   return (
     <figure className="viz">
       <figcaption>
-        <span className="viz-title">Guess first, then see the range</span>
+        <span className="viz-title">Call it before you look: guess, then see the range</span>
       </figcaption>
       <div className="glws-shot">
         {['light', 'dark'].map((theme) => (

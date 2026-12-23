@@ -1,88 +1,88 @@
 import { useState } from 'react'
 import { BarChart, Figure, IntervalPlot, LineChart, StackedBars, StatRow } from '../charts'
 import {
+  collectingRound,
+  dataTests,
   effects,
-  factGains,
   milesCurves,
-  models,
+  modelTests,
   noEffect,
-  rangeGroups,
-  yardsticks
+  rangeGroups
 } from '../../lib/data/glws'
 
 const count = (n) => n.toLocaleString('en-US')
 const sign = (v) => (v > 0 ? '+' : v < 0 ? '−' : '')
 const signedPct = (v) => `${sign(v)}${Math.abs(v)}%`
-const points = (v) => `${sign(v)}${Math.abs(v).toFixed(1)}`
+const points = (v) => `${sign(Number(v.toFixed(1)))}${Math.abs(v).toFixed(1)}`
 
 export function GlwsStats() {
   return (
     <StatRow
       items={[
         { label: 'Cars tracked', value: '160', detail: 'about 5,000 auction sales since 1992' },
+        { label: 'Results set aside', value: 'Over 1 in 4', detail: 'of about 7,800 on file' },
         { label: 'Typical miss', value: '13%', detail: 'on 1,254 test sales' },
-        { label: 'Sold inside the range', value: '77 in 100', detail: 'the aim was 80' },
-        { label: 'Other models tested', value: '16', detail: 'none clearly beat the one on the site' }
+        { label: 'Sold inside the range', value: '77 in 100', detail: 'the aim was 80' }
       ]}
     />
   )
 }
 
-export function ModelChart() {
-  const asRow = (d) => ({ ...d, value: d.gap, text: 'zero' })
-  const cell = (d) => (d.low == null ? 'Reference' : `${points(d.gap)} (${points(d.low)} to ${points(d.high)})`)
+export function RoundChart() {
   return (
     <Figure
-      title="How each model compared with the first one"
-      subtitle="Gap in typical miss against the first model, in points, with 95% intervals. Left of zero is closer. 522 later sales."
-      note="Solid dot: the interval leaves zero out. Hollow: too close to call on this measure. Each row is judged alone. Judged as 16 comparisons, only the forest from scratch is still clearly worse."
+      title="In one round, 1,365 pages became 784 sales"
+      subtitle="Sale pages left after each check, for 17 everyday enthusiast cars, December 2026"
+      note="Most of the loss came first: 411 pages were the wrong car, modified or incomplete."
       table={{
-        columns: ['Model', 'Gap, points (95%)', 'Typical miss', 'On earlier sales'],
-        rows: [...models, ...yardsticks].map((d) => [
-          d.label,
-          cell(d),
-          `${d.miss.toFixed(1)}%`,
-          d.earlier ? `${d.earlier.toFixed(1)}%` : 'Not tested'
-        ])
+        columns: ['Check', 'Pages or sales left', 'Share of pages found'],
+        rows: collectingRound.map((d) => [d.label, count(d.value), `${Math.round((100 * d.value) / collectingRound[0].value)}%`])
+      }}
+    >
+      <BarChart data={collectingRound} max={1500} format={count} emphasis={(d) => d.last} />
+    </Figure>
+  )
+}
+
+export function DataGainChart() {
+  const asRow = (d) => ({ ...d, value: d.gap })
+  const cells = (d, name = d.label) => [
+    name,
+    `${points(d.gap)} (${points(d.low)} to ${points(d.high)})`,
+    `${d.average.toFixed(1)}%`,
+    `${d.latest.toFixed(1)}%`
+  ]
+  return (
+    <Figure
+      title="More facts cut the average miss further than any other model did"
+      subtitle="Change in average miss against the first model, in points, with 95% intervals. Left of zero is closer. 2,134 test sales, July 2025 to December 2026."
+      note="Hollow dot: too close to call. Six of the 16 are drawn: the two best, the two worst and two in between. The best was picked after seeing these results, which favors the models. It was never tested with the added facts."
+      table={{
+        columns: ['Version', 'Average miss against the first model, points (95%)', 'Average miss', 'Typical miss, latest 522 sales'],
+        rows: [
+          ['First model', 'Reference', '15.4%', '11.1%'],
+          ...dataTests.map((d) => cells(d, d.full)),
+          ...modelTests.map((d) => cells(d))
+        ]
       }}
     >
       <IntervalPlot
         groups={[
-          { label: 'Models', rows: models.map(asRow) },
-          { label: 'Simple yardsticks', color: 'var(--viz-2)', rows: yardsticks.map(asRow) }
+          { label: 'Given more facts about each car', rows: dataTests.map(asRow) },
+          { label: 'Other models, without those facts', color: 'var(--viz-2)', rows: modelTests.filter((d) => d.shown).map(asRow) }
         ]}
-        domain={[-2, 11]}
-        ticks={[-2, 0, 2, 4, 6, 8, 10]}
+        domain={[-2, 3.5]}
+        ticks={[-2, -1, 0, 1, 2, 3]}
         format={points}
         axisFormat={(v) => `${sign(v)}${Math.abs(v)}`}
         tip={(d) => ({
           title: d.label,
           rows: [
-            { label: 'typical miss', value: `${d.miss.toFixed(1)}%` },
-            ...(d.low == null ? [] : [{ label: 'points, 95% interval', value: `${points(d.low)} to ${points(d.high)}` }])
+            { label: 'points, 95% interval', value: `${points(d.low)} to ${points(d.high)}` },
+            { label: 'average miss', value: `${d.average.toFixed(1)}%` }
           ]
         })}
       />
-    </Figure>
-  )
-}
-
-export function FactsChart() {
-  return (
-    <Figure
-      title="Half the gain was missing miles. The rest was everything else on the page"
-      subtitle="Points off the average miss, each group added on top of the one above. 14.1% before, 12.5% after, on 1,528 later sales whose page was read."
-      legend={[
-        { label: 'A gap in the records, now filled', color: 'var(--viz-gray)' },
-        { label: 'New facts', color: 'var(--viz-accent)' }
-      ]}
-      note="The new facts together: 0.8 points, 95% interval 0.6 to 1.0. Some effect sizes from the test period were seen before the settings of two of the three models were locked. No test sale had been scored by then."
-      table={{
-        columns: ['Facts added, in order', 'Points closer'],
-        rows: factGains.map((d) => [d.label, d.value.toFixed(2)])
-      }}
-    >
-      <BarChart data={factGains} format={(v) => v.toFixed(2)} emphasis={(d) => d.kind === 'fact'} />
     </Figure>
   )
 }
@@ -92,12 +92,12 @@ export function EffectsChart() {
   return (
     <Figure
       title="Eight facts that stood out, and three that didn’t"
-      subtitle="Price against the same kind of car without it, with 95% intervals, after miles, sale date, year, gearbox, version and the other facts"
-      note="The first eight hold up when all 1,633 effects tested are corrected for together. Measured before the clean-up described below: nearly all of the 60 accident cars, and some with damage listed, are among the results that didn’t belong. The sticker row rests on 132 sales above the usual total, 42 of them by 10% or more."
+      subtitle="Price against the same kind of car without it, after miles, date, year, gearbox, version and the other facts, with 95% intervals"
+      note="The first eight hold up when all 1,633 effects tested are corrected for together. Measured before the last clean-up: nearly all of the 60 accident cars, and some with damage listed, have since been set aside."
       table={{
         columns: ['Fact', 'Effect', '95% interval', 'Sales'],
         rows: [...effects, ...noEffect].map((d) => [
-          d.label,
+          d.detail ? `${d.label} (${d.detail})` : d.label,
           signedPct(d.value),
           `${signedPct(d.low)} to ${signedPct(d.high)}`,
           count(d.n)
@@ -135,7 +135,7 @@ export function MilesExplorer() {
     <Figure
       title="The same miles take more off a Miata than a new 911"
       subtitle="What the live tool answers at each mileage, against the same car at 10,000 miles"
-      note="December 2026 release. The small steps are rounding. The model only draws smooth curves, so a sudden drop wouldn’t show."
+      note="December 2026 release. The model only draws smooth curves, so a sudden drop wouldn’t show."
       table={{
         columns: ['Miles', ...milesCurves.map((c) => c.label)],
         rows: [0, 2, 4, 9, 14, 19, 29, 39].map((i) => [
@@ -193,9 +193,9 @@ export function RangeChart() {
   return (
     <Figure
       title="77 in 100 sold inside the range. At $1 million it runs low"
-      subtitle="Where test sales landed against the range on the site, October 2025 to September 2026. $1 million is the price shown. Under each name: test sales and typical miss."
+      subtitle="Where test sales landed, October 2025 to September 2026. $1 million is the price shown."
       legend={LANDED}
-      note="A sale can be in more than one group."
+      note="Under each name: test sales and typical miss. A sale can be in more than one group."
       table={{
         columns: ['Group', 'Below', 'Inside', 'Above', 'Typical miss', 'Sales'],
         rows: rangeGroups.map((d) => [d.label, `${d.below}%`, `${d.inside}%`, `${d.above}%`, `${d.miss}%`, count(d.n)])
