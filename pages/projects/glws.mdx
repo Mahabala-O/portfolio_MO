@@ -1,0 +1,165 @@
+---
+title: "GLWS: What One Car Is Worth"
+date: 2026/12/23
+description: A live site that tracks US prices for 160 enthusiast cars and prices one specific example from its miles, gearbox and version. How it was designed, built and tested, and what moves price.
+tools: Python, FastAPI, React, TypeScript, Claude
+highlight: Prices one specific car, and half its test prices landed within about 13% of the sale. Sixteen other models couldn't clearly beat the simple one behind it
+---
+
+import {
+  EffectsChart,
+  FactsChart,
+  GlwsStats,
+  MilesExplorer,
+  ModelChart,
+  RangeChart
+} from '../../components/projects/glws-charts'
+import { GuessShot, PriceClip, ProductShots } from '../../components/projects/glws-media'
+
+**Personal project** · **Tools:** Python (NumPy, scikit-learn, XGBoost), FastAPI, React, TypeScript, Claude
+
+**My role:** I led the product, design and data decisions, and built it with AI tools (Claude).
+
+**Live:** [Price a car ↗](https://car-ticker.vercel.app/price) · [The whole site ↗](https://car-ticker.vercel.app)
+
+GLWS tracks what enthusiast cars sell for in the US, from a Miata to a Ferrari F40. Pick a car, set its miles, and it gives a price range and says how sure it is. The name is forum slang for "good luck with the sale."
+
+<PriceClip />
+
+<GlwsStats />
+
+## Key findings
+
+- **It prices one car, not just a model.** Half of its test prices landed within about 13% of what the car sold for.
+- **The simple model held up.** Sixteen others were tested against it, from boosted trees to neural networks. None clearly beat it, and it can say why a price moved.
+- **Better facts helped where other models didn't.** Exact miles, condition, color, options and paperwork cut the typical miss from 11.3% to 10.3% in a research test. That version isn't on the site.
+- **Some things sellers lead with showed no clear effect.** One owner, service records and rare colors didn't stand out. Paint to sample and ceramic brakes did.
+- **It has clear weak spots.** It misses most on cars priced at $1 million or more, high-mileage cars and cars with no recorded miles. The site says so.
+
+## What GLWS is
+
+Two examples of the same car can sell far apart. One has 8,000 miles and the other 80,000. One is a manual. "What's an E46 M3 worth?" doesn't have one answer, and that's what someone buying or selling one needs help with.
+
+GLWS answers it in two steps:
+
+- **What the model sells for.** Every car has a page with its history and, where enough have sold, an estimated value and how much evidence stands behind it. You can sort the list, compare up to five cars, and follow an index of enthusiast cars.
+- **What this one is worth.** "Price a car" takes the miles, gearbox, year and version, and returns a range.
+
+It's for people who know a car by its chassis code, whether they're buying, selling or daydreaming.
+
+<ProductShots />
+
+## What went into it
+
+### The data: public auction results, facts only
+
+There's no free feed of what these cars sell for, but the auctions publish their results. The sales come from 11 sources, about four in five from Bring a Trailer, so this is mostly a picture of one auction site.
+
+Several of those sites limit automated reading. What goes into GLWS is facts only: mainly the car, date, price, result, miles and place. It never shows listing text, listing photos or a single sale.
+
+The rule for matching was strict: a wrong match is worse than no match. In one round of collecting, 1,365 sale pages became 819 usable sales. The rest were the wrong version, modified, incomplete, or couldn't be confirmed. Cars known to be modified or damaged go in a separate file, away from the published values.
+
+### The design: show the range, then how sure it is
+
+- **The range is the answer.** It gets the largest type on the page, and the middle is a dot inside it. One precise number would promise more than the data can.
+- **Miles are the main control.** You drag them and watch the price move.
+- **"Not sure" is a real choice.** Leaving something out is allowed, and the price adjusts.
+- **It can say no.** With fewer than three recent sales, a car gets no price.
+- **The track record sits beside the price.** Each answer says how often cars like it sold inside the range. If a car falls into two test groups, the page quotes the weaker one.
+- **You can guess first.** ["Call it before you look"](https://car-ticker.vercel.app/price) asks for your price, then shows the range. Guesses are never stored.
+
+<GuessShot />
+
+### The model: start from the usual price, then adjust
+
+It starts from what a car like this usually sells for, then adds or takes away for the year, miles, gearbox and version. It's a regression that learns from every car at once, so a car with few sales can borrow from its relatives. It was the first one built, and the charts below call it the first model.
+
+It hasn't seen the car. The live version doesn't count color, options, condition or history, and the page says so.
+
+## How it was tested
+
+Every test price used only sales from before that car's sale. "Typical miss" means half the prices were closer than that and half were further off.
+
+Three tests of the model answered three questions. Each used a different set of sales, and the sets overlap, so their numbers shouldn't be compared with each other.
+
+| Test                    | Sales | Typical miss |
+| ----------------------- | ----- | ------------ |
+| The version on the site | 1,254 | 13%          |
+| Against 16 other models | 522   | 11.1%\*      |
+| With more facts per car | 2,134 | 11.3%\*      |
+
+\* Before the rounding and waiting that protect single sale prices. On the site's own test, those took the miss from 12% to 13%. The test sales ran from July 2025 to December 2026.
+
+**These aren't perfectly fresh tests.** The model was designed on years that overlap them, and some sales were scored more than once. New sales will be the real check.
+
+## 1. Sixteen other models, and none clearly better
+
+<ModelChart />
+
+The first model's typical miss was 11.1%. The others ran from 10.4% to 13.6%. Two were clearly worse on that measure, and two more made big misses, over 30% off, clearly more often. All of them did better than two simple yardsticks: using the site's value for a typical car missed by 18.6%.
+
+**The favorite didn't win.** The pick to win, named before the final test, was an average of seven models. It had led by 0.9 points on earlier sales. On the final test its lead was gone.
+
+**Why the first one shipped:**
+
+1. **Nothing clearly beat it.** The two closest led by 0.7 points, which could be luck.
+2. **It shows its reasons.** The page can say how much the miles or the gearbox moved a price.
+3. **It can be boiled down.** It turns into a few rounded numbers per car, which helps protect single sale prices.
+
+The models mostly missed the same cars. That pointed at what the records leave out, not at the math.
+
+## 2. More facts helped every kind of model tested
+
+So the work moved to better facts. Software read 80 of them from each of 5,409 Bring a Trailer pages, saved when the sales were first collected: exact miles, colors, options, owners, accidents, flaws and paperwork. A separate check of 110 pages, made without seeing the software's answers, tested the results, and weak fields were dropped.
+
+On 2,134 later sales, the typical miss fell from 11.3% to 10.3%. The average miss, which big misses pull up, fell from 15.4% to 14.3%. That's a gain of 1.1 points (95% interval 0.8 to 1.4). The chart shows where the gain came from on the sales with a page to read.
+
+<FactsChart />
+
+- **The miles gain closed a gap in the records.** Someone who types in their own miles shouldn't expect it.
+- **No page, no gain.** Sales without a page to read, mostly cheaper cars, didn't improve.
+- **The facts improved boosted trees and a more detailed linear model too.** They didn't change the order. Trees stayed behind, and the detailed model was level or slightly ahead.
+
+This is a research result. It isn't in the model on the site.
+
+## 3. What moves price
+
+A salvage or similar title goes with a big gap: those cars sold for about 27% less than the same model without one (39 sales). The sale pages showed smaller differences:
+
+<EffectsChart />
+
+These are links, not causes. Sellers choose what to mention, and a car with its window sticker may be better kept in other ways.
+
+### Miles cost some cars more than others
+
+<MilesExplorer />
+
+**Does a Ford GT drop at 10,000 miles?** Some owners avoid passing that mark in a 2005–06 GT, expecting the price to fall off a cliff. A separate test couldn't show one. GTs past 10,000 miles do sell for about 24% less, mostly because they have many more miles. Beyond that steady fall they sold about 5% lower still, but the true figure could be anywhere from 12% lower to 3% higher. Only 8 sales are that far along, so a small cliff could still be hiding.
+
+## 4. What it can't price well
+
+<RangeChart />
+
+- **Cars priced at $1 million or more.** The range often runs low. Every sale that missed the range went for more, and the typical miss was 22%.
+- **High-mileage cars.** At 50,000 miles or more, about one in four sold below the range. That's on only 34 test sales.
+- **Cars with no recorded miles.** The range gets wider, so it still holds 82 in 100. But the typical miss was 18%, against 12% when the miles were known.
+- **Cars with real damage.** Those set aside for it, with a clean title, sold for about 14% less than the same model without it (242 sales). The tool assumes a clean car.
+- **Rare cars.** Twelve of the 160 have too few recent sales for any price.
+
+**The range is wide, and still falls a little short.** For an E46 M3 at 26,000 miles, the top is about twice the bottom. It aims to hold 80 sales in 100 and held 77. The target was at least 78, and the site says it fell just under.
+
+## What had to be fixed
+
+**The first model could give away sale prices.** The site never shows a single sale. But in a simulated attack, someone who already knew the other prices could work out a new one from the model's answers, typically to within about 0.6%. So each car became a few rounded numbers, updated at most monthly, with new sales added three at a time. The first rounding failed a stricter check and was widened before "Price a car" went live. It makes a price harder to work out, not impossible.
+
+**About 450 auction results didn't belong.** Reading the full pages showed that they broke the project's own rules, most often because of aftermarket parts or an accident. So they come out of the published values, and "Price a car" drops them at its next monthly update. Every test on this page was run with them still in. The facts test was also run without a first version of the list, and its finding didn't change.
+
+**Small errors were hunted down too.** 39 winning bids turned out to have fallen through, and the six already counted were removed. 354 sales labeled automatic by default were checked one by one. Two were manuals, both E46 M3s.
+
+## Try it
+
+GLWS is live, and 148 of its 160 cars can be priced today. Pick one you know well and see if you agree.
+
+**[Price a car ↗](https://car-ticker.vercel.app/price)** · [Browse all 160 cars ↗](https://car-ticker.vercel.app/cars) · [How values are estimated ↗](https://car-ticker.vercel.app/methodology)
+
+*"Price a car" works mostly from winning bids at US auctions, before the buyer's fee.*
