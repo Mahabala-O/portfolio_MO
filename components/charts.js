@@ -379,6 +379,80 @@ export function DotPlot({
   )
 }
 
+// One estimate and its interval per row, around a zero line. A solid dot means the interval
+// leaves zero out; a hollow one means it does not. `groups` = [{ label, color, rows }], each row
+// { label, note, value, low, high }; a row without an interval is the reference.
+export function IntervalPlot({ groups, domain, ticks, format, axisFormat = format, tip }) {
+  const t = useTip()
+  const x = (v) => `${((v - domain[0]) / (domain[1] - domain[0])) * 100}%`
+  return (
+    <div className="viz-iv">
+      {groups.map((g) => (
+        <div key={g.label ?? 'all'}>
+          {g.label && <p className="viz-iv-group">{g.label}</p>}
+          {g.rows.map((d) => {
+            const bare = d.low == null
+            const clear = !bare && (d.low > 0 || d.high < 0)
+            const color = g.color ?? 'var(--viz-accent)'
+            return (
+              <div className="viz-bar-row" key={d.label}>
+                <span className="viz-bar-label">
+                  {d.label}
+                  {d.note && <small>{d.note}</small>}
+                </span>
+                <span
+                  className="viz-dot-track"
+                  onPointerMove={tip ? (e) => t.show(e, tip(d)) : undefined}
+                  onPointerLeave={tip ? t.hide : undefined}
+                >
+                  {ticks.map((v) => (
+                    <span
+                      key={v}
+                      className={v === 0 ? 'viz-div-zero' : 'viz-grid'}
+                      style={{ left: x(v) }}
+                    />
+                  ))}
+                  {!bare && (
+                    <span
+                      className="viz-iv-line"
+                      style={{
+                        left: x(d.low),
+                        width: `calc(${x(d.high)} - ${x(d.low)})`,
+                        background: color
+                      }}
+                    />
+                  )}
+                  <span
+                    className={`viz-iv-dot${clear ? '' : ' hollow'}`}
+                    style={{
+                      left: x(d.value),
+                      borderColor: bare ? 'var(--viz-ink)' : color,
+                      background: clear ? color : 'var(--viz-bg)'
+                    }}
+                  />
+                  <span className="viz-dot-value" style={{ right: 0, transform: 'translateX(100%)' }}>
+                    {bare ? d.text : format(d.value)}
+                  </span>
+                </span>
+              </div>
+            )
+          })}
+        </div>
+      ))}
+      <div className="viz-bar-row viz-axis-row" aria-hidden="true">
+        <span />
+        <span className="viz-dot-track">
+          {ticks.map((v) => (
+            <span key={v} className="viz-tick" style={{ left: x(v) }}>
+              {axisFormat(v)}
+            </span>
+          ))}
+        </span>
+      </div>
+    </div>
+  )
+}
+
 // 100% stacked bars: each row is split into the given series.
 export function StackedBars({ data, series, tip }) {
   const t = useTip()
@@ -463,11 +537,14 @@ export function LineChart({
   xTicks,
   xFormat = (l) => l,
   bands = [],
-  markers = []
+  markers = [],
+  cursor = null
 }) {
   const t = useTip()
   const [ref, width] = useWidth()
-  const [hover, setHover] = useState(null)
+  const [hovered, setHover] = useState(null)
+  // `cursor` keeps the crosshair at one point (a slider's) until the pointer takes over.
+  const hover = hovered ?? cursor
 
   const pad = { top: 12, right: 12, bottom: 24, left: 44 }
   const w = width - pad.left - pad.right
