@@ -23,7 +23,7 @@ export default {
     // `tabTitle` in frontmatter sets the browser tab and search title when the
     // page heading (`title`) is too long for it.
     const pageTitle = meta.tabTitle ? `${meta.tabTitle} – ${SITE.name}` : title
-    const image = `${SITE.url}/api/og?title=${encodeURIComponent(meta.tabTitle || meta.title || SITE.role)}`
+    const image = `${SITE.url}/api/og?title=${encodeURIComponent(meta.tabTitle || meta.title || SITE.role)}${meta.accent ? `&accent=${encodeURIComponent(meta.accent)}` : ''}`
     return (
       <>
         {meta.tabTitle && <title>{pageTitle}</title>}

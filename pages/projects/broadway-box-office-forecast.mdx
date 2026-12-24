@@ -4,8 +4,11 @@ date: 2026/12/2
 description: Seasonal patterns in 35 years of Broadway grosses and a forecast of next week's revenue, built into a planning app for producers. Team project for BANA 212.
 tools: Python, statsmodels, scikit-learn, Streamlit
 highlight: Forecasts next week's Broadway revenue within $1.7M on average, 38% better than assuming it matches this week
+accent: broadway
+badges: Live app, Team project
 ---
 
+import ProjectCover from '../../components/project-cover'
 import {
   BroadwayStats,
   ForecastChart,
@@ -14,15 +17,30 @@ import {
   MissChart,
   ModelChart,
   MonthChart,
+  Playbook,
   SeptemberChart,
   WeekChart
 } from '../../components/projects/broadway-charts'
 
-**Team:** Brandt Tabula, Celine Sun, Huong Le, Mikhail Orlov · **Context:** BANA 212, UC Irvine MSBA, fall 2026 · **Tools:** Python (pandas, statsmodels, scikit-learn), Streamlit
-
-**Live:** [Planning app ↗](https://broadway-box-office-forecast-rfdeuj6zxkws6vdrvmt3p4.streamlit.app) · **Code:** [Notebook, app, and saved models on GitHub ↗](https://github.com/Mahabala-O/broadway-box-office-forecast)
+<ProjectCover
+  accent="broadway"
+  eyebrow="Forecasting · Team of 4 · Live planning app"
+  outcome="Forecasts next week's Broadway gross within $1.7M, 38% better than assuming it matches this week, and turns 35 years of box office data into a month-by-month pricing and marketing playbook for producers."
+  role="Did the initial research and data exploration, built the models together with the team, reviewed the models and outlined their business impact, and created the slide deck, the presentation, and the Streamlit planning app."
+  facts={[
+    { label: 'Team', value: 'Brandt Tabula, Celine Sun, Huong Le, Mikhail Orlov' },
+    { label: 'Context', value: 'BANA 212, UC Irvine MSBA, fall 2026' },
+    { label: 'Tools', value: 'Python (pandas, statsmodels, scikit-learn), Streamlit' }
+  ]}
+  actions={[
+    { label: 'Open the planning app ↗', href: 'https://broadway-box-office-forecast-rfdeuj6zxkws6vdrvmt3p4.streamlit.app', primary: true },
+    { label: 'Notebook and code ↗', href: 'https://github.com/Mahabala-O/broadway-box-office-forecast' }
+  ]}
+/>
 
 <BroadwayStats />
+
+<Playbook />
 
 ## Key findings
 
@@ -65,7 +83,7 @@ Week by week, the season has one sharp peak and one deep trough. Revenue climbs 
 
 <HolidayChart />
 
-The winter holidays are the most reliable money in the year. Thanksgiving week beat the regular November weeks in 97% of seasons and New Year's week in every season, and in all three peak holidays the average ticket price rose 10–13%. School breaks (Presidents' Day and Easter) lift attendance more than prices.
+The winter holidays are the most reliable money in the year. Thanksgiving week beat the regular November weeks in 97% of seasons and New Year's week in every season, and in all three peak holidays the average ticket price rose 10–12%. School breaks (Presidents' Day and Easter) lift attendance more than prices.
 
 The summer long weekends are a surprise: each is slightly *weaker* than the weeks around it, possibly because local theatergoers leave town.
 
@@ -119,7 +137,7 @@ A single range was wider than regular weeks needed and too narrow for holidays, 
 
 ## Recommendations for producers
 
-- **Thanksgiving through New Year's: raise prices and hold back discounts.** Prices already run 10–13% higher in these weeks, and demand still beat normal weeks in 79–100% of seasons.
+- **Thanksgiving through New Year's: raise prices and hold back discounts.** Prices already run 10–12% higher in these weeks, and demand still beat normal weeks in 79–100% of seasons.
 - **February: put discounts and marketing here.** It's the slow month where each show sells less (8% below normal), not just one with fewer shows running, and theaters are only 74% full.
 - **September: hold prices.** The dip comes from shows closing, not from fewer people per show.
 - **April and May: plan to stand out.** About 20% more shows are open, competing for the strongest regular weeks of the year before the Tony Awards.
@@ -128,7 +146,7 @@ A single range was wider than regular weeks needed and too narrow for holidays, 
 
 ## The planning app: forecasts and recommendations in one place
 
-The app puts the forecast and these recommendations in a producer's hands. Its design follows our slide deck, with a red ticket stub, marquee lights, and a curtain that opens on the first visit.
+The app puts the forecast and these recommendations in a producer's hands. I designed it to match our team's slide deck, with a red ticket stub, marquee lights, and a curtain that opens on the first visit; this page borrows the deck's ticket red as its accent.
 
 ![The app's forecast tool: holiday shortcuts above a red ticket showing the week of March 2–8, 2020, with a likely gross of $28.64M, a figure to plan for of at least $26.1M, and an upper estimate of $31.2M. A chart beside it shows actual weekly revenue up to March 2020 and the forecast with its range for the following year.](/images/broadway/forecast-tool.png)
 
@@ -139,11 +157,7 @@ The app puts the forecast and these recommendations in a producer's hands. Its d
 
 ![Dragging the ticket stub tears it off and adds the week to a shortlist](/images/broadway/ticket-tear.gif)
 
-The executive summary turns the recommendations into a month-by-month calendar, with one move for each month:
-
-![A twelve-month calendar of cards, one per month, each with a one-line headline, the numbers behind it, and a tag: Price up, Promote, Test prices, Stand out, Hold price, or Standard](/images/broadway/month-calendar.png)
-
-Two more tabs hold the descriptive charts and the model comparison, with plain-language captions and the technical details in expandable sections. The app works in light and dark mode and on phones, and every view can be shared as a link.
+The executive summary opens with the month-by-month playbook shown at the top of this page. Two more tabs hold the descriptive charts and the model comparison, with plain-language captions and the technical details in expandable sections. The app works in light and dark mode and on phones, and every view can be shared as a link.
 
 ## Limitations and next steps
 

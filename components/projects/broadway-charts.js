@@ -332,3 +332,70 @@ export function MissChart() {
     </Figure>
   )
 }
+
+
+// The month-by-month playbook from the app's executive summary: one move per
+// month, with the number behind it. Same rules and wording as the app.
+const MOVES = {
+  up: { label: 'Price up', meaning: 'hold back discounts' },
+  promo: { label: 'Promote', meaning: 'discounts and marketing pay off most' },
+  test: { label: 'Test prices', meaning: 'demand supports higher prices' },
+  stand: { label: 'Stand out', meaning: 'more shows competing' },
+  hold: { label: 'Hold price', meaning: 'fewer shows, not fewer buyers' },
+  std: { label: 'Standard', meaning: 'no special action' }
+}
+
+function playbook() {
+  const m = Object.fromEntries(months.map((x) => [x.label, x]))
+  const h = Object.fromEntries(holidays.map((x) => [x.label, x]))
+  const s = (v, d = 0) => signed(v, d)
+  return [
+    ['Jan', 'promo', 'Post-holiday slump', `Regular weeks ${s(m.Jan.regular)}; New Year’s week ${s(h["New Year's"].lift)} vs. them`],
+    ['Feb', 'promo', 'Discount around Presidents’ Day', `Regular weeks ${s(m.Feb.regular)}; Presidents’ Day ${s(h["Presidents' Day"].lift)} vs. them`],
+    ['Mar', 'std', 'Quiet build-up', `Regular weeks ${s(m.Mar.regular)}; Easter week ${s(h['Easter & spring break'].lift)} when early`],
+    ['Apr', 'stand', 'Busy but crowded', `Regular weeks ${s(m.Apr.regular)}, with ${Math.round(m.Apr.shows)}% more shows competing`],
+    ['May', 'stand', 'Most people before the Tonys', `Attendance ${s(m.May.attendance)}; Memorial Day week ${s(h['Memorial Day'].lift)}`],
+    ['Jun', 'std', 'Steady season opener', `Regular weeks ${s(m.Jun.regular)}`],
+    ['Jul', 'test', 'Full houses, flat prices', `${Math.round(m.Jul.capacity)}% full, price ${s(m.Jul.price)}; July 4 week ${s(h['July 4'].lift)}`],
+    ['Aug', 'test', 'Fullest regular weeks', `${Math.round(m.Aug.capacity)}% full, price ${s(m.Aug.price)}`],
+    ['Sep', 'hold', 'Fewer shows, not emptier houses', `Market ${s(m.Sep.regular)}, but per show ${s(m.Sep.perShow, 1)}`],
+    ['Oct', 'std', 'Recovery', `Regular weeks ${s(m.Oct.regular)}`],
+    ['Nov', 'up', 'Thanksgiving week', `Thanksgiving ${s(h.Thanksgiving.lift)} vs. regular November weeks`],
+    ['Dec', 'up', 'The year’s peak', `Christmas week ${s(h.Christmas.lift)}; prices ${s(h.Christmas.price)}`]
+  ].map(([month, move, headline, detail]) => ({ month, move, headline, detail }))
+}
+
+export function Playbook() {
+  const rows = playbook()
+  const used = [...new Set(rows.map((r) => r.move))]
+  const order = ['up', 'promo', 'test', 'stand', 'hold', 'std'].filter((k) => used.includes(k))
+  return (
+    <Figure
+      title="The playbook: one move for each month"
+      subtitle="What a producer should do in each month, from 34 seasons of Broadway-wide data. Holiday weeks are compared with regular weeks of the same month."
+      table={{
+        columns: ['Month', 'Move', 'Why', 'The numbers'],
+        rows: rows.map((r) => [r.month, MOVES[r.move].label, r.headline, r.detail])
+      }}
+    >
+      <ol className="playbook">
+        {rows.map((r) => (
+          <li key={r.month} className="playbook-month">
+            <span className="playbook-name">{r.month}</span>
+            <span className={`playbook-move move-${r.move}`}>{MOVES[r.move].label}</span>
+            <span className="playbook-headline">{r.headline}</span>
+            <span className="playbook-detail">{r.detail}</span>
+          </li>
+        ))}
+      </ol>
+      <ul className="playbook-key" aria-label="What each move means">
+        {order.map((k) => (
+          <li key={k}>
+            <span className={`playbook-move move-${k}`}>{MOVES[k].label}</span>
+            {MOVES[k].meaning}
+          </li>
+        ))}
+      </ul>
+    </Figure>
+  )
+}

@@ -6,8 +6,14 @@ export const config = { runtime: 'edge' }
 
 // Link-preview image (LinkedIn, Slack, iMessage). Each page passes its own
 // title, e.g. /api/og?title=Resume
+const ACCENTS = { broadway: '#f4646b' }
+
 export default function handler(req) {
-  const title = new URL(req.url).searchParams.get('title') || SITE.role
+  const params = new URL(req.url).searchParams
+  const title = params.get('title') || SITE.role
+  // A project's accent (frontmatter `accent`) recolors only the badge and a
+  // thin edge bar, so every preview still reads as the same portfolio.
+  const accent = ACCENTS[params.get('accent')]
 
   return new ImageResponse(
     (
@@ -20,6 +26,7 @@ export default function handler(req) {
           justifyContent: 'space-between',
           padding: '72px 80px',
           background: '#111111',
+          borderLeft: accent ? `16px solid ${accent}` : 'none',
           color: '#f5f5f5',
           fontFamily: 'sans-serif'
         }}
@@ -33,7 +40,7 @@ export default function handler(req) {
               width: 72,
               height: 72,
               borderRadius: 16,
-              background: '#6cb6ff',
+              background: accent || '#6cb6ff',
               color: '#111111',
               fontSize: 32,
               fontWeight: 700

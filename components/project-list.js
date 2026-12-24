@@ -25,6 +25,11 @@ function collectProjects(pageMap, result = []) {
   return result
 }
 
+// `badges` in frontmatter: a comma-separated string or a list, e.g.
+// badges: Live app, Team project. `accent` names a palette in main.css.
+const badges = (b) =>
+  !b ? [] : Array.isArray(b) ? b : String(b).split(',').map((x) => x.trim()).filter(Boolean)
+
 export default function ProjectList({ kind, extra = [] }) {
   const { opts } = useBlogContext()
   const projects = collectProjects(opts.pageMap)
@@ -35,8 +40,15 @@ export default function ProjectList({ kind, extra = [] }) {
   return (
     <ul className="project-list">
       {projects.map(({ route, frontMatter: fm }) => (
-        <li key={route}>
-          <Link href={route}>{fm.title}</Link>
+        <li key={route} className={fm.accent ? `pt-${fm.accent}` : undefined}>
+          <span className="project-list-title">
+            <Link href={route}>{fm.title}</Link>
+            {badges(fm.badges).map((b) => (
+              <span key={b} className="project-badge">
+                {b}
+              </span>
+            ))}
+          </span>
           <span className="project-list-summary">
             {fm.highlight || fm.description}
           </span>
