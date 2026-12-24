@@ -19,9 +19,9 @@ export function GlwsStats() {
   return (
     <StatRow
       items={[
-        { label: 'Cars tracked', value: '160', detail: 'about 5,000 auction sales since 1992' },
-        { label: 'Results set aside', value: 'Over 1 in 4', detail: 'of about 7,800 on file' },
+        { label: 'Cars it can price', value: '147 of 160', detail: 'the rest have too few recent sales' },
         { label: 'Typical miss', value: '13%', detail: 'on 1,254 test sales' },
+        { label: 'Within 20% of the price', value: '69 in 100', detail: 'same test sales' },
         { label: 'Sold inside the range', value: '77 in 100', detail: 'the aim was 80' }
       ]}
     />
@@ -31,7 +31,7 @@ export function GlwsStats() {
 export function RoundChart() {
   return (
     <Figure
-      title="In one round, 1,365 pages became 784 sales"
+      title="In one round, 1,365 pages became 738 sales"
       subtitle="Sale pages left after each check, for 17 everyday enthusiast cars, December 2026"
       note="Most of the loss came first: 411 pages were the wrong car, modified or incomplete."
       table={{
@@ -56,7 +56,7 @@ export function DataGainChart() {
     <Figure
       title="More facts cut the average miss further than any other model did"
       subtitle="Change in average miss against the first model, in points, with 95% intervals. Left of zero is closer. 2,134 test sales, July 2025 to December 2026."
-      note="Hollow dot: too close to call. Six of the 16 are drawn: the two best, the two worst and two in between. The best was picked after seeing these results, which favors the models. It was never tested with the added facts."
+      note="Hollow dot: too close to call. Five of the 16 are drawn, from the closest to the furthest off, and the table has them all. The best was picked after seeing these results, which favors the models. It was never tested with the added facts."
       table={{
         columns: ['Version', 'Average miss against the first model, points (95%)', 'Average miss', 'Typical miss, latest 522 sales'],
         rows: [
@@ -68,7 +68,7 @@ export function DataGainChart() {
     >
       <IntervalPlot
         groups={[
-          { label: 'Given more facts about each car', rows: dataTests.map(asRow) },
+          { label: 'Given more facts about each car', rows: dataTests.filter((d) => d.shown).map(asRow) },
           { label: 'Other models, without those facts', color: 'var(--viz-2)', rows: modelTests.filter((d) => d.shown).map(asRow) }
         ]}
         domain={[-2, 3.5]}

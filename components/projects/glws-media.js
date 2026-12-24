@@ -118,34 +118,3 @@ export function PriceClip() {
     </figure>
   )
 }
-
-export function GuessShot() {
-  return (
-    <figure className="viz">
-      <figcaption>
-        <span className="viz-title">Call it before you look: guess, then see the range</span>
-      </figcaption>
-      <div className="glws-shot">
-        {['light', 'dark'].map((theme) => (
-          <picture key={theme} className={`glws-${theme}`}>
-            <source media="(min-width: 640px)" srcSet={`${DIR}/guess-wide-${theme}.webp`} width="1350" height="655" />
-            <img
-              src={`${DIR}/guess-phone-${theme}.webp`}
-              width="780"
-              height="1097"
-              loading="lazy"
-              alt="Call it before you look, after a guess. A Ferrari 296 with 920 miles: $290K to $390K. The guess, $420K, sits just past the end of the range, and the page says it is 8% over."
-            />
-          </picture>
-        ))}
-      </div>
-      <p className="viz-note">
-        Live site, December 2026, with an example guess. Photo:{' '}
-        <a href="https://commons.wikimedia.org/wiki/File:Ferrari_296_GTB.jpg" target="_blank" rel="noreferrer">
-          MrWalkr
-        </a>
-        , <License path="by-sa/4.0">CC BY-SA 4.0</License>, cropped.
-      </p>
-    </figure>
-  )
-}
