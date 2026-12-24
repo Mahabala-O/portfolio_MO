@@ -1,9 +1,9 @@
 ---
-title: "GLWS: Pricing the Exact Car, Not the Average One"
+title: "GLWS: Pricing One Specific Car, Not the Average One"
 date: 2026/12/23
-description: A business case study with a live product. Why I built a tool that prices one specific car, how I collected the sale prices behind it, and why the data turned out to be worth more than the model.
+description: A business case study with a live product. Why I built a tool that prices one specific car, how I collected the sale prices behind it, and why better data helped more than a better model.
 tools: Python, FastAPI, React, TypeScript, Claude Code
-highlight: Prices one specific car from about 4,700 auction sales, with half of its test prices within about 13%. Better data helped more than any of 16 other models
+highlight: Prices one specific car from about 4,700 auction sales, with half of its test prices within about 13%. In a research test, better data helped more than any of 16 other models
 badges: Live app, Personal project
 ---
 
@@ -20,7 +20,7 @@ import { PriceClip } from '../../components/projects/glws-media'
 
 <ProjectCover
   eyebrow="Business case study · Personal project · Live app"
-  outcome="Two examples of the same car can sell far apart, and I found no clean, ready-made set of sale prices to show why. So I built one, and a live tool that prices the exact car. Half of its test prices landed within about 13%."
+  outcome="Two examples of the same car can sell far apart, and I found no clean, ready-made sale prices to show why. So I collected them and built a live tool that prices one specific car. Half of its test prices were within about 13%, and in a research test, better data helped more than a better model."
   role="I led the product, design and data decisions, set the rules for which sales count, and built it with Claude Code."
   facts={[
     { label: 'Data', value: '4,737 US auction sales, 1992 to 2026, from 11 sources' },
@@ -32,79 +32,86 @@ import { PriceClip } from '../../components/projects/glws-media'
   ]}
 />
 
-**The product:** pick one of 160 enthusiast cars, from a Miata to a Ferrari F40, set its miles, and GLWS gives a US price range and says how sure it is. The name is forum slang for "good luck with the sale."
+**The product:** pick an enthusiast car, from a Miata to a Ferrari F40, set its miles, and GLWS gives a US price range and says how sure it is. It covers 160 cars and can price 147 of them today. The name is forum slang for "good luck with the sale."
 
 <PriceClip />
 
-## Why I built it: "what's an E46 M3 worth?" has no single answer
+## Why I built it, and the goal: a price range you could trust for one car
 
-Say one has 8,000 miles and another has 80,000, or one is a manual. The useful question is what *this* one is worth. Buyers and sellers ask it, and so do people who price cars for a living, such as dealers, insurers and lenders.
+"What's an E46 M3 worth?" has no single answer. One may have 8,000 miles and another 80,000, or one may be a manual. The useful question is what *this* one is worth. Buyers and sellers ask it, and so do people who price cars for a living, such as dealers, insurers and lenders.
 
-The goal was a price range that makes sense for any of these cars. That meant:
+So the goal was a price range you could trust for one specific car:
 
-- **Being close on the range.** That matters more than an exact figure, as long as no price is way off.
-- **Being honest about doubt.** Say how sure the price is, and give none when there's too little to go on.
+- **Close on the range.** It should hold about 8 sales in 10. Being close on the range matters more to me than an exact figure, as long as no price is way off.
+- **Honest about doubt.** Say how sure the price is, and give none when there's too little to go on.
 
 ## How I went about it: build the data first, then the price
 
-**Collecting.** I looked for a ready-made source first. No free feed of sold prices turned up. The paid ones were mostly for approved partners, carried asking prices, or had terms against building a product like this. But auctions publish their results, so Claude Code searched for them, read them and checked them, under rules I set. About four in five of the sales are from Bring a Trailer, so this is mostly a picture of one auction site.
+**Collecting.** I found no ready-made source I could use, so I built one. No free feed of sold prices turned up. The paid ones were mostly for approved partners, carried asking prices, or had terms against building a product like this. But auctions publish their results, so Claude Code searched for them, read them and checked them, under rules I set. About four in five of the sales are from Bring a Trailer, so this is mostly a picture of one auction site.
 
-**Cleaning.** Each page had to show the exact car, the date and the result. Cars that were modified, damaged or barely driven don't count toward a normal price. That set aside more than one in four of the roughly 7,800 results on file.
+**Cleaning.** Each page had to show the exact car, the date and the result. Cars that were modified, damaged or almost undriven (under 150 miles) don't count toward a normal price. That set aside more than one in four of the roughly 7,800 results on file.
 
 **Designing the product.** Three decisions shaped it:
 
 - **Show a range,** because one number would promise too much.
 - **Show the track record.** Each answer says how often cars like it sold inside the range.
-- **Protect single sales.** A test before launch showed that exact answers could give away a sale price. So the numbers are rounded and updated monthly, which costs about a point of accuracy.
+- **Protect single sales.** A test before launch showed that exact answers could give away a sale price. So the numbers are rounded and change at most once a month, which costs about a point of accuracy.
 
-**Modeling.** The model starts from a car's usual price, then adjusts for the year, miles, gearbox and version. It's a regression that learns from every car at once, so a car with few sales can borrow from its relatives. It doesn't count color, options, condition or history, and the page says so.
+**Modeling.** The model starts from a car's usual price, then adjusts for the year, miles, gearbox and version. It's a regression that learns from every car at once, so a car with few sales can borrow from its relatives. It doesn't count color, options, condition or history, and the tool says so.
 
 **Testing.** Each of 1,254 test sales was priced using only sales from before it. "Typical miss" means half the prices were closer than that and half were further off.
 
 ## What I discovered: the data was the hard part, and the valuable one
 
-### 1. Finding pages was easy. Getting sales I could trust was not
+### 1. Finding pages was easy. Then I found about 500 results that broke my own rules
 
-- **The problem:** one round found 1,365 pages, and only 738 became sales that still count. None of them came with exact miles the first time.
-- **What I did:** I went back over the data with Claude Code. One pass read 510 pages just to check which gearbox a car had. A later one read more than 5,500 pages in full.
-- **What it changed:** about 500 results had been counted that broke my own rules. Correcting the first 450 or so moved the site's estimate on 28 of the 160 cars. Another 39 winning bids turned out to have fallen through. All of them are now out of both the estimates and "Price a car."
+One round of collecting found 1,365 pages, and 819 passed my checks. Then I went back over the data with Claude Code, reading more than 5,500 pages closely. Only 738 of the 819 still count.
+
+In all, about 500 results I had been counting broke my own rules, and another 39 winning bids had fallen through. Correcting the first 450 or so, and putting back 37 I had set aside, moved the site's estimate on 28 of the 160 cars. The wrong ones are now out of both the estimates and "Price a car."
 
 <RoundChart />
 
-### 2. Better data helped more than a better model
+### 2. In my tests, better data helped more than a better model
 
-- **The problem:** the first model missed by 15.4% on average. Did it need better math or better data?
-- **What I did:** I tested 16 other models. Then I gave the first one more facts about each car, such as its miles, color, options and flaws. Both were scored on the same 2,134 sales.
-- **What it changed:** the facts cut the average miss to 14.3%. The best other model got it to 14.9%. Filling in missing miles alone gave about half of the gain. So I kept the first model and put the work into data.
+My first model missed by 15.4% on average. Did it need better math or better data? I tested both on the same 2,134 sales:
+
+- **Better math:** the best of 16 other models got the average miss to 14.9%.
+- **Better data:** giving my first model more facts about each car, such as its miles, color, options and flaws, got it to 14.3%.
+
+About half of the gain from better data came from filling in miles my records lacked, so someone who already knows their car's miles wouldn't see that part. I kept the first model and put the work into data.
 
 <DataGainChart />
 
-This is a research result, not the version on the site. The lead is clear on the average miss, but too close to call on the typical one, and these sales had been used in earlier tests. The next model is being built with these facts. It goes on the site only after a fair test on new sales.
+This is a research result, not the version on the site. The lead is clear on the average miss, but too close to call on the typical one. These sales had been used in earlier tests, and the test ran before the wrong sales were taken out.
+
+**The gain may not carry over to the site.** The next version is built with some of these facts, but so far its lead on past sales is small and not proven. It goes on the site only if it wins a fair test on new sales.
 
 ### 3. Being able to read a page isn't permission to reuse it
 
-- **The problem:** several of the sites limit automated reading.
-- **What I did:** collecting from one stopped after a closer look at its terms.
-- **What it changed:** what goes into GLWS is facts only. It never shows listing text, listing photos or a single sale.
+Auction results are public, but several of the sites limit automated reading. I kept to facts from the start, and stopped collecting from one site after a closer look at its terms.
+
+GLWS never shows listing text, listing photos or a single sale. Charging for it would need written agreements first.
 
 ## What came out of it: a live tool that is usually close, with known weak spots
 
 <GlwsStats />
 
-**It beats the simple answer.** On the latest 522 sales, using a car's 12-month median price missed by 16.8%. The model missed by 11.1% before rounding, and none of the 16 others clearly beat it.
+**Did it meet the goal? Partly.** The range held 77 in 100 test sales, close to the 80 I aimed for, and the tool gives no price when there's too little to go on. But some prices are still way off: about 3 in 10 missed by more than 20%.
 
-**It isn't close on every car yet.** About 3 in 10 test prices were off by more than 20%, and the misses gather in a few places:
+**It beats the simple answer.** On the latest 522 sales, a car's 12-month median price had a typical miss of 16.8%. The model's was 11.1%, before its prices were rounded for the site, and none of the 16 others clearly beat it on that measure. (The 15.4% above is the average miss, which a few big misses pull up.)
+
+**Where it struggles.** Some kinds of car do worse:
 
 <RangeChart />
 
 - **Cars at $1 million or more** sold above the range more than a third of the time.
-- **High-mileage cars** sold below the range about one time in four, on only 34 test sales.
+- **Cars with 50,000 miles or more** sold below the range about one time in four, on only 34 test sales.
 - **Cars with no recorded miles** had a typical miss of 18%, against 12% when the miles were known.
 - **The range is wide.** For an E46 M3 at 26,000 miles, the top is about twice the bottom.
 
 These aren't perfectly fresh tests. Some of the sales had been used while designing the model, and the tests were run before the last clean-up.
 
-## What the results mean: check miles and damage before the selling points
+## What the results mean: check miles and damage before "one owner"
 
 If you price cars, three things stand out. They're links, not causes, because sellers choose what to mention.
 
@@ -112,9 +119,9 @@ If you price cars, three things stand out. They're links, not causes, because se
 
 <MilesExplorer />
 
-**Damage outweighs the selling points in the chart below.** A salvage or similar title went with a price about 27% lower (39 sales). Damage with a clean title went with about 14% lower (242 sales). Those cars are already left out of normal prices.
+**Serious damage went with the biggest gaps.** In an earlier study of cars I had set aside, a salvage or similar title went with a price about 27% lower (39 sales), and damage with a clean title about 14% lower (242 sales). Those cars are left out of normal prices. The chart below covers smaller things sellers mention, from a separate test.
 
-**Some popular selling points showed no clear effect.** One owner, service records and rare colors didn't stand out. Ceramic brakes did.
+**"One owner" and service records showed no clear effect.** Neither did rare colors. Ceramic brakes went with about 5% more.
 
 <EffectsChart />
 
@@ -122,22 +129,22 @@ If you price cars, three things stand out. They're links, not causes, because se
 
 I realized that collecting data is not an easy thing to do, and how much value there is in large, quality datasets. They are crucial: every price on the site rests on one. I now understand even more firmly why there are large companies whose function is to collect and organize data and then sell it.
 
-- **Hagerty** has more than a dozen full-time people on its collector-car price guide, and each update takes [several hundred hours](https://www.hagerty.com/media/market-trends/hagerty-insider/how-the-hagerty-price-guide-is-made/).
+- **Hagerty,** a car insurer, said in 2023 that more than a dozen full-time people work on its price guide, and that each update takes [several hundred hours](https://www.hagerty.com/media/market-trends/hagerty-insider/how-the-hagerty-price-guide-is-made/).
 - **CoStar** has spent [more than 35 years](https://www.sec.gov/Archives/edgar/data/1057352/000105735226000020/csgp-20251231.htm) building and buying databases of real estate.
-- **Kelley Blue Book** collects hundreds of thousands of vehicle records a week. Its guide for dealers still has [no values for cars older than 1992](https://b2b.kbb.com/kbb-vehicle-values/faq/), because they sell too rarely.
+- **Kelley Blue Book** collects hundreds of thousands of vehicle records a week. Its guide for dealers still has [no values for cars older than model year 1992](https://b2b.kbb.com/kbb-vehicle-values/faq/), because they sell too rarely.
 
-## As a business, the data would be worth more than the model
+## As a business, I'd bet on the data more than the model
 
 GLWS is a personal, non-commercial project with no customers. This is my reasoning from the results, and none of it has been tried.
 
-- **What would be hard to copy:** the checked sales, the rules for what counts and the monthly upkeep. The best other model gained only half a point.
-- **Who might pay:** someone who prices cars often, such as a dealer, an insurer or a lender. As a rough example, the 1.1 points gained from better data are worth about $550 on a $50,000 car.
-- **What I'd do first:** fill in missing miles, then add sales of the cars it already has. 53 of the 160 have fewer than 20 sales.
+- **What would be hard to copy:** the checked sales, the rules for what counts and the monthly upkeep. In the research test, the best other model gained only half a point.
+- **Who might pay:** someone who prices cars often, such as a dealer, an insurer or a lender. In the research test, better data brought prices about 1.1 points closer on average. On a $50,000 car, that is about $550 closer. The site doesn't have that gain yet.
+- **What I'd do first:** add sales of the cars it already has, with exact miles from the start. 53 of the 160 have fewer than 20 sales.
 - **The biggest risk:** one source. Without Bring a Trailer, about four in five sales would go. Written agreements with the sources would have to come before charging anyone.
 
 ## Try it: price a car you know well
 
-GLWS can price 147 of its 160 cars today. Pick one and see if you agree.
+Pick one, set its miles and see if you agree with the range.
 
 **[Price a car ↗](https://car-ticker.vercel.app/price)** · [Browse all 160 cars ↗](https://car-ticker.vercel.app/cars) · [How values are estimated ↗](https://car-ticker.vercel.app/methodology)
 
