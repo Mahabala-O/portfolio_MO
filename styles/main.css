@@ -244,6 +244,11 @@ html.dark article:has(.pt-broadway) {
   --project-accent: #f4646b;
   --project-accent-ink: #111111;
 }
+/* A cover without an accent fills its main button with the link blue, which
+   is light in dark mode, so the text on it has to be dark. */
+html.dark .project-cover:not([class*='pt-']) {
+  --project-accent-ink: #111111;
+}
 article:has(.project-cover[class*='pt-']) .viz-stats {
   border-top: 2px solid var(--project-accent);
 }

@@ -19,9 +19,9 @@ export function GlwsStats() {
   return (
     <StatRow
       items={[
-        { label: 'Cars tracked', value: '160', detail: 'about 5,000 auction sales since 1992' },
-        { label: 'Results set aside', value: 'Over 1 in 4', detail: 'of about 7,800 on file' },
+        { label: 'Cars it can price', value: '147 of 160', detail: 'the rest have too few recent sales' },
         { label: 'Typical miss', value: '13%', detail: 'on 1,254 test sales' },
+        { label: 'Within 20% of the price', value: '69 in 100', detail: 'same test sales' },
         { label: 'Sold inside the range', value: '77 in 100', detail: 'the aim was 80' }
       ]}
     />
@@ -31,9 +31,9 @@ export function GlwsStats() {
 export function RoundChart() {
   return (
     <Figure
-      title="In one round, 1,365 pages became 784 sales"
+      title="In one round, 1,365 pages became 738 sales"
       subtitle="Sale pages left after each check, for 17 everyday enthusiast cars, December 2026"
-      note="Most of the loss came first: 411 pages were the wrong car, modified or incomplete."
+      note="Most of the loss came first: 411 pages were for the wrong car, a modified car or a car sold incomplete."
       table={{
         columns: ['Check', 'Pages or sales left', 'Share of pages found'],
         rows: collectingRound.map((d) => [d.label, count(d.value), `${Math.round((100 * d.value) / collectingRound[0].value)}%`])
@@ -56,7 +56,7 @@ export function DataGainChart() {
     <Figure
       title="More facts cut the average miss further than any other model did"
       subtitle="Change in average miss against the first model, in points, with 95% intervals. Left of zero is closer. 2,134 test sales, July 2025 to December 2026."
-      note="Hollow dot: too close to call. Six of the 16 are drawn: the two best, the two worst and two in between. The best was picked after seeing these results, which favors the models. It was never tested with the added facts."
+      note="Hollow dot: too close to call. Five of the 16 are drawn, from the closest to the furthest off, and the table has them all. The best was picked after seeing these results, which favors the models. It was never tested with the added facts. With the same facts, a detailed linear model did about as well as the first model (see the table)."
       table={{
         columns: ['Version', 'Average miss against the first model, points (95%)', 'Average miss', 'Typical miss, latest 522 sales'],
         rows: [
@@ -68,7 +68,7 @@ export function DataGainChart() {
     >
       <IntervalPlot
         groups={[
-          { label: 'Given more facts about each car', rows: dataTests.map(asRow) },
+          { label: 'Given more facts about each car', rows: dataTests.filter((d) => d.shown).map(asRow) },
           { label: 'Other models, without those facts', color: 'var(--viz-2)', rows: modelTests.filter((d) => d.shown).map(asRow) }
         ]}
         domain={[-2, 3.5]}
@@ -91,7 +91,7 @@ export function EffectsChart() {
   const withN = (d) => ({ ...d, note: `${count(d.n)} sales` })
   return (
     <Figure
-      title="Eight facts that stood out, and three that didn’t"
+      title="One owner, service records and rare colors showed no clear effect"
       subtitle="Price against the same kind of car without it, after miles, date, year, gearbox, version and the other facts, with 95% intervals"
       note="The first eight hold up when all 1,633 effects tested are corrected for together. Measured before the last clean-up: nearly all of the 60 accident cars, and some with damage listed, have since been set aside."
       table={{
@@ -197,7 +197,7 @@ export function RangeChart() {
       legend={LANDED}
       note="Under each name: test sales and typical miss. A sale can be in more than one group."
       table={{
-        columns: ['Group', 'Below', 'Inside', 'Above', 'Typical miss', 'Sales'],
+        columns: ['Group', 'Below', 'Inside', 'Above', 'Miss', 'Sales'],
         rows: rangeGroups.map((d) => [d.label, `${d.below}%`, `${d.inside}%`, `${d.above}%`, `${d.miss}%`, count(d.n)])
       }}
     >
