@@ -29,7 +29,7 @@ import { SavingsCalculator } from '../../components/projects/hotel-calculator'
 
 **My role:** I led the project end to end: data cleaning and exploration, the charts and leakage checks, the benchmarks and every preprocessing round, the final logistic regression and random forest models, the business-impact estimate and recommendations, and the report and presentation. My teammates reviewed the analysis and helped with the business impact, the presentation and the slide deck. The follow-up in section 6 is my own work after the course.
 
-**The decision:** should a hotel act on bookings a model rates likely to cancel, and how? Our answer: yes, as a small pilot, but the money is in how bookings are handled when they are made, not in last-minute overbooking. The overbooking estimate of €379,000 is an upper bound that turns into a loss if the hotel would have resold most early-canceled rooms anyway.
+**The decision:** should a hotel act on bookings a model rates likely to cancel, and how? Our answer: yes, as a small pilot, but the money is in how bookings are handled when they are made, not in last-minute overbooking. The overbooking estimate of €379,000 depends on our base assumptions, and it turns into a loss if the hotel would have resold most early-canceled rooms anyway.
 
 ## Key findings
 
@@ -85,7 +85,7 @@ Bookings made a month or more ahead are about 60% of all bookings but 76% of can
 Online travel agencies cancel 35% of the time, which makes them about three quarters of all cancellations. A likely reason, which the data can't confirm, is that booking sites often offer free cancellation. Smaller groups carry strong signals too:
 
 | Signal                          | Cancellation rate | Compared with                   | Bookings |
-| ------------------------------- | ------------------------------- | -------- |
+| ------------------------------- | ----------------- | ------------------------------- | -------- |
 | Guest canceled a booking before | 68.0%             | 26.7% for everyone else         | 1,681    |
 | No special requests             | 33.3%             | 16.2% with 3 or more requests   | 43,787   |
 | Guest from Portugal             | 35.7%             | 23.8% for other countries       | 27,349   |
@@ -126,7 +126,7 @@ Both models agree on the main warning signs: lead time, country, travel agent, s
 Canceled bookings were worth up to €4.55M of the €11.60M booked in the five test months. That is an upper bound, since some canceled rooms are sold again anyway.
 
 | Share of bookings flagged          | 5%    | 10%   | 20%   | 30%   |
-| ---------------------------------- | ----- | ----- | ----- |
+| ---------------------------------- | ----- | ----- | ----- | ----- |
 | LR: flags that really cancel       | 78.6% | 73.3% | 68.4% | 63.8% |
 | LR: share of canceled value caught | 13.7% | 24.7% | 43.8% | 59.6% |
 | RF: flags that really cancel       | 77.2% | 72.4% | 71.0% | 67.4% |
