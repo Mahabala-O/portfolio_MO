@@ -6,7 +6,7 @@ export const config = { runtime: 'edge' }
 
 // Link-preview image (LinkedIn, Slack, iMessage). Each page passes its own
 // title, e.g. /api/og?title=Resume
-const ACCENTS = { broadway: '#f4646b' }
+const ACCENTS = { broadway: '#f4646b', ev: '#3cbf8c' }
 
 export default function handler(req) {
   const params = new URL(req.url).searchParams

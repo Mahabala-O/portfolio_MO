@@ -216,3 +216,63 @@ export function GapChart() {
     </Figure>
   )
 }
+
+const GAP_BINS = [
+  { below: 0, label: 'Already above average', tone: 'none' },
+  { below: 25000, label: 'Under 25K short', tone: 1 },
+  { below: 50000, label: '25–50K short', tone: 2 },
+  { below: Infinity, label: '50K or more short', tone: 4 }
+]
+
+// The page's lead figure: how far each state is below the national EV share,
+// in vehicles, with the three recommended states outlined.
+export function InvestMap() {
+  const ranked = [...withShare].sort((a, b) => b.gap - a.gap)
+  const rank = Object.fromEntries(ranked.map((s, i) => [s.code, i + 1]))
+  const picks = PRIORITY.map((c) => byCode[c])
+  return (
+    <Figure
+      title="Where new chargers would reach the most potential EV drivers"
+      subtitle={`EVs each state would need to reach the U.S. average share of ${pct(NATIONAL, 2)}. Outlined: the three states I recommend.`}
+      table={{
+        columns: ['Rank', 'State', 'EVs short', 'EV share', 'Vehicles'],
+        rows: ranked.map((s, i) => [
+          i + 1,
+          s.name,
+          s.gap > 0 ? Math.round(s.gap).toLocaleString('en-US') : 'Above average',
+          pct(s.share, 2),
+          millions(s.total)
+        ])
+      }}
+    >
+      <TileMap
+        data={withShare.map((s) => ({ ...s, value: s.gap }))}
+        bins={GAP_BINS}
+        marked={PRIORITY}
+        markedLabel="Recommended"
+        tip={(s) => ({
+          title: s.name,
+          rows: [
+            {
+              label: 'EVs short',
+              value: s.gap > 0 ? `${thousands(s.gap)} (#${rank[s.code]})` : 'none, above average'
+            },
+            { label: 'EV share', value: pct(s.share, 2) },
+            { label: 'vehicles', value: millions(s.total) }
+          ]
+        })}
+      />
+      <ol className="ev-picks">
+        {picks.map((s) => (
+          <li key={s.code}>
+            <strong>{s.name}</strong>
+            <span>
+              {thousands(s.gap)} EVs short · {millions(s.total)} vehicles ·{' '}
+              {pct(s.share, 2)} EV share
+            </span>
+          </li>
+        ))}
+      </ol>
+    </Figure>
+  )
+}
