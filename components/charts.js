@@ -956,19 +956,27 @@ const TILES = {
   FL: [9, 7]
 }
 
-export function TileMap({ data, bins, tip }) {
+// `bins` run from low to high values; each may set `tone` to a sequential
+// step (0-4) or 'none' for an empty, outlined tile. `marked` lists state
+// codes to outline (named in the legend by `markedLabel`).
+export function TileMap({ data, bins, tip, marked = [], markedLabel }) {
   const t = useTip()
   const binOf = (v) => bins.findIndex((b) => v < b.below)
+  const tone = (i) => {
+    const b = bins[i]
+    const step = b?.tone ?? i
+    return step === 'none' ? 'viz-tile-none' : `viz-seq-${step}`
+  }
   return (
     <>
       <div className="viz-tiles">
         {data.map((d) => {
           const [col, row] = TILES[d.code]
-          const bin = binOf(d.value)
+          const isMarked = marked.includes(d.code)
           return (
             <span
               key={d.code}
-              className={`viz-tile viz-seq-${bin}`}
+              className={`viz-tile ${tone(binOf(d.value))}${isMarked ? ' viz-tile-marked' : ''}`}
               style={{ gridColumn: col + 1, gridRow: row + 1 }}
               onPointerMove={(e) => t.show(e, tip(d))}
               onPointerLeave={t.hide}
@@ -981,10 +989,16 @@ export function TileMap({ data, bins, tip }) {
       <ul className="viz-legend viz-legend-seq">
         {bins.map((b, i) => (
           <li key={b.label}>
-            <span className={`viz-swatch viz-seq-${i}`} />
+            <span className={`viz-swatch ${tone(i)}`} />
             {b.label}
           </li>
         ))}
+        {marked.length > 0 && markedLabel && (
+          <li>
+            <span className="viz-swatch viz-swatch-marked" />
+            {markedLabel}
+          </li>
+        )}
       </ul>
     </>
   )

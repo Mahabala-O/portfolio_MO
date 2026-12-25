@@ -3,7 +3,8 @@ title: "GLWS: Pricing One Specific Car, Not the Average One"
 date: 2026/12/23
 description: A business case study with a live product. Why I built a tool that prices one specific car, how I collected the sale prices behind it, and why better data helped more than a better model.
 tools: Python, FastAPI, React, TypeScript, Claude Code
-highlight: Prices one specific car from about 4,700 auction sales, with half of its test prices within about 13%. In a research test, better data helped more than any of 16 other models
+highlight: Prices one specific car from more than 4,700 auction sales, with half of its test prices within about 13%. In a research test, better data helped more than any of 16 other models
+accent: glws
 badges: Live app, Personal project
 ---
 
@@ -19,11 +20,12 @@ import {
 import { PriceClip } from '../../components/projects/glws-media'
 
 <ProjectCover
+  accent="glws"
   eyebrow="Business case study · Personal project · Live app"
   outcome="Two examples of the same car can sell far apart, and I found no clean, ready-made sale prices to show why. So I collected them and built a live tool that prices one specific car. Half of its test prices were within about 13%, and in a research test, better data helped more than a better model."
   role="I led the product, design and data decisions, set the rules for which sales count, and built it with Claude Code."
   facts={[
-    { label: 'Data', value: '4,737 US auction sales, 1992 to 2026, from 11 sources' },
+    { label: 'Data', value: '4,737 US auction sales, 1992 to 2026, from 11 sources (the live site keeps adding more)' },
     { label: 'Tools', value: 'Claude Code, Python (NumPy, scikit-learn, XGBoost), FastAPI, React, TypeScript' }
   ]}
   actions={[
@@ -32,7 +34,7 @@ import { PriceClip } from '../../components/projects/glws-media'
   ]}
 />
 
-**The product:** pick an enthusiast car, from a Miata to a Ferrari F40, set its miles, and GLWS gives a US price range and says how sure it is. It covers 160 cars and can price 147 of them today. The name is forum slang for "good luck with the sale."
+**The product:** pick an enthusiast car, from a Miata to a Ferrari F40, set its miles, and GLWS gives a US price range and says how sure it is. It covers 160 cars, and when I wrote this it could price 147 of them. The name is forum slang for "good luck with the sale."
 
 <PriceClip />
 

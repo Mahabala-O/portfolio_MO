@@ -210,11 +210,13 @@ article [aria-label='Toggle Dark Mode'] {
   padding-left: 0;
   list-style: none;
 }
+/* Every entry has the same edge and indent; a project's accent colors it. */
 .project-list li {
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
-  padding-left: 0;
+  padding-left: 0.875rem;
+  border-left: 3px solid var(--project-accent, var(--rule));
 }
 .project-list li::before {
   display: none;
@@ -235,19 +237,100 @@ article [aria-label='Toggle Dark Mode'] {
    Charts keep the house palette so colors mean the same thing on every page.
    Each accent passes 4.5:1 as text on the page background in both themes. */
 .pt-broadway,
-article:has(.pt-broadway) {
+article:has(.project-cover.pt-broadway) {
   --project-accent: #a8262f;
   --project-accent-ink: #ffffff;
 }
 html.dark .pt-broadway,
-html.dark article:has(.pt-broadway) {
+html.dark article:has(.project-cover.pt-broadway) {
   --project-accent: #f4646b;
+  --project-accent-ink: #111111;
+}
+/* GLWS: the sunset amber from the live site. */
+.pt-glws,
+article:has(.project-cover.pt-glws) {
+  --project-accent: #8a5200;
+  --project-accent-ink: #ffffff;
+}
+html.dark .pt-glws,
+html.dark article:has(.project-cover.pt-glws) {
+  --project-accent: #ffb547;
+  --project-accent-ink: #111111;
+}
+/* Hotel: night-sky indigo. */
+.pt-hotel,
+article:has(.project-cover.pt-hotel) {
+  --project-accent: #4a3f9f;
+  --project-accent-ink: #ffffff;
+}
+html.dark .pt-hotel,
+html.dark article:has(.project-cover.pt-hotel) {
+  --project-accent: #a59bf0;
+  --project-accent-ink: #111111;
+}
+/* SaaS churn: plum. */
+.pt-saas,
+article:has(.project-cover.pt-saas) {
+  --project-accent: #99306f;
+  --project-accent-ink: #ffffff;
+}
+html.dark .pt-saas,
+html.dark article:has(.project-cover.pt-saas) {
+  --project-accent: #e883bd;
+  --project-accent-ink: #111111;
+}
+/* HAVING fun: the orange from the SQL pages (public/sql/core.css). */
+.pt-sql,
+article:has(.project-cover.pt-sql) {
+  --project-accent: #b93a00;
+  --project-accent-ink: #ffffff;
+}
+html.dark .pt-sql,
+html.dark article:has(.project-cover.pt-sql) {
+  --project-accent: #ff7a3d;
   --project-accent-ink: #111111;
 }
 /* A cover without an accent fills its main button with the link blue, which
    is light in dark mode, so the text on it has to be dark. */
 html.dark .project-cover:not([class*='pt-']) {
   --project-accent-ink: #111111;
+}
+/* EV: electric green, from the project's Tableau workbook. This page also
+   swaps the blue sequential ramp for green, so the maps read as one family
+   and the blue "recommended" marks in the scatter stand out. */
+.pt-ev,
+article:has(.project-cover.pt-ev) {
+  --project-accent: #0e7c57;
+  --project-accent-ink: #ffffff;
+}
+html.dark .pt-ev,
+html.dark article:has(.project-cover.pt-ev) {
+  --project-accent: #3cbf8c;
+  --project-accent-ink: #111111;
+}
+article:has(.project-cover.pt-ev) {
+  --viz-seq-0: #d4efe3;
+  --viz-seq-1: #8dd2b5;
+  --viz-seq-2: #4cae88;
+  --viz-seq-3: #1d7d5a;
+  --viz-seq-4: #0b4a35;
+  --viz-seq-ink-0: #111111;
+  --viz-seq-ink-1: #111111;
+  --viz-seq-ink-2: #111111;
+  --viz-seq-ink-3: #ffffff;
+  --viz-seq-ink-4: #ffffff;
+}
+html.dark article:has(.project-cover.pt-ev) {
+  --viz-seq-0: #0a3d2c;
+  --viz-seq-1: #11613f;
+  --viz-seq-2: #24a06c;
+  --viz-seq-3: #5ccb9b;
+  --viz-seq-4: #a8e8cb;
+  --viz-seq-ink-0: #f5f5f5;
+  --viz-seq-ink-1: #f5f5f5;
+  --viz-seq-ink-2: #111111;
+  --viz-seq-ink-3: #111111;
+  --viz-seq-ink-4: #111111;
 }
 article:has(.project-cover[class*='pt-']) .viz-stats {
   border-top: 2px solid var(--project-accent);
@@ -264,8 +347,6 @@ article:has(.project-cover[class*='pt-']) .viz-stats {
   color: var(--project-accent, var(--muted));
   font-size: 0.8125rem;
   font-variation-settings: 'wght' 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 .project-cover .project-cover-outcome {
   margin-top: 0.5rem;
@@ -325,6 +406,11 @@ article:has(.project-cover[class*='pt-']) .viz-stats {
 }
 .project-cover-action.primary:hover {
   filter: brightness(1.08);
+}
+
+/* Sections a cover button jumps to */
+.anchor-target {
+  scroll-margin-top: 1.5rem;
 }
 
 /* The Broadway playbook: one move per month */
@@ -434,10 +520,6 @@ article:has(.project-cover[class*='pt-']) .viz-stats {
   line-height: 1.5;
   white-space: nowrap;
 }
-.project-list li[class*='pt-'] {
-  padding-left: 0.875rem;
-  border-left: 3px solid var(--project-accent);
-}
 
 /* Images in project write-ups open full size */
 .zoomable {
@@ -467,15 +549,15 @@ article:has(.project-cover[class*='pt-']) .viz-stats {
 :root {
   --viz-bg: #fafafa;
   --viz-ink: #111111;
-  --viz-accent: #2a78d6;
+  --viz-accent: #2976d3;
   --viz-gray: #c9c8c2;
   --viz-gray-ink: #111111;
   --viz-trend: #9c9b95;
   --viz-grid: #e7e6e2;
   --viz-axis: #c3c2b7;
-  --viz-band: rgba(42, 120, 214, 0.07);
+  --viz-band: rgba(41, 118, 211, 0.07);
   --viz-tip-bg: #ffffff;
-  --viz-1: #2a78d6;
+  --viz-1: #2976d3;
   --viz-1-ink: #ffffff;
   --viz-2: #eb6834;
   --viz-2-ink: #111111;
@@ -507,7 +589,7 @@ html.dark {
   --viz-2-ink: #111111;
   --viz-seq-0: #0d366b;
   --viz-seq-1: #184f95;
-  --viz-seq-2: #2a78d6;
+  --viz-seq-2: #2976d3;
   --viz-seq-3: #6da7ec;
   --viz-seq-4: #b7d3f6;
   --viz-seq-ink-0: #f5f5f5;
@@ -1353,6 +1435,56 @@ html:not(.dark) .glws-dark {
 .viz-seq-4 {
   background: var(--viz-seq-4);
   color: var(--viz-seq-ink-4);
+}
+.viz-tile-none {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--viz-axis);
+  color: var(--muted);
+}
+/* Drawn inside the tile (ink edge, then a background-colored ring) so
+   neighboring marked tiles never touch and hover doesn't change it. */
+.viz-tile-marked {
+  outline: 2px solid var(--viz-ink);
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 3.5px var(--viz-bg);
+  font-variation-settings: 'wght' 700;
+}
+.viz-swatch-marked {
+  box-shadow: inset 0 0 0 2px var(--viz-ink);
+}
+/* The three recommended states under the EV investment map */
+.ev-picks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1.25rem 0 0 !important;
+  padding: 0 !important;
+  list-style: none;
+  counter-reset: pick;
+}
+.ev-picks li {
+  margin: 0 !important;
+  padding: 0.625rem 0 0 !important;
+  border-top: 2px solid var(--viz-ink);
+  counter-increment: pick;
+  line-height: 1.4;
+}
+.ev-picks li::before {
+  content: counter(pick);
+  margin-right: 0.375rem;
+  font-variation-settings: 'wght' 650;
+}
+.ev-picks span {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+@media (max-width: 560px) {
+  .ev-picks {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
 }
 
 /* Headline numbers */

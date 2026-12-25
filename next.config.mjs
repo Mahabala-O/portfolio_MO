@@ -21,11 +21,11 @@ export default withNextra({
     return [
       // Standalone career-fair guide (public/fair-guide.html), served without the site layout.
       { source: '/fair-guide', destination: '/fair-guide.html' },
-      // Standalone SQL pages, not linked from the site and not indexed. They share the files in public/sql/.
+      // Standalone SQL pages, linked from the HAVING fun write-up and not indexed. They share the files in public/sql/.
       { source: '/sql-lab', destination: '/sql-lab.html' },
       { source: '/sql-practice', destination: '/sql-practice.html' },
       { source: '/sql-playground', destination: '/sql-playground.html' },
-      // Course tools (public/tools/<slug>/index.html, listed in lib/data/tools.json), served without the site layout.
+      // Course tools (public/tools/<slug>/index.html, listed in lib/data/projects.json), served without the site layout.
       { source: '/tools/:slug', destination: '/tools/:slug/index.html' }
     ]
   }

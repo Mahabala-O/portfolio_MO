@@ -3,9 +3,12 @@ title: SaaS Revenue & Churn Analysis
 date: 2026/5/6
 description: Churn and revenue analysis for a B2B SaaS board meeting. Who is leaving and why, what each plan is worth, and which active customers to contact first.
 tools: Python, Tableau
-highlight: Found what drives churn and which customers to prioritize for retention
+highlight: 61% of monthly customers left, against 40% of annual ones. Flags 85 low-usage customers, holding about $82K in monthly revenue, to contact first
+accent: saas
+badges: Tableau, Personal project
 ---
 
+import ProjectCover from '../../components/project-cover'
 import {
   BillingByPlan,
   ChurnBySegment,
@@ -16,28 +19,38 @@ import {
   UsageChart
 } from '../../components/projects/saas-charts'
 
-**Role:** Business Analyst · **Context:** board meeting prep for CloudTask Pro, a fictional B2B SaaS company (practice dataset) · **Tools:** Python (pandas, SciPy, scikit-learn), Tableau
-
-[Notebook and data on GitHub ↗](https://github.com/Mahabala-O/saas-revenue-churn-analysis)
+<ProjectCover
+  accent="saas"
+  eyebrow="Retention analysis · Personal project · Practice dataset"
+  outcome="Prepares a fictional software company's board meeting: who is leaving, why, and whom to contact first. 61% of monthly customers left against 40% of annual ones, a gap that holds in three of the four plans, and 85 active customers with low usage hold about $82K in monthly revenue."
+  role="Analyzed the data in Python, built the risk score and four Tableau dashboards for the board, and wrote the recommendations."
+  facts={[
+    { label: 'Data', value: '600 customers and 48 months of revenue at CloudTask Pro, a fictional B2B company' },
+    { label: 'Tools', value: 'Python (pandas, SciPy, scikit-learn), Tableau' }
+  ]}
+  actions={[
+    { label: 'Notebook and data ↗', href: 'https://github.com/Mahabala-O/saas-revenue-churn-analysis', primary: true }
+  ]}
+/>
 
 <SaasStats />
 
-## Summary
+## Key findings
 
 - **Half of all customers have left, and the Starter plan is the main problem.** 71% of Starter customers churned, the only plan above the 52% average.
 - **Annual billing is the clearest retention lever.** It lowers churn in every plan except Enterprise, by 17 to 26 points.
 - **Low product usage is the strongest early warning.** No customer using 60% or more of the features churned. 85 active customers are below the risk line today, holding about $82K in monthly revenue.
 - **Revenue growth slowed sharply in 2025.** MRR grew 38% in 2024 but only 12% in 2025, and has been nearly flat since March.
 
-## The question
+## Who is leaving, and what should the board do about it?
 
 CloudTask Pro sells project management software and grew from 0 to 600 customers between January 2022 and December 2025. Revenue kept rising, but the board was worried about churn. The CFO asked for four things ahead of the board meeting: who is leaving and why, how revenue is trending, what each customer segment is worth, and which active customers are likely to leave next.
 
-## Data and approach
+## Data and method: 600 customers, 48 months of revenue
 
 Two datasets: 600 customer subscriptions (plan, billing cycle, industry, company size, region, acquisition channel, feature usage, NPS survey score, and churn date and reason) and 48 months of revenue (MRR, new and churned customers, and acquisition cost). In pandas I calculated churn rates by segment, fit a linear regression to MRR, estimated customer lifetime value (CLV) by plan, and built a weighted risk score, which I checked with AUC.
 
-## 1. Who is leaving
+## 1. Starter loses the most customers, and monthly customers leave more than annual ones
 
 <ChurnBySegment />
 
@@ -53,7 +66,7 @@ Monthly customers churn at 61% and annual customers at 40%. That gap is not just
 
 Budget cuts and "price too high" together account for a third of all churn (104 of 313 customers). Cost matters more the cheaper the plan: it is 38% of Starter churn but 26% of Business churn. Business customers are the likeliest to cite missing features. Lower tiers need a pricing and value fix. Higher tiers need product and support work.
 
-## 2. How revenue is trending
+## 2. Revenue growth slowed sharply in 2025
 
 <MrrChart />
 
@@ -63,7 +76,7 @@ MRR grew from $7K to $293K. A straight line explains 97% of the movement (R² = 
 
 Monthly churn settled into a 2–6% range from mid-2023. The exception is April and May 2025, when 32 customers left in two months, right as growth stalled. One likely explanation is a group of customers who signed up together and reached the same renewal point together. Checking the signup dates of the customers who left in those months would confirm it.
 
-## 3. What each customer is worth
+## 3. An Enterprise customer is worth about 38 Starter customers
 
 | Plan         | Monthly revenue | Avg tenure | CLV     | CLV:CAC |
 | ------------ | --------------- | ---------- | ------- | ------- |
@@ -76,7 +89,7 @@ CLV is average monthly revenue times average tenure. Every plan clears the usual
 
 The CLV:CAC ratios are rough. The dataset has one blended acquisition cost ($201) for every plan, and that figure is low next to about $1,000 in monthly revenue per customer, so the ratios are inflated. Enterprise customers almost certainly cost more to win than Starter customers. The ranking of the plans is useful; the exact multiples are not.
 
-## 4. Spotting at-risk customers
+## 4. Low usage flags 85 customers at risk
 
 <UsageChart />
 

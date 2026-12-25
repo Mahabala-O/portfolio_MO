@@ -6,7 +6,15 @@ export const config = { runtime: 'edge' }
 
 // Link-preview image (LinkedIn, Slack, iMessage). Each page passes its own
 // title, e.g. /api/og?title=Resume
-const ACCENTS = { broadway: '#f4646b' }
+// The dark-theme accents from styles/main.css; add a new project's here too.
+const ACCENTS = {
+  broadway: '#f4646b',
+  ev: '#3cbf8c',
+  glws: '#ffb547',
+  hotel: '#a59bf0',
+  saas: '#e883bd',
+  sql: '#ff7a3d'
+}
 
 export default function handler(req) {
   const params = new URL(req.url).searchParams
