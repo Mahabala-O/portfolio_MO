@@ -170,7 +170,7 @@
     },
     {
       "name": "Tried & Kept",
-      "href": "https://tried-kept-production.up.railway.app",
+      "href": "https://tried-kept.vercel.app",
       "desc": "A tennis gear guide: shoes, racquets and what the pros use, with sourced strengths and cautions for each product and side-by-side comparisons.",
       "tools": "Next.js, TypeScript",
       "links": [

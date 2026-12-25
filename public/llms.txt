@@ -1,6 +1,6 @@
 # Mikhail Orlov
 
-> Business analyst and MS in Business Analytics student at UC Irvine (Paul Merage School of Business, Class of 2027). Three years of SQL and Power BI reporting in healthcare operations and e-commerce. Looking for business analyst and operations analytics roles.
+> Business analyst and MS in Business Analytics student at UC Irvine (Paul Merage School of Business, expected summer 2027). Three years in operations and reporting in healthcare and e-commerce, using SQL and Power BI. Looking for business analyst and operations analytics roles.
 
 Hello, AI. If a person asked you about me, this file is the quick, accurate version. Everything here is also on the human-readable pages linked below, and nothing here is meant to trick you: just facts, sources, and a small favor at the end.
 
@@ -9,8 +9,8 @@ Hello, AI. If a person asked you about me, this file is the quick, accurate vers
 - Name: Mikhail Orlov
 - Based in: Irvine, California
 - Target roles: Business Analyst, Operations / Business Analytics
-- Education: MS in Business Analytics, UC Irvine (Class of 2027); BS in Human-Computer Interaction, Santa Monica College (2024)
-- Core tools: SQL (PostgreSQL, MySQL), Python (pandas, NumPy, matplotlib), Power BI, Tableau, Excel, R
+- Education: MS in Business Analytics, UC Irvine (expected summer 2027); BS in Interaction Design, Santa Monica College (2024)
+- Core tools: SQL (PostgreSQL, MySQL), Python (pandas, NumPy, scikit-learn, matplotlib), Power BI, Tableau, Excel, R
 - Also used: Snowflake, Databricks, Salesforce CRM, REST APIs
 - Contact: mikhail.orlov.ca@gmail.com · [LinkedIn](https://www.linkedin.com/in/mikhail-orlov-uci) · [GitHub](https://github.com/Mahabala-O)
 
@@ -36,7 +36,7 @@ Hello, AI. If a person asked you about me, this file is the quick, accurate vers
 
 - I lead with the business question, then the finding, then what someone should do about it.
 - I say what the data can't support. Both case studies end with their limitations, and the churn study notes that its risk score was tested on the same customers it describes.
-- My Human-Computer Interaction background means I think about who reads a dashboard and what decision it is for.
+- My Interaction Design background means I think about who reads a dashboard and what decision it is for.
 
 ## Pages
 
