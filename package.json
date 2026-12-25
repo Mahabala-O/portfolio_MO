@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "next",
     "build": "node ./scripts/gen-rss.js && next build",
-    "start": "next start"
+    "start": "next start",
+    "resume": "python3 scripts/resume.py"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

@@ -4,8 +4,11 @@ date: 2026/11/28
 description: Which hotel bookings will cancel, predicted from what a hotel knows when the booking is made, and what acting on the riskiest ones is worth. Team project for BANA 273.
 tools: Python, scikit-learn, imbalanced-learn
 highlight: Flags the riskiest 10% of bookings, 73% of which really cancel, then stress-tests the €379,000 overbooking case against timing, peak-night and partner risk
+accent: hotel
+badges: Team project
 ---
 
+import ProjectCover from '../../components/project-cover'
 import {
   AccuracyChart,
   BreakEvenChart,
@@ -25,9 +28,23 @@ import {
 } from '../../components/projects/hotel-charts'
 import { SavingsCalculator } from '../../components/projects/hotel-calculator'
 
-**Team:** Brandt Tabula, Celine Sun, Huong Le, Mikhail Orlov · **Context:** BANA 273, UC Irvine MSBA, fall 2026 · **Tools:** Python (pandas, scikit-learn, imbalanced-learn)
-
-**My role:** I led the project end to end: data cleaning and exploration, the charts and leakage checks, the benchmarks and every preprocessing round, the final logistic regression and random forest models, the business-impact estimate and recommendations, and the report and presentation. My teammates reviewed the analysis and helped with the business impact, the presentation and the slide deck. The follow-up in section 6 is my own work after the course.
+<ProjectCover
+  accent="hotel"
+  eyebrow="Machine learning · Team of 4 · Follow-up stress test"
+  outcome="Flags the 10% of bookings most likely to cancel, and 73% of them really do. Overbooking against them would net about €379,000 over five months on our base assumptions, but my follow-up stress test found the same plan loses €108,000 if only late cancellations count."
+  role="I led the project end to end: data cleaning, leakage checks, every modeling round, the business-impact estimate and recommendations, and the report and presentation. My teammates reviewed the analysis and helped with the business impact, the presentation and the slide deck. The follow-up in section 6 is my own work after the course."
+  facts={[
+    { label: 'Team', value: 'Brandt Tabula, Celine Sun, Huong Le, Mikhail Orlov' },
+    { label: 'Context', value: 'BANA 273, UC Irvine MSBA, fall 2026' },
+    { label: 'Data', value: '86,632 bookings at two Portuguese hotels, 2015 to 2017' },
+    { label: 'Tools', value: 'Python (pandas, scikit-learn, imbalanced-learn)' }
+  ]}
+  actions={[
+    { label: 'Try the savings calculator', href: '#savings-calculator', primary: true },
+    { label: 'Notebook and code ↗', href: 'https://github.com/Mahabala-O/hotel-booking-cancellations' },
+    { label: 'Dataset on Kaggle ↗', href: 'https://www.kaggle.com/datasets/jessemostipak/hotel-booking-demand' }
+  ]}
+/>
 
 **The decision:** should a hotel act on bookings a model rates likely to cancel, and how? Our answer: yes, as a small pilot, but the money is in how bookings are handled when they are made, not in last-minute overbooking. The overbooking estimate of €379,000 depends on our base assumptions, and it turns into a loss if the hotel would have resold most early-canceled rooms anyway.
 
@@ -152,7 +169,9 @@ Flagging logistic regression's riskiest 10% nets about €379,000, or €76,000 
 
 The notebook also has a calculator for a manager's own numbers, rebuilt below. It adds two costs the simulation above leaves out: resold rooms often go for less than the original price, and not every false alarm leaves the hotel short of a room. With the example numbers it nets about €20,500 per 1,000 bookings, and it breaks even once about 13% of freed rooms are resold, or while relocating a guest costs less than about €1,930.
 
-<SavingsCalculator />
+<div id="savings-calculator" className="anchor-target">
+  <SavingsCalculator />
+</div>
 
 ## 6. Follow-up: stress-testing the €379,000
 

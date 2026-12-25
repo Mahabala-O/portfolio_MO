@@ -31,20 +31,23 @@ async function generate() {
         date: frontmatter.data.date,
         description: frontmatter.data.description,
         categories: (frontmatter.data.tools || '').split(', ').filter(Boolean),
-        author: frontmatter.data.author || 'Mikhail Orlov'
+        author: frontmatter.data.author || 'Mikhail Orlov',
+        folder: frontmatter.data.kind === 'folder'
       })
     })
   )
 
   allPosts.sort((a, b) => new Date(b.date) - new Date(a.date))
-  allPosts.forEach((post) => {
-    feed.item(post)
+  // Folder pages (Learning tools) belong in the sitemap but aren't projects.
+  allPosts.forEach(({ folder, ...post }) => {
+    if (!folder) feed.item(post)
   })
   await fs.writeFile('./public/feed.xml', feed.xml({ indent: true }))
 
   const urls = [
     `${SITE_URL}/`,
     `${SITE_URL}/projects`,
+    `${SITE_URL}/side-projects`,
     `${SITE_URL}/resume`,
     `${SITE_URL}/llms.txt`,
     `${SITE_URL}/fair-guide`,

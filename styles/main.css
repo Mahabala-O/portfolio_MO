@@ -210,11 +210,13 @@ article [aria-label='Toggle Dark Mode'] {
   padding-left: 0;
   list-style: none;
 }
+/* Every entry has the same edge and indent; a project's accent colors it. */
 .project-list li {
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
-  padding-left: 0;
+  padding-left: 0.875rem;
+  border-left: 3px solid var(--project-accent, var(--rule));
 }
 .project-list li::before {
   display: none;
@@ -242,6 +244,50 @@ article:has(.project-cover.pt-broadway) {
 html.dark .pt-broadway,
 html.dark article:has(.project-cover.pt-broadway) {
   --project-accent: #f4646b;
+  --project-accent-ink: #111111;
+}
+/* GLWS: the sunset amber from the live site. */
+.pt-glws,
+article:has(.project-cover.pt-glws) {
+  --project-accent: #8a5200;
+  --project-accent-ink: #ffffff;
+}
+html.dark .pt-glws,
+html.dark article:has(.project-cover.pt-glws) {
+  --project-accent: #ffb547;
+  --project-accent-ink: #111111;
+}
+/* Hotel: night-sky indigo. */
+.pt-hotel,
+article:has(.project-cover.pt-hotel) {
+  --project-accent: #4a3f9f;
+  --project-accent-ink: #ffffff;
+}
+html.dark .pt-hotel,
+html.dark article:has(.project-cover.pt-hotel) {
+  --project-accent: #a59bf0;
+  --project-accent-ink: #111111;
+}
+/* SaaS churn: plum. */
+.pt-saas,
+article:has(.project-cover.pt-saas) {
+  --project-accent: #99306f;
+  --project-accent-ink: #ffffff;
+}
+html.dark .pt-saas,
+html.dark article:has(.project-cover.pt-saas) {
+  --project-accent: #e883bd;
+  --project-accent-ink: #111111;
+}
+/* HAVING fun: the orange from the SQL pages (public/sql/core.css). */
+.pt-sql,
+article:has(.project-cover.pt-sql) {
+  --project-accent: #b93a00;
+  --project-accent-ink: #ffffff;
+}
+html.dark .pt-sql,
+html.dark article:has(.project-cover.pt-sql) {
+  --project-accent: #ff7a3d;
   --project-accent-ink: #111111;
 }
 /* A cover without an accent fills its main button with the link blue, which
@@ -301,8 +347,6 @@ article:has(.project-cover[class*='pt-']) .viz-stats {
   color: var(--project-accent, var(--muted));
   font-size: 0.8125rem;
   font-variation-settings: 'wght' 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 .project-cover .project-cover-outcome {
   margin-top: 0.5rem;
@@ -362,6 +406,11 @@ article:has(.project-cover[class*='pt-']) .viz-stats {
 }
 .project-cover-action.primary:hover {
   filter: brightness(1.08);
+}
+
+/* Sections a cover button jumps to */
+.anchor-target {
+  scroll-margin-top: 1.5rem;
 }
 
 /* The Broadway playbook: one move per month */
@@ -471,10 +520,6 @@ article:has(.project-cover[class*='pt-']) .viz-stats {
   line-height: 1.5;
   white-space: nowrap;
 }
-.project-list li[class*='pt-'] {
-  padding-left: 0.875rem;
-  border-left: 3px solid var(--project-accent);
-}
 
 /* Images in project write-ups open full size */
 .zoomable {
@@ -504,15 +549,15 @@ article:has(.project-cover[class*='pt-']) .viz-stats {
 :root {
   --viz-bg: #fafafa;
   --viz-ink: #111111;
-  --viz-accent: #2a78d6;
+  --viz-accent: #2976d3;
   --viz-gray: #c9c8c2;
   --viz-gray-ink: #111111;
   --viz-trend: #9c9b95;
   --viz-grid: #e7e6e2;
   --viz-axis: #c3c2b7;
-  --viz-band: rgba(42, 120, 214, 0.07);
+  --viz-band: rgba(41, 118, 211, 0.07);
   --viz-tip-bg: #ffffff;
-  --viz-1: #2a78d6;
+  --viz-1: #2976d3;
   --viz-1-ink: #ffffff;
   --viz-2: #eb6834;
   --viz-2-ink: #111111;
@@ -544,7 +589,7 @@ html.dark {
   --viz-2-ink: #111111;
   --viz-seq-0: #0d366b;
   --viz-seq-1: #184f95;
-  --viz-seq-2: #2a78d6;
+  --viz-seq-2: #2976d3;
   --viz-seq-3: #6da7ec;
   --viz-seq-4: #b7d3f6;
   --viz-seq-ink-0: #f5f5f5;

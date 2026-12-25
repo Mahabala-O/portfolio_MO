@@ -165,7 +165,7 @@
     {
       "name": "Signal",
       "href": "https://would-you-block-it.vercel.app",
-      "desc": "A logic game about a hidden machine: flip its inputs, run experiments and work out the rule. Fewer experiments is better.",
+      "desc": "Small logic puzzles about hidden machines: flip the inputs, run experiments and work out the rule. Fewer experiments is better.",
       "tools": "TypeScript, React"
     },
     {
